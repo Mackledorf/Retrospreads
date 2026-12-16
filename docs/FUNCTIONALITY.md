@@ -44,16 +44,17 @@ Purpose: view one scanned item.
 - A way back to the Explorer, which keeps the user's previous search, view and scroll position.
 
 ### Fit and zoom
-- The scan always starts fully visible inside its box, with its proportions kept. It is never cropped or stretched.
-- The user can zoom in and out (scroll wheel or pinch, plus plus/minus buttons) and drag to move around when zoomed in.
-- The user cannot zoom out smaller than the fitted size.
-- A "fit to box" button returns to the starting view.
-- A small work fills the box just as a large one does.
+- Zoom percentages are relative to true physical size. 100% means one inch of the work is 96 screen pixels.
+- Each work opens at the smaller of "fit entirely inside the viewing area" and 100%. A large scan opens fitted. A small work opens at true size, centered, and is never enlarged to fill the box.
+- Maximum zoom is 200% for every work. Minimum zoom is the opening zoom.
+- Zoom with the scroll wheel or pinch, plus plus/minus buttons. Drag to move around when zoomed in. A "reset" button returns to the opening zoom.
+- The work is never cropped or stretched.
 
 ### Image detail and loading (tiling)
-- Each scan is stored as multiple quality levels cut into small square tiles.
-- Zoomed out, the site loads only the low-detail tiles. As the user zooms in, it loads sharper tiles, and only for the part of the scan that is on screen.
-- Example for an 11x17 scan at 600 DPI: fully zoomed out uses 150 DPI tiles, mid zoom uses 300 DPI, and fully zoomed in uses 600 DPI.
+- Each work is stored at two detail levels cut into tiles: 150 DPI and 300 DPI. 300 DPI is the sharpest level.
+- All works use the same tile size: 2550 x 1650 pixels (one setting in one place, so it can be changed). A level's grid is the image width and height divided by the tile size, rounded up. A level smaller than one tile is a single tile.
+- Example: a 17x11 inch scan has 1 tile at 150 DPI and 4 tiles (2x2) at 300 DPI. A 6x1 inch sticker has 1 tile at each level.
+- Zoomed out, only the 150 DPI level loads. As the user zooms in, 300 DPI tiles load, only for the part on screen.
 - While sharper tiles load, the blurrier version stays visible. The user never sees a blank area.
 - Tiles are created by the Onboarder's processing pipeline.
 
@@ -62,13 +63,13 @@ Status: built. Route: `/onboard`.
 Purpose: add one scan to the archive with minimal manual work.
 
 ### Input
-- The user uploads one PNG at a time. Every scan is 11x17 inches at 600 DPI (6600 x 10200 pixels), with the background already removed (transparent).
+- The user uploads one PNG at a time. Every scan is 11x17 inches at 600 DPI (6600 x 10200 pixels in either orientation), with the background already removed (transparent).
 - The user also enters a title, date, description and tags. Only the title is required.
 
 ### Processing
 1. Find the true size of the work: detect the area that is not transparent and crop to it. A full-sheet map keeps nearly the whole image. A small sticker becomes a small image.
-2. Cut the cropped image into tiles at several detail levels, as described in the Viewer section. The top level is the full 600 DPI crop. Each lower level is half the size of the one above it.
-3. Stop adding lower levels once the whole image is small enough to load at once (about 1000 pixels on its longest side).
+2. Cut the cropped image into tiles at 150 DPI and 300 DPI, using the tile size above.
+3. Tiles are WebP with transparency, quality about 85. The original cropped PNG is kept separately for archive use only.
 4. Small works need fewer levels and fewer tiles than large works.
 5. Save tiles in `public/onboarded-items/`, the real size in inches, and the item's information in `public/items.json` so the Explorer and Viewer can use it.
 

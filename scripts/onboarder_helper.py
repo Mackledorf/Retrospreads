@@ -11,7 +11,7 @@ from email import policy
 from email.parser import BytesParser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import BytesIO
-from math import ceil, log2
+from math import ceil
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -24,9 +24,10 @@ OUTPUT_DIR = ROOT_DIR / "public" / "onboarded-items"
 IMAGE_WIDTH = 6600
 IMAGE_HEIGHT = 10200
 IMAGE_DPI = 600
-TILE_SIZE = 512
-TILE_OVERLAP = 1
-LOWEST_LEVEL_SIZE = 1000
+TILE_DPI_LEVELS = (150, 300)
+TILE_SIZE = (2550, 1650)
+TILE_QUALITY = 85
+THUMBNAIL_MAX_SIDE = 512
 LOGGER = logging.getLogger("onboarder")
 
 
@@ -121,8 +122,13 @@ def crop_transparent_scan(upload: bytes) -> Image.Image:
     with source:
         if source.format != "PNG":
             raise ProcessingError("The scan must be a PNG.")
-        if source.size != (IMAGE_WIDTH, IMAGE_HEIGHT):
-            raise ProcessingError("The PNG must be 6600 by 10200 pixels.")
+        if source.size not in (
+            (IMAGE_WIDTH, IMAGE_HEIGHT),
+            (IMAGE_HEIGHT, IMAGE_WIDTH),
+        ):
+            raise ProcessingError(
+                "The PNG must be 6600 by 10200 pixels in either orientation."
+            )
         if source.mode not in ("RGBA", "LA") and "transparency" not in source.info:
             raise ProcessingError("The PNG must have a transparent background.")
 
@@ -133,80 +139,63 @@ def crop_transparent_scan(upload: bytes) -> Image.Image:
         return rgba.crop(bounds)
 
 
-def get_tile_levels(width: int, height: int) -> tuple[int, int]:
-    longest_side = max(width, height)
-    max_level = ceil(log2(longest_side))
-    if longest_side <= LOWEST_LEVEL_SIZE:
-        return max_level, max_level
-
-    levels_to_reduce = ceil(log2(longest_side / LOWEST_LEVEL_SIZE))
-    min_level = max(0, max_level - levels_to_reduce)
-    return min_level, max_level
-
-
-def write_tile_pyramid(image: Image.Image, tile_dir: Path, dzi_path: Path) -> int:
-    width, height = image.size
-    min_level, max_level = get_tile_levels(width, height)
-    tile_count = 0
-
-    for level in range(min_level, max_level + 1):
-        scale = 2 ** (level - max_level)
-        level_width = max(1, ceil(width * scale))
-        level_height = max(1, ceil(height * scale))
-        level_image = (
-            image
-            if level == max_level
-            else image.resize(
-                (level_width, level_height),
-                Image.Resampling.LANCZOS,
-            )
-        )
-        level_dir = tile_dir / str(level)
-        level_dir.mkdir(parents=True, exist_ok=True)
-
-        for tile_y, top in enumerate(range(0, level_height, TILE_SIZE)):
-            for tile_x, left in enumerate(range(0, level_width, TILE_SIZE)):
-                crop_left = max(0, left - (TILE_OVERLAP if tile_x > 0 else 0))
-                crop_top = max(0, top - (TILE_OVERLAP if tile_y > 0 else 0))
-                crop_right = min(
-                    level_width,
-                    left
-                    + TILE_SIZE
-                    + (
-                        TILE_OVERLAP
-                        if left + TILE_SIZE < level_width
-                        else 0
-                    ),
-                )
-                crop_bottom = min(
-                    level_height,
-                    top
-                    + TILE_SIZE
-                    + (
-                        TILE_OVERLAP
-                        if top + TILE_SIZE < level_height
-                        else 0
-                    ),
-                )
-                tile = level_image.crop(
-                    (crop_left, crop_top, crop_right, crop_bottom)
-                )
-                tile.save(
-                    level_dir / f"{tile_x}_{tile_y}.png",
-                    format="PNG",
-                    optimize=True,
-                )
-                tile_count += 1
-
-    dzi_path.write_text(
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<Image TileSize="512" Overlap="1" Format="png" '
-        'xmlns="http://schemas.microsoft.com/deepzoom/2008">\n'
-        f'  <Size Width="{width}" Height="{height}"/>\n'
-        "</Image>\n",
-        encoding="utf-8",
+def get_level_dimensions(width: int, height: int, dpi: int) -> tuple[int, int]:
+    return (
+        max(1, round(width * dpi / IMAGE_DPI)),
+        max(1, round(height * dpi / IMAGE_DPI)),
     )
-    return tile_count
+
+
+def write_webp_tiles(image: Image.Image, tile_dir: Path) -> int:
+    width, height = image.size
+    tile_width, tile_height = TILE_SIZE
+    columns = ceil(width / tile_width)
+    rows = ceil(height / tile_height)
+    tile_dir.mkdir(parents=True, exist_ok=True)
+
+    for tile_y in range(rows):
+        for tile_x in range(columns):
+            left = tile_x * tile_width
+            top = tile_y * tile_height
+            tile = image.crop(
+                (
+                    left,
+                    top,
+                    min(width, left + tile_width),
+                    min(height, top + tile_height),
+                )
+            )
+            tile.save(
+                tile_dir / f"{tile_x}_{tile_y}.webp",
+                format="WEBP",
+                quality=TILE_QUALITY,
+                method=6,
+            )
+
+    return columns * rows
+
+
+def write_tile_levels(image: Image.Image, tile_dir: Path) -> dict[int, int]:
+    tile_counts: dict[int, int] = {}
+    for level, dpi in enumerate(TILE_DPI_LEVELS):
+        dimensions = get_level_dimensions(image.width, image.height, dpi)
+        level_image = image.resize(dimensions, Image.Resampling.LANCZOS)
+        tile_counts[dpi] = write_webp_tiles(level_image, tile_dir / str(level))
+    return tile_counts
+
+
+def write_explorer_thumbnail(image: Image.Image, thumbnail_path: Path) -> None:
+    thumbnail = image.copy()
+    thumbnail.thumbnail(
+        (THUMBNAIL_MAX_SIDE, THUMBNAIL_MAX_SIDE),
+        Image.Resampling.LANCZOS,
+    )
+    thumbnail.save(
+        thumbnail_path,
+        format="WEBP",
+        quality=TILE_QUALITY,
+        method=6,
+    )
 
 
 def write_json_atomically(path: Path, value: object) -> None:
@@ -254,9 +243,8 @@ def create_preview(upload: bytes, metadata: dict[str, object]) -> dict[str, obje
     image = crop_transparent_scan(upload)
     preview_id = uuid.uuid4().hex
     preview_dir = get_preview_directory(preview_id)
-    tile_dir = preview_dir / "scan_files"
     width, height = image.size
-    min_level, max_level = get_tile_levels(width, height)
+    level_width, level_height = get_level_dimensions(width, height, 300)
     public_dir = f"/onboarded-items/{preview_id}"
 
     try:
@@ -265,23 +253,24 @@ def create_preview(upload: bytes, metadata: dict[str, object]) -> dict[str, obje
         item: dict[str, object] = {
             "id": preview_id,
             **metadata,
-            "imagePath": f"{public_dir}/source.png",
-            "tileSource": f"{public_dir}/scan.dzi",
+            "imagePath": f"{public_dir}/thumbnail.webp",
+            "archiveSourcePath": f"{public_dir}/source.png",
             "tileConfig": {
-                "width": width,
-                "height": height,
-                "tileSize": TILE_SIZE,
-                "tileOverlap": TILE_OVERLAP,
-                "tilesUrl": f"{public_dir}/scan_files/",
-                "fileFormat": "png",
-                "minLevel": min_level,
-                "maxLevel": max_level,
+                "width": level_width,
+                "height": level_height,
+                "tileWidth": TILE_SIZE[0],
+                "tileHeight": TILE_SIZE[1],
+                "tileOverlap": 0,
+                "tilesUrl": f"{public_dir}/tiles/",
+                "fileFormat": "webp",
+                "minLevel": 0,
+                "maxLevel": len(TILE_DPI_LEVELS) - 1,
             },
             "widthInches": round(width / IMAGE_DPI, 2),
             "heightInches": round(height / IMAGE_DPI, 2),
             "cropWidth": width,
             "cropHeight": height,
-            "tileLevelCount": max_level - min_level + 1,
+            "tileLevelCount": len(TILE_DPI_LEVELS),
         }
         write_json_atomically(
             preview_dir / "preview.json",
@@ -311,14 +300,16 @@ def create_preview_tiles(preview_id: str) -> dict[str, object]:
     if not isinstance(item, dict):
         raise ProcessingError("The preview data is invalid.")
 
-    tile_dir = preview_dir / "scan_files"
+    tile_dir = preview_dir / "tiles"
+    thumbnail_path = preview_dir / "thumbnail.webp"
     if tile_dir.exists():
         shutil.rmtree(tile_dir)
-    (preview_dir / "scan.dzi").unlink(missing_ok=True)
+    thumbnail_path.unlink(missing_ok=True)
 
     with Image.open(preview_dir / "source.png") as source:
         image = source.convert("RGBA")
-    write_tile_pyramid(image, tile_dir, preview_dir / "scan.dzi")
+    write_tile_levels(image, tile_dir)
+    write_explorer_thumbnail(image, thumbnail_path)
     manifest["status"] = "ready"
     write_json_atomically(preview_dir / "preview.json", manifest)
 

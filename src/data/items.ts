@@ -5,6 +5,7 @@ export type ArchiveItem = {
   description: string
   tags: string[]
   imagePath: string
+  archiveSourcePath?: string
   tileSource?: string
   tileConfig?: DziTileConfig
   widthInches?: number
@@ -17,7 +18,8 @@ export type ArchiveItem = {
 export type DziTileConfig = {
   width: number
   height: number
-  tileSize: number
+  tileWidth: number
+  tileHeight: number
   tileOverlap: number
   tilesUrl: string
   fileFormat: string
@@ -34,7 +36,8 @@ function isDziTileConfig(value: unknown): value is DziTileConfig {
     isRecord(value) &&
     typeof value.width === 'number' &&
     typeof value.height === 'number' &&
-    typeof value.tileSize === 'number' &&
+    typeof value.tileWidth === 'number' &&
+    typeof value.tileHeight === 'number' &&
     typeof value.tileOverlap === 'number' &&
     typeof value.tilesUrl === 'string' &&
     typeof value.fileFormat === 'string' &&
@@ -53,6 +56,8 @@ function isArchiveItem(value: unknown): value is ArchiveItem {
     Array.isArray(value.tags) &&
     value.tags.every((tag) => typeof tag === 'string') &&
     typeof value.imagePath === 'string' &&
+    (value.archiveSourcePath === undefined ||
+      typeof value.archiveSourcePath === 'string') &&
     (value.tileSource === undefined || typeof value.tileSource === 'string') &&
     (value.tileConfig === undefined || isDziTileConfig(value.tileConfig)) &&
     (value.widthInches === undefined || typeof value.widthInches === 'number') &&

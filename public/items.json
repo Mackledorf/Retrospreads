@@ -9,7 +9,22 @@
       "print"
     ],
     "imagePath": "/images/scan-01.svg",
-    "tileSource": "/images/viewer-test/test-scan.dzi"
+    "tileConfig": {
+      "width": 5100,
+      "height": 3300,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "/images/viewer-test/two-level/tiles/",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1
+    },
+    "widthInches": 17,
+    "heightInches": 11,
+    "cropWidth": 10200,
+    "cropHeight": 6600,
+    "tileLevelCount": 2
   },
   {
     "id": "study-02",

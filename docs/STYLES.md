@@ -33,7 +33,7 @@ Use variables in component styles; don't add one-off color, spacing, font-size, 
 - **PageLayout:** shared site header, plain-text name, navigation, main region, and footer.
 - **ImageGrid:** responsive collection of linked scan cards, supporting gallery and list layouts.
 - **FormInput:** labeled text input for forms and Explorer tag search.
-- **DeepZoomViewer:** scan surface with drag, wheel/touch zoom, zoom buttons, and fit control.
+- **DeepZoomViewer:** scan surface with drag, wheel/touch zoom, zoom buttons, and reset control.
 
 Keep component styles grouped by component in `src/styles/components.css`.
 
@@ -56,7 +56,7 @@ Keep component styles grouped by component in `src/styles/components.css`.
 ## Viewer
 Status: built.
 - The viewing area uses a neutral, dark or mid-gray surface token so scan colors read accurately.
-- Controls (zoom, fit) are small and sit just below the viewing area.
+- Controls (zoom, reset) are small and sit just below the viewing area.
 - Secondary information uses the smaller type tokens.
 
 ## Onboarder

@@ -39,7 +39,7 @@ function DeepZoomViewer({
       homeFillsViewer: false,
       visibilityRatio: 1,
       constrainDuringPan: true,
-      minZoomImageRatio: 1,
+      minZoomImageRatio: 0,
       maxZoomPixelRatio: 4,
       gestureSettingsMouse: {
         dragToPan: true,
@@ -58,6 +58,21 @@ function DeepZoomViewer({
       setError('The scan could not be opened.')
     })
     viewer.addHandler('open', () => {
+      const tiledImage = viewer.world.getItemAt(0)
+      const trueSizeZoom = tiledImage.imageToViewportZoom(96 / 300)
+      const openingZoom = Math.min(
+        viewer.viewport.getHomeZoom(),
+        trueSizeZoom,
+      )
+      const maximumZoom = tiledImage.imageToViewportZoom(192 / 300)
+
+      Object.assign(viewer.viewport, {
+        defaultZoomLevel: openingZoom,
+        minZoomLevel: openingZoom,
+        maxZoomLevel: maximumZoom,
+      })
+      viewer.viewport.goHome(true)
+      viewer.viewport.applyConstraints(true)
       setError(null)
     })
 
@@ -96,7 +111,7 @@ function DeepZoomViewer({
           onClick={() => viewerRef.current?.viewport.goHome()}
           variant="quiet"
         >
-          Fit to box
+          Reset
         </Button>
       </div>
       {error && (
