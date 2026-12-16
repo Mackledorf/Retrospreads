@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import OpenSeadragon from 'openseadragon'
 import type { DziTileConfig } from '../data/items'
 import Button from './Button'
+import Icon from './Icon'
 
 type DeepZoomViewerProps = {
   imagePath: string
@@ -94,25 +95,43 @@ function DeepZoomViewer({
 
   return (
     <div className="deep-zoom-viewer">
-      <div
-        aria-label={`${title} scan`}
-        className="viewer-canvas"
-        ref={containerRef}
-        role="img"
-      />
-      <div aria-label="Scan controls" className="viewer-controls" role="group">
-        <Button onClick={() => zoomBy(1.5)} variant="quiet">
-          Zoom in
-        </Button>
-        <Button onClick={() => zoomBy(1 / 1.5)} variant="quiet">
-          Zoom out
-        </Button>
-        <Button
-          onClick={() => viewerRef.current?.viewport.goHome()}
-          variant="quiet"
+      <div className="viewer-stage">
+        <div
+          aria-label={`${title} scan`}
+          className="viewer-canvas"
+          ref={containerRef}
+          role="img"
+        />
+        <div
+          aria-label="Scan controls"
+          className="viewer-controls"
+          role="group"
         >
-          Reset
-        </Button>
+          <Button
+            aria-label="Zoom in"
+            className="button--icon"
+            onClick={() => zoomBy(1.5)}
+            variant="quiet"
+          >
+            <Icon name="zoom-in" />
+          </Button>
+          <Button
+            aria-label="Zoom out"
+            className="button--icon"
+            onClick={() => zoomBy(1 / 1.5)}
+            variant="quiet"
+          >
+            <Icon name="zoom-out" />
+          </Button>
+          <Button
+            aria-label="Reset zoom"
+            className="button--icon"
+            onClick={() => viewerRef.current?.viewport.goHome()}
+            variant="quiet"
+          >
+            <Icon name="reset" />
+          </Button>
+        </div>
       </div>
       {error && (
         <p className="viewer-error" role="alert">

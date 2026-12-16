@@ -28,12 +28,14 @@ function ImageGrid({ items, view, columns, rowSize }: ImageGridProps) {
               loading="lazy"
               src={item.imagePath}
             />
-            <div className="scan-card__body">
-              <h2 className="scan-card__title">{item.title}</h2>
-              <time className="scan-card__date" dateTime={item.date}>
-                {item.date}
-              </time>
-            </div>
+            {view === 'list' && (
+              <div className="scan-card__body">
+                <h2 className="scan-card__title">{item.title}</h2>
+                <time className="scan-card__date" dateTime={item.date}>
+                  {item.date}
+                </time>
+              </div>
+            )}
           </Link>
         </Card>
       ))}

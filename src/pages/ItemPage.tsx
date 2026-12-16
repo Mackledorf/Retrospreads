@@ -19,7 +19,7 @@ function ItemPage({ items }: ItemPageProps) {
 
   return (
     <section className="viewer-page">
-      <Link className="button button--quiet viewer-back" to="/">
+      <Link className="viewer-back" to="/">
         Back to Explorer
       </Link>
       <div className="viewer-layout">

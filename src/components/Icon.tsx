@@ -1,0 +1,85 @@
+import type { ReactNode } from 'react'
+
+export type IconName =
+  | 'gallery'
+  | 'list'
+  | 'columns-1'
+  | 'columns-2'
+  | 'columns-3'
+  | 'columns-4'
+  | 'rows-small'
+  | 'rows-medium'
+  | 'rows-large'
+  | 'zoom-in'
+  | 'zoom-out'
+  | 'reset'
+
+const iconContent: Record<IconName, ReactNode> = {
+  gallery: (
+    <>
+      <rect x="1" y="1" width="6" height="6" />
+      <rect x="9" y="1" width="6" height="6" />
+      <rect x="1" y="9" width="6" height="6" />
+      <rect x="9" y="9" width="6" height="6" />
+    </>
+  ),
+  list: (
+    <>
+      <path d="M1 3h2M6 3h9M1 8h2M6 8h9M1 13h2M6 13h9" />
+    </>
+  ),
+  'columns-1': <rect x="1" y="2" width="14" height="12" />,
+  'columns-2': (
+    <>
+      <rect x="1" y="2" width="14" height="12" />
+      <path d="M8 2v12" />
+    </>
+  ),
+  'columns-3': (
+    <>
+      <rect x="1" y="2" width="14" height="12" />
+      <path d="M5.67 2v12M10.33 2v12" />
+    </>
+  ),
+  'columns-4': (
+    <>
+      <rect x="1" y="2" width="14" height="12" />
+      <path d="M4.5 2v12M8 2v12M11.5 2v12" />
+    </>
+  ),
+  'rows-small': (
+    <>
+      <path d="M1 2h14M1 6h14M1 10h14M1 14h14" />
+    </>
+  ),
+  'rows-medium': (
+    <>
+      <path d="M1 3h14M1 8h14M1 13h14" />
+    </>
+  ),
+  'rows-large': (
+    <>
+      <path d="M1 5h14M1 11h14" />
+    </>
+  ),
+  'zoom-in': <path d="M8 2v12M2 8h12" />,
+  'zoom-out': <path d="M2 8h12" />,
+  reset: <path d="M2 6a6 6 0 1 1 1 6M2 2v4h4" />,
+}
+
+function Icon({ name }: { name: IconName }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="icon"
+      fill="none"
+      focusable="false"
+      stroke="currentColor"
+      viewBox="0 0 16 16"
+    >
+      {iconContent[name]}
+    </svg>
+  )
+}
+
+export default Icon

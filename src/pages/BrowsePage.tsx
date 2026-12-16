@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '../components/Button'
-import FormInput from '../components/FormInput'
+import Icon from '../components/Icon'
+import type { IconName } from '../components/Icon'
 import ImageGrid from '../components/ImageGrid'
 import type { ArchiveItem } from '../data/items'
 
@@ -42,6 +43,17 @@ const DEFAULT_RETURN_STATE: ExplorerReturnState = {
   searchQuery: '',
   visibleCount: BATCH_SIZE,
   scrollY: 0,
+}
+const COLUMN_ICONS: Record<ColumnCount, IconName> = {
+  1: 'columns-1',
+  2: 'columns-2',
+  3: 'columns-3',
+  4: 'columns-4',
+}
+const ROW_SIZE_ICONS: Record<RowSize, IconName> = {
+  small: 'rows-small',
+  medium: 'rows-medium',
+  large: 'rows-large',
 }
 
 function isExplorerSettings(value: unknown): value is ExplorerSettings {
@@ -159,14 +171,6 @@ function readReturnState(itemCount: number): ReturnStateResult {
   }
 
   return { state: parsedState, error: null }
-}
-
-function isColumnCount(value: number): value is ColumnCount {
-  return value === 1 || value === 2 || value === 3 || value === 4
-}
-
-function isRowSize(value: string): value is RowSize {
-  return value === 'small' || value === 'medium' || value === 'large'
 }
 
 type BrowsePageProps = {
@@ -291,74 +295,78 @@ function BrowsePage({ items }: BrowsePageProps) {
 
   return (
     <section aria-label="Explorer" className="explorer">
-      <section className="page-heading">
+      <header className="page-heading">
         <h1>Explorer</h1>
-      </section>
-      <div className="explorer-toolbar">
-        <FormInput
+      </header>
+      <div aria-label="Explorer controls" className="explorer-toolbar">
+        <input
+          aria-label="Search"
           autoComplete="off"
+          className="explorer-search"
           id="tag-search"
-          label="Search tags"
           onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Search"
           type="search"
           value={searchQuery}
         />
-        <div className="explorer-field">
-          <span id="view-label">View</span>
-          <div aria-labelledby="view-label" className="explorer-view-control" role="group">
-            <Button
-              aria-pressed={settings.view === 'gallery'}
-              onClick={() => updateSettings('view', 'gallery')}
-              variant={settings.view === 'gallery' ? 'primary' : 'quiet'}
-            >
-              Gallery
-            </Button>
-            <Button
-              aria-pressed={settings.view === 'list'}
-              onClick={() => updateSettings('view', 'list')}
-              variant={settings.view === 'list' ? 'primary' : 'quiet'}
-            >
-              List
-            </Button>
-          </div>
+        <div aria-label="View" className="explorer-control-group" role="group">
+          <Button
+            aria-label="Gallery view"
+            aria-pressed={settings.view === 'gallery'}
+            className="button--icon"
+            onClick={() => updateSettings('view', 'gallery')}
+            variant={settings.view === 'gallery' ? 'primary' : 'quiet'}
+          >
+            <Icon name="gallery" />
+          </Button>
+          <Button
+            aria-label="List view"
+            aria-pressed={settings.view === 'list'}
+            className="button--icon"
+            onClick={() => updateSettings('view', 'list')}
+            variant={settings.view === 'list' ? 'primary' : 'quiet'}
+          >
+            <Icon name="list" />
+          </Button>
         </div>
         {settings.view === 'gallery' ? (
-          <label className="explorer-field" htmlFor="column-count">
-            Columns
-            <select
-              id="column-count"
-              onChange={(event) => {
-                const count = Number(event.target.value)
-                if (isColumnCount(count)) {
-                  updateSettings('columns', count)
-                }
-              }}
-              value={settings.columns}
-            >
-              {[1, 2, 3, 4].map((count) => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div
+            aria-label="Gallery columns"
+            className="explorer-control-group"
+            role="group"
+          >
+            {([1, 2, 3, 4] as const).map((count) => (
+              <Button
+                key={count}
+                aria-label={`${count} column${count === 1 ? '' : 's'}`}
+                aria-pressed={settings.columns === count}
+                className="button--icon"
+                onClick={() => updateSettings('columns', count)}
+                variant={settings.columns === count ? 'primary' : 'quiet'}
+              >
+                <Icon name={COLUMN_ICONS[count]} />
+              </Button>
+            ))}
+          </div>
         ) : (
-          <label className="explorer-field" htmlFor="row-size">
-            Row size
-            <select
-              id="row-size"
-              onChange={(event) => {
-                if (isRowSize(event.target.value)) {
-                  updateSettings('rowSize', event.target.value)
-                }
-              }}
-              value={settings.rowSize}
-            >
-              <option value="small">Small</option>
-              <option value="medium">Medium</option>
-              <option value="large">Large</option>
-            </select>
-          </label>
+          <div
+            aria-label="List row size"
+            className="explorer-control-group"
+            role="group"
+          >
+            {(['small', 'medium', 'large'] as const).map((rowSize) => (
+              <Button
+                key={rowSize}
+                aria-label={`${rowSize} rows`}
+                aria-pressed={settings.rowSize === rowSize}
+                className="button--icon"
+                onClick={() => updateSettings('rowSize', rowSize)}
+                variant={settings.rowSize === rowSize ? 'primary' : 'quiet'}
+              >
+                <Icon name={ROW_SIZE_ICONS[rowSize]} />
+              </Button>
+            ))}
+          </div>
         )}
       </div>
       {explorerError && (
