@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import OpenSeadragon from 'openseadragon'
+import type { DziTileConfig } from '../data/items'
 import Button from './Button'
 
 type DeepZoomViewerProps = {
   imagePath: string
   tileSource?: string
+  tileConfig?: DziTileConfig
   title: string
 }
 
-function DeepZoomViewer({ imagePath, tileSource, title }: DeepZoomViewerProps) {
+function DeepZoomViewer({
+  imagePath,
+  tileSource,
+  tileConfig,
+  title,
+}: DeepZoomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<OpenSeadragon.Viewer | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -23,8 +30,10 @@ function DeepZoomViewer({ imagePath, tileSource, title }: DeepZoomViewerProps) {
     const viewer = OpenSeadragon({
       element,
       tileSources:
-        tileSource ??
-        [new OpenSeadragon.ImageTileSource({ url: imagePath })],
+        tileConfig !== undefined
+          ? [new OpenSeadragon.DziTileSource(tileConfig)]
+          : tileSource ??
+            [new OpenSeadragon.ImageTileSource({ url: imagePath })],
       drawer: 'canvas',
       showNavigationControl: false,
       homeFillsViewer: false,
@@ -56,7 +65,7 @@ function DeepZoomViewer({ imagePath, tileSource, title }: DeepZoomViewerProps) {
       viewer.destroy()
       viewerRef.current = null
     }
-  }, [imagePath, tileSource])
+  }, [imagePath, tileSource, tileConfig])
 
   function zoomBy(factor: number) {
     const viewer = viewerRef.current

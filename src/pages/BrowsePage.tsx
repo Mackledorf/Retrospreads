@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Button from '../components/Button'
 import FormInput from '../components/FormInput'
 import ImageGrid from '../components/ImageGrid'
-import { items } from '../data/items'
+import type { ArchiveItem } from '../data/items'
 
 type ExplorerView = 'gallery' | 'list'
 type ColumnCount = 1 | 2 | 3 | 4
@@ -101,7 +101,10 @@ function readSettings(): SettingsResult {
   return { settings: parsedSettings, error: null }
 }
 
-function isExplorerReturnState(value: unknown): value is ExplorerReturnState {
+function isExplorerReturnState(
+  value: unknown,
+  itemCount: number,
+): value is ExplorerReturnState {
   if (typeof value !== 'object' || value === null) {
     return false
   }
@@ -113,7 +116,7 @@ function isExplorerReturnState(value: unknown): value is ExplorerReturnState {
     typeof value.visibleCount === 'number' &&
     Number.isInteger(value.visibleCount) &&
     value.visibleCount > 0 &&
-    value.visibleCount <= items.length &&
+    value.visibleCount <= itemCount &&
     'scrollY' in value &&
     typeof value.scrollY === 'number' &&
     Number.isFinite(value.scrollY) &&
@@ -121,7 +124,7 @@ function isExplorerReturnState(value: unknown): value is ExplorerReturnState {
   )
 }
 
-function readReturnState(): ReturnStateResult {
+function readReturnState(itemCount: number): ReturnStateResult {
   let storedState: string | null
 
   try {
@@ -148,7 +151,7 @@ function readReturnState(): ReturnStateResult {
     }
   }
 
-  if (!isExplorerReturnState(parsedState)) {
+  if (!isExplorerReturnState(parsedState, itemCount)) {
     return {
       state: DEFAULT_RETURN_STATE,
       error: 'Saved Explorer position is invalid.',
@@ -166,9 +169,13 @@ function isRowSize(value: string): value is RowSize {
   return value === 'small' || value === 'medium' || value === 'large'
 }
 
-function BrowsePage() {
+type BrowsePageProps = {
+  items: ArchiveItem[]
+}
+
+function BrowsePage({ items }: BrowsePageProps) {
   const [initialSettings] = useState(readSettings)
-  const [initialReturnState] = useState(readReturnState)
+  const [initialReturnState] = useState(() => readReturnState(items.length))
   const [settings, setSettings] = useState(initialSettings.settings)
   const [settingsError, setSettingsError] = useState(initialSettings.error)
   const [searchQuery, setSearchQuery] = useState(

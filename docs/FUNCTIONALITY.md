@@ -25,7 +25,7 @@ Purpose: browse and search the whole archive.
 
 ### Scrolling
 - No pages and no "items per page". More items load automatically as the user nears the bottom.
-- Until real data exists, loading is simulated in batches from the sample data.
+- Items come from `public/items.json` and load in batches. Saved Onboarder items are added to this archive data.
 
 ### Settings memory
 - The site remembers the chosen view, column count and row size between visits.
@@ -58,7 +58,7 @@ Purpose: view one scanned item.
 - Tiles are created by the Onboarder's processing pipeline.
 
 ## Onboarder
-Status: planned. Route: `/onboard`.
+Status: built. Route: `/onboard`.
 Purpose: add one scan to the archive with minimal manual work.
 
 ### Input
@@ -70,7 +70,7 @@ Purpose: add one scan to the archive with minimal manual work.
 2. Cut the cropped image into tiles at several detail levels, as described in the Viewer section. The top level is the full 600 DPI crop. Each lower level is half the size of the one above it.
 3. Stop adding lower levels once the whole image is small enough to load at once (about 1000 pixels on its longest side).
 4. Small works need fewer levels and fewer tiles than large works.
-5. Save the tiles, the real size in inches, and the item's information so the Explorer and Viewer can use it.
+5. Save tiles in `public/onboarded-items/`, the real size in inches, and the item's information in `public/items.json` so the Explorer and Viewer can use it.
 
 ### Preview
 - After processing, show the result in the same Viewer used on the item page, so it looks exactly as it will in the archive.
@@ -78,3 +78,4 @@ Purpose: add one scan to the archive with minimal manual work.
 
 ### Feedback
 - Show a plain progress state while processing (a few steps, for example "Cropping", "Creating tiles"), and a clear message if it fails.
+- The image-processing helper requires Python 3 and Pillow. Start it from the repository root in a second terminal with `./.venv-viewer/bin/python -m scripts.onboarder_helper`, alongside `npm run dev`. The helper listens locally on `127.0.0.1:8001`.

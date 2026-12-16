@@ -12,6 +12,7 @@ dist
 dist-ssr
 *.local
 .venv-viewer/
+public/onboarded-items/
 
 # Editor directories and files
 .vscode/*

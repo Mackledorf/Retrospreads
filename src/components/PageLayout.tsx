@@ -27,6 +27,14 @@ function PageLayout({ children }: PageLayoutProps) {
               className={({ isActive }) =>
                 isActive ? 'site-nav__link is-active' : 'site-nav__link'
               }
+              to="/onboard"
+            >
+              Onboarder
+            </NavLink>
+            <NavLink
+              className={({ isActive }) =>
+                isActive ? 'site-nav__link is-active' : 'site-nav__link'
+              }
               to="/about"
             >
               About

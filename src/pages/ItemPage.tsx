@@ -1,11 +1,15 @@
 import { lazy, Suspense } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import type { ArchiveItem } from '../data/items'
 import NotFoundPage from './NotFoundPage'
-import { items } from '../data/items'
 
 const DeepZoomViewer = lazy(() => import('../components/DeepZoomViewer'))
 
-function ItemPage() {
+type ItemPageProps = {
+  items: ArchiveItem[]
+}
+
+function ItemPage({ items }: ItemPageProps) {
   const { id } = useParams()
   const item = items.find((archiveItem) => archiveItem.id === id)
 
@@ -29,6 +33,7 @@ function ItemPage() {
           <DeepZoomViewer
             imagePath={item.imagePath}
             tileSource={item.tileSource}
+            tileConfig={item.tileConfig}
             title={item.title}
           />
         </Suspense>
@@ -45,6 +50,16 @@ function ItemPage() {
               <dt>Description</dt>
               <dd>{item.description}</dd>
             </div>
+            {item.widthInches !== undefined &&
+              item.heightInches !== undefined && (
+                <div>
+                  <dt>Size</dt>
+                  <dd>
+                    {item.widthInches.toFixed(2)} ×{' '}
+                    {item.heightInches.toFixed(2)} in
+                  </dd>
+                </div>
+              )}
             <div>
               <dt>Tags</dt>
               <dd>

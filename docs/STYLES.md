@@ -60,6 +60,6 @@ Status: built.
 - Secondary information uses the smaller type tokens.
 
 ## Onboarder
-Status: planned.
+Status: built.
 - A single column form with the upload area first, then the fields, then the preview. Same tokens and shared components as the rest of the site.
 - Progress and error states use the existing text and color tokens. No new decorative elements.
