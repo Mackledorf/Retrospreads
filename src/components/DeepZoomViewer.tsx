@@ -1,0 +1,102 @@
+import { useEffect, useRef, useState } from 'react'
+import OpenSeadragon from 'openseadragon'
+import Button from './Button'
+
+type DeepZoomViewerProps = {
+  imagePath: string
+  tileSource?: string
+  title: string
+}
+
+function DeepZoomViewer({ imagePath, tileSource, title }: DeepZoomViewerProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const viewerRef = useRef<OpenSeadragon.Viewer | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const element = containerRef.current
+    if (!element) {
+      return
+    }
+
+    setError(null)
+    const viewer = OpenSeadragon({
+      element,
+      tileSources:
+        tileSource ??
+        [new OpenSeadragon.ImageTileSource({ url: imagePath })],
+      drawer: 'canvas',
+      showNavigationControl: false,
+      homeFillsViewer: false,
+      visibilityRatio: 1,
+      constrainDuringPan: true,
+      minZoomImageRatio: 1,
+      maxZoomPixelRatio: 4,
+      gestureSettingsMouse: {
+        dragToPan: true,
+        scrollToZoom: true,
+        clickToZoom: false,
+        dblClickToZoom: true,
+      },
+      gestureSettingsTouch: {
+        dragToPan: true,
+        pinchToZoom: true,
+      },
+    })
+
+    viewerRef.current = viewer
+    viewer.addHandler('open-failed', () => {
+      setError('The scan could not be opened.')
+    })
+    viewer.addHandler('open', () => {
+      setError(null)
+    })
+
+    return () => {
+      viewer.destroy()
+      viewerRef.current = null
+    }
+  }, [imagePath, tileSource])
+
+  function zoomBy(factor: number) {
+    const viewer = viewerRef.current
+    if (!viewer) {
+      return
+    }
+
+    viewer.viewport.zoomBy(factor)
+    viewer.viewport.applyConstraints()
+  }
+
+  return (
+    <div className="deep-zoom-viewer">
+      <div
+        aria-label={`${title} scan`}
+        className="viewer-canvas"
+        ref={containerRef}
+        role="img"
+      />
+      <div aria-label="Scan controls" className="viewer-controls" role="group">
+        <Button onClick={() => zoomBy(1.5)} variant="quiet">
+          Zoom in
+        </Button>
+        <Button onClick={() => zoomBy(1 / 1.5)} variant="quiet">
+          Zoom out
+        </Button>
+        <Button
+          onClick={() => viewerRef.current?.viewport.goHome()}
+          variant="quiet"
+        >
+          Fit to box
+        </Button>
+      </div>
+      {error && (
+        <p className="viewer-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export default DeepZoomViewer

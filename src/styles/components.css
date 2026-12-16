@@ -149,47 +149,91 @@
   font-size: var(--font-size-sm);
 }
 
-.detail-layout {
+.viewer-page {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.viewer-back {
+  justify-self: start;
+}
+
+.viewer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(12rem, 0.7fr);
   align-items: start;
-  gap: var(--space-6);
-}
-
-.detail-image {
-  width: 100%;
-  max-width: var(--detail-image-width);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-muted);
-  box-shadow: var(--shadow-card);
-}
-
-.detail-copy {
-  display: grid;
   gap: var(--space-5);
 }
 
-.metadata-list {
+.deep-zoom-viewer {
+  min-width: 0;
+}
+
+.viewer-canvas {
+  width: 100%;
+  height: var(--viewer-height);
+  min-height: var(--viewer-min-height);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-viewer-surface);
+}
+
+.viewer-canvas--loading {
+  display: grid;
+  place-items: center;
+  color: var(--color-on-accent);
+  font-size: var(--font-size-sm);
+}
+
+.viewer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.viewer-controls .button {
+  min-height: var(--space-6);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.viewer-details {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.viewer-details h1 {
+  font-size: var(--font-size-lg);
+}
+
+.viewer-metadata {
   display: grid;
   gap: var(--space-4);
   margin: var(--space-0);
+  font-size: var(--font-size-sm);
 }
 
-.metadata-list > div {
+.viewer-metadata > div {
   display: grid;
   gap: var(--space-1);
 }
 
-.metadata-list dt {
+.viewer-metadata dt {
   color: var(--color-muted);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   text-transform: uppercase;
 }
 
-.metadata-list dd {
+.viewer-metadata dd {
   margin: var(--space-0);
+}
+
+.viewer-error {
+  margin-block-start: var(--space-3);
+  color: var(--color-accent);
 }
 
 .tag-list {
@@ -266,12 +310,8 @@
 }
 
 @media (max-width: 48rem) {
-  .detail-layout {
+  .viewer-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .detail-image {
-    max-width: none;
   }
 
   .explorer-toolbar {

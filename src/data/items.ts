@@ -5,10 +5,17 @@ export type ArchiveItem = {
   description: string
   tags: string[]
   imagePath: string
+  tileSource?: string
 }
 
 const sampleItems: Omit<ArchiveItem, 'description' | 'imagePath'>[] = [
-  { id: 'study-01', title: 'Study No. 01', date: '1957-04-12', tags: ['abstract', 'print'] },
+  {
+    id: 'study-01',
+    title: 'Study No. 01',
+    date: '1957-04-12',
+    tags: ['abstract', 'print'],
+    tileSource: '/images/viewer-test/test-scan.dzi',
+  },
   { id: 'study-02', title: 'Study No. 02', date: '1961-09-03', tags: ['landscape', 'print'] },
   { id: 'study-03', title: 'Study No. 03', date: '1964-02-18', tags: ['geometry', 'paper'] },
   { id: 'study-04', title: 'Study No. 04', date: '1970-06-26', tags: ['botanical', 'print'] },

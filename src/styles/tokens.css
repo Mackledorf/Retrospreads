@@ -9,6 +9,7 @@
   --color-border: #ded9cf;
   --color-accent: #875a3f;
   --color-on-accent: #fffdfa;
+  --color-viewer-surface: #5a5a58;
 
   --space-0: 0;
   --space-1: 0.25rem;
@@ -43,6 +44,7 @@
   --shadow-card: 0 0.25rem 0.9rem rgb(50 42 32 / 8%);
 
   --content-width: 76rem;
-  --detail-image-width: 48rem;
+  --viewer-height: min(72vh, 56rem);
+  --viewer-min-height: 24rem;
   --page-gutter: var(--space-4);
 }

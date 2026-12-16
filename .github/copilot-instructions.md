@@ -24,7 +24,6 @@ Sections marked "Status: planned" are for reference only. Build only the section
 
 ## Git
 - Never commit, push, branch, reset, or revert on your own. I handle Git.
-- If the working tree has uncommitted changes before a large change, tell me to commit first.
 - Keep each change small and in as few files as possible, so it is easy to review and undo.
 
 ## Output

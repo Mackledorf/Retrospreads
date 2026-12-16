@@ -35,7 +35,7 @@ Purpose: browse and search the whole archive.
 - Explorer only reads and searches tags. Adding and editing tags belongs to the Onboarder.
 
 ## Viewer
-Status: planned. Route: `/items/:id` (replaces the old Item detail page). An unknown id shows the not-found state.
+Status: built. Route: `/items/:id` (replaces the old Item detail page). An unknown id shows the not-found state.
 Purpose: view one scanned item.
 
 ### Layout

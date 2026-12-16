@@ -19,12 +19,29 @@ type SettingsResult = {
   error: string | null
 }
 
+type ExplorerReturnState = {
+  searchQuery: string
+  visibleCount: number
+  scrollY: number
+}
+
+type ReturnStateResult = {
+  state: ExplorerReturnState
+  error: string | null
+}
+
 const STORAGE_KEY = 'retrospreads.explorer.settings'
+const RETURN_STATE_KEY = 'retrospreads.explorer.return'
 const BATCH_SIZE = 12
 const DEFAULT_SETTINGS: ExplorerSettings = {
   view: 'gallery',
   columns: 3,
   rowSize: 'medium',
+}
+const DEFAULT_RETURN_STATE: ExplorerReturnState = {
+  searchQuery: '',
+  visibleCount: BATCH_SIZE,
+  scrollY: 0,
 }
 
 function isExplorerSettings(value: unknown): value is ExplorerSettings {
@@ -84,6 +101,63 @@ function readSettings(): SettingsResult {
   return { settings: parsedSettings, error: null }
 }
 
+function isExplorerReturnState(value: unknown): value is ExplorerReturnState {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+
+  return (
+    'searchQuery' in value &&
+    typeof value.searchQuery === 'string' &&
+    'visibleCount' in value &&
+    typeof value.visibleCount === 'number' &&
+    Number.isInteger(value.visibleCount) &&
+    value.visibleCount > 0 &&
+    value.visibleCount <= items.length &&
+    'scrollY' in value &&
+    typeof value.scrollY === 'number' &&
+    Number.isFinite(value.scrollY) &&
+    value.scrollY >= 0
+  )
+}
+
+function readReturnState(): ReturnStateResult {
+  let storedState: string | null
+
+  try {
+    storedState = window.sessionStorage.getItem(RETURN_STATE_KEY)
+  } catch {
+    return {
+      state: DEFAULT_RETURN_STATE,
+      error: 'Explorer position could not be restored.',
+    }
+  }
+
+  if (storedState === null) {
+    return { state: DEFAULT_RETURN_STATE, error: null }
+  }
+
+  let parsedState: unknown
+
+  try {
+    parsedState = JSON.parse(storedState)
+  } catch {
+    return {
+      state: DEFAULT_RETURN_STATE,
+      error: 'Saved Explorer position is invalid.',
+    }
+  }
+
+  if (!isExplorerReturnState(parsedState)) {
+    return {
+      state: DEFAULT_RETURN_STATE,
+      error: 'Saved Explorer position is invalid.',
+    }
+  }
+
+  return { state: parsedState, error: null }
+}
+
 function isColumnCount(value: number): value is ColumnCount {
   return value === 1 || value === 2 || value === 3 || value === 4
 }
@@ -94,18 +168,28 @@ function isRowSize(value: string): value is RowSize {
 
 function BrowsePage() {
   const [initialSettings] = useState(readSettings)
+  const [initialReturnState] = useState(readReturnState)
   const [settings, setSettings] = useState(initialSettings.settings)
   const [settingsError, setSettingsError] = useState(initialSettings.error)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [visibleCount, setVisibleCount] = useState(BATCH_SIZE)
+  const [searchQuery, setSearchQuery] = useState(
+    initialReturnState.state.searchQuery,
+  )
+  const [visibleCount, setVisibleCount] = useState(
+    initialReturnState.state.visibleCount,
+  )
+  const [returnStateError] = useState(initialReturnState.error)
   const sentinelRef = useRef<HTMLDivElement>(null)
   const lastSavedSettingsRef = useRef(settings)
+  const previousSearchQueryRef = useRef(searchQuery)
+  const scrollYRef = useRef(initialReturnState.state.scrollY)
+  const returnStateRef = useRef({ searchQuery, visibleCount })
+  returnStateRef.current = { searchQuery, visibleCount }
 
   const matchingItems = items.filter((item) => {
-    const query = searchQuery.trim().toLocaleLowerCase()
+    const query = searchQuery.trim().toLowerCase()
     return (
       query === '' ||
-      item.tags.some((tag) => tag.toLocaleLowerCase().includes(query))
+      item.tags.some((tag) => tag.toLowerCase().includes(query))
     )
   })
 
@@ -124,6 +208,46 @@ function BrowsePage() {
   }, [settings])
 
   useEffect(() => {
+    const scrollY = initialReturnState.state.scrollY
+    if (scrollY === 0) {
+      return
+    }
+
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo(0, scrollY)
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [initialReturnState.state.scrollY])
+
+  useEffect(() => {
+    const updateScrollPosition = () => {
+      scrollYRef.current = window.scrollY
+    }
+
+    window.addEventListener('scroll', updateScrollPosition, { passive: true })
+
+    return () => {
+      window.removeEventListener('scroll', updateScrollPosition)
+      try {
+        window.sessionStorage.setItem(
+          RETURN_STATE_KEY,
+          JSON.stringify({
+            ...returnStateRef.current,
+            scrollY: scrollYRef.current,
+          }),
+        )
+      } catch (error) {
+        console.error('Unable to preserve Explorer return state.', error)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (previousSearchQueryRef.current === searchQuery) {
+      return
+    }
+
+    previousSearchQueryRef.current = searchQuery
     setVisibleCount(BATCH_SIZE)
   }, [searchQuery])
 
@@ -156,6 +280,7 @@ function BrowsePage() {
   }
 
   const loadedItems = matchingItems.slice(0, visibleCount)
+  const explorerError = settingsError ?? returnStateError
 
   return (
     <section aria-label="Explorer" className="explorer">
@@ -229,9 +354,9 @@ function BrowsePage() {
           </label>
         )}
       </div>
-      {settingsError && (
+      {explorerError && (
         <p className="explorer-error" role="alert">
-          {settingsError}
+          {explorerError}
         </p>
       )}
       {matchingItems.length === 0 ? (

@@ -22,6 +22,7 @@
 - **Type:** a system sans-serif family with named size, line-height, and weight variables.
 - **Radii:** small, medium, and large corners.
 - **Shadows:** a restrained card shadow.
+- **Viewer:** a neutral dark surface plus height tokens for the zoomable scan area.
 
 Use variables in component styles; don't add one-off color, spacing, font-size, radius, or shadow values.
 
@@ -32,6 +33,7 @@ Use variables in component styles; don't add one-off color, spacing, font-size, 
 - **PageLayout:** shared site header, plain-text name, navigation, main region, and footer.
 - **ImageGrid:** responsive collection of linked scan cards, supporting gallery and list layouts.
 - **FormInput:** labeled text input for forms and Explorer tag search.
+- **DeepZoomViewer:** scan surface with drag, wheel/touch zoom, zoom buttons, and fit control.
 
 Keep component styles grouped by component in `src/styles/components.css`.
 
@@ -52,9 +54,9 @@ Keep component styles grouped by component in `src/styles/components.css`.
 - Provide a clear empty-results state without adding helper copy.
 
 ## Viewer
-Status: planned.
+Status: built.
 - The viewing area uses a neutral, dark or mid-gray surface token so scan colors read accurately.
-- Controls (zoom, fit) are small and sit over a corner of the viewing area or just below it.
+- Controls (zoom, fit) are small and sit just below the viewing area.
 - Secondary information uses the smaller type tokens.
 
 ## Onboarder
