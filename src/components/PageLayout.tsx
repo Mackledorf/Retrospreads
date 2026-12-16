@@ -21,7 +21,7 @@ function PageLayout({ children }: PageLayoutProps) {
               end
               to="/"
             >
-              Browse
+              Explorer
             </NavLink>
             <NavLink
               className={({ isActive }) =>

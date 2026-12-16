@@ -4,11 +4,21 @@ import Card from './Card'
 
 type ImageGridProps = {
   items: ArchiveItem[]
+  view: 'gallery' | 'list'
+  columns: 1 | 2 | 3 | 4
+  rowSize: 'small' | 'medium' | 'large'
 }
 
-function ImageGrid({ items }: ImageGridProps) {
+function ImageGrid({ items, view, columns, rowSize }: ImageGridProps) {
+  const className = [
+    'image-grid',
+    `image-grid--${view}`,
+    `image-grid--columns-${columns}`,
+    `image-grid--row-size-${rowSize}`,
+  ].join(' ')
+
   return (
-    <div className="image-grid">
+    <div className={className}>
       {items.map((item) => (
         <Card key={item.id}>
           <Link className="scan-card__link" to={`/items/${item.id}`}>

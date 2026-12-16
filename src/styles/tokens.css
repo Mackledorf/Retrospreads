@@ -44,6 +44,5 @@
 
   --content-width: 76rem;
   --detail-image-width: 48rem;
-  --grid-card-min: 15rem;
   --page-gutter: var(--space-4);
 }

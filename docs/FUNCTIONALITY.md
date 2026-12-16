@@ -4,7 +4,7 @@
 Three main areas: Explorer (browse and search), Viewer (view one item), Onboarder (add items). Each section below has a status. The About page from the scaffold stays as it is.
 
 ## Explorer
-Status: next to build. Route: `/`.
+Status: built. Route: `/`.
 Purpose: browse and search the whole archive.
 
 ### Views
