@@ -4,11 +4,11 @@
     "title": "Study No. 01",
     "date": "1957-04-12",
     "description": "TODO: Add a description.",
+    "type": "Print",
     "tags": [
-      "abstract",
-      "print"
+      "abstract"
     ],
-    "imagePath": "/images/scan-01.svg",
+    "imagePath": "/images/scan-01.webp",
     "tileConfig": {
       "width": 5100,
       "height": 3300,
@@ -31,11 +31,11 @@
     "title": "Study No. 02",
     "date": "1961-09-03",
     "description": "TODO: Add a description.",
+    "type": "Print",
     "tags": [
-      "landscape",
-      "print"
+      "landscape"
     ],
-    "imagePath": "/images/scan-02.svg"
+    "imagePath": "/images/scan-02.webp"
   },
   {
     "id": "study-03",
@@ -46,18 +46,18 @@
       "geometry",
       "paper"
     ],
-    "imagePath": "/images/scan-03.svg"
+    "imagePath": "/images/scan-03.webp"
   },
   {
     "id": "study-04",
     "title": "Study No. 04",
     "date": "1970-06-26",
     "description": "TODO: Add a description.",
+    "type": "Print",
     "tags": [
-      "botanical",
-      "print"
+      "botanical"
     ],
-    "imagePath": "/images/scan-04.svg"
+    "imagePath": "/images/scan-04.webp"
   },
   {
     "id": "study-05",
@@ -68,7 +68,7 @@
       "abstract",
       "paper"
     ],
-    "imagePath": "/images/scan-05.svg"
+    "imagePath": "/images/scan-05.webp"
   },
   {
     "id": "study-06",
@@ -79,7 +79,7 @@
       "landscape",
       "geometry"
     ],
-    "imagePath": "/images/scan-06.svg"
+    "imagePath": "/images/scan-06.webp"
   },
   {
     "id": "study-07",
@@ -90,7 +90,7 @@
       "family",
       "portrait"
     ],
-    "imagePath": "/images/scan-01.svg"
+    "imagePath": "/images/scan-01.webp"
   },
   {
     "id": "study-08",
@@ -101,7 +101,7 @@
       "architecture",
       "ink"
     ],
-    "imagePath": "/images/scan-02.svg"
+    "imagePath": "/images/scan-02.webp"
   },
   {
     "id": "study-09",
@@ -112,29 +112,29 @@
       "botanical",
       "study"
     ],
-    "imagePath": "/images/scan-03.svg"
+    "imagePath": "/images/scan-03.webp"
   },
   {
     "id": "study-10",
     "title": "Study No. 10",
     "date": "1968-12-19",
     "description": "TODO: Add a description.",
+    "type": "Map",
     "tags": [
-      "map",
       "hand-drawn"
     ],
-    "imagePath": "/images/scan-04.svg"
+    "imagePath": "/images/scan-04.webp"
   },
   {
     "id": "study-11",
     "title": "Study No. 11",
     "date": "1972-05-04",
     "description": "TODO: Add a description.",
+    "type": "Collage",
     "tags": [
-      "family",
-      "collage"
+      "family"
     ],
-    "imagePath": "/images/scan-05.svg"
+    "imagePath": "/images/scan-05.webp"
   },
   {
     "id": "study-12",
@@ -145,18 +145,18 @@
       "landscape",
       "monochrome"
     ],
-    "imagePath": "/images/scan-06.svg"
+    "imagePath": "/images/scan-06.webp"
   },
   {
     "id": "study-13",
     "title": "Study No. 13",
     "date": "1984-02-11",
     "description": "TODO: Add a description.",
+    "type": "Screenprint",
     "tags": [
-      "geometry",
-      "screenprint"
+      "geometry"
     ],
-    "imagePath": "/images/scan-01.svg"
+    "imagePath": "/images/scan-01.webp"
   },
   {
     "id": "study-14",
@@ -167,7 +167,7 @@
       "textile",
       "pattern"
     ],
-    "imagePath": "/images/scan-02.svg"
+    "imagePath": "/images/scan-02.webp"
   },
   {
     "id": "study-15",
@@ -178,7 +178,7 @@
       "portrait",
       "charcoal"
     ],
-    "imagePath": "/images/scan-03.svg"
+    "imagePath": "/images/scan-03.webp"
   },
   {
     "id": "study-16",
@@ -189,7 +189,7 @@
       "botanical",
       "watercolor"
     ],
-    "imagePath": "/images/scan-04.svg"
+    "imagePath": "/images/scan-04.webp"
   },
   {
     "id": "study-17",
@@ -200,29 +200,29 @@
       "architecture",
       "geometry"
     ],
-    "imagePath": "/images/scan-05.svg"
+    "imagePath": "/images/scan-05.webp"
   },
   {
     "id": "study-18",
     "title": "Study No. 18",
     "date": "1965-09-13",
     "description": "TODO: Add a description.",
+    "type": "Photograph",
     "tags": [
-      "family",
-      "photograph"
+      "family"
     ],
-    "imagePath": "/images/scan-06.svg"
+    "imagePath": "/images/scan-06.webp"
   },
   {
     "id": "study-19",
     "title": "Study No. 19",
     "date": "1971-02-06",
     "description": "TODO: Add a description.",
+    "type": "Etching",
     "tags": [
-      "landscape",
-      "etching"
+      "landscape"
     ],
-    "imagePath": "/images/scan-01.svg"
+    "imagePath": "/images/scan-01.webp"
   },
   {
     "id": "study-20",
@@ -233,18 +233,16 @@
       "abstract",
       "color"
     ],
-    "imagePath": "/images/scan-02.svg"
+    "imagePath": "/images/scan-02.webp"
   },
   {
     "id": "study-21",
     "title": "Study No. 21",
     "date": "1980-12-05",
     "description": "TODO: Add a description.",
-    "tags": [
-      "map",
-      "print"
-    ],
-    "imagePath": "/images/scan-03.svg"
+    "type": "Map",
+    "tags": [],
+    "imagePath": "/images/scan-03.webp"
   },
   {
     "id": "study-22",
@@ -255,7 +253,7 @@
       "textile",
       "botanical"
     ],
-    "imagePath": "/images/scan-04.svg"
+    "imagePath": "/images/scan-04.webp"
   },
   {
     "id": "study-23",
@@ -266,7 +264,7 @@
       "family",
       "portrait"
     ],
-    "imagePath": "/images/scan-05.svg"
+    "imagePath": "/images/scan-05.webp"
   },
   {
     "id": "study-24",
@@ -277,7 +275,7 @@
       "monochrome",
       "ink"
     ],
-    "imagePath": "/images/scan-06.svg"
+    "imagePath": "/images/scan-06.webp"
   },
   {
     "id": "study-25",
@@ -288,18 +286,18 @@
       "landscape",
       "watercolor"
     ],
-    "imagePath": "/images/scan-01.svg"
+    "imagePath": "/images/scan-01.webp"
   },
   {
     "id": "study-26",
     "title": "Study No. 26",
     "date": "1963-06-01",
     "description": "TODO: Add a description.",
+    "type": "Collage",
     "tags": [
-      "collage",
       "paper"
     ],
-    "imagePath": "/images/scan-02.svg"
+    "imagePath": "/images/scan-02.webp"
   },
   {
     "id": "study-27",
@@ -310,40 +308,40 @@
       "geometry",
       "color"
     ],
-    "imagePath": "/images/scan-03.svg"
+    "imagePath": "/images/scan-03.webp"
   },
   {
     "id": "study-28",
     "title": "Study No. 28",
     "date": "1973-04-29",
     "description": "TODO: Add a description.",
+    "type": "Print",
     "tags": [
-      "architecture",
-      "print"
+      "architecture"
     ],
-    "imagePath": "/images/scan-04.svg"
+    "imagePath": "/images/scan-04.webp"
   },
   {
     "id": "study-29",
     "title": "Study No. 29",
     "date": "1979-08-07",
     "description": "TODO: Add a description.",
+    "type": "Etching",
     "tags": [
-      "botanical",
-      "etching"
+      "botanical"
     ],
-    "imagePath": "/images/scan-05.svg"
+    "imagePath": "/images/scan-05.webp"
   },
   {
     "id": "study-30",
     "title": "Study No. 30",
     "date": "1983-01-16",
     "description": "TODO: Add a description.",
+    "type": "Screenprint",
     "tags": [
-      "abstract",
-      "screenprint"
+      "abstract"
     ],
-    "imagePath": "/images/scan-06.svg"
+    "imagePath": "/images/scan-06.webp"
   },
   {
     "id": "study-31",
@@ -354,18 +352,18 @@
       "family",
       "hand-drawn"
     ],
-    "imagePath": "/images/scan-01.svg"
+    "imagePath": "/images/scan-01.webp"
   },
   {
     "id": "study-32",
     "title": "Study No. 32",
     "date": "1991-09-02",
     "description": "TODO: Add a description.",
+    "type": "Map",
     "tags": [
-      "map",
       "monochrome"
     ],
-    "imagePath": "/images/scan-02.svg"
+    "imagePath": "/images/scan-02.webp"
   },
   {
     "id": "study-33",
@@ -376,7 +374,7 @@
       "textile",
       "pattern"
     ],
-    "imagePath": "/images/scan-03.svg"
+    "imagePath": "/images/scan-03.webp"
   },
   {
     "id": "study-34",
@@ -387,7 +385,7 @@
       "portrait",
       "charcoal"
     ],
-    "imagePath": "/images/scan-04.svg"
+    "imagePath": "/images/scan-04.webp"
   },
   {
     "id": "study-35",
@@ -398,18 +396,18 @@
       "landscape",
       "color"
     ],
-    "imagePath": "/images/scan-05.svg"
+    "imagePath": "/images/scan-05.webp"
   },
   {
     "id": "study-36",
     "title": "Study No. 36",
     "date": "1981-06-10",
     "description": "TODO: Add a description.",
+    "type": "Collage",
     "tags": [
-      "collage",
       "abstract"
     ],
-    "imagePath": "/images/scan-06.svg"
+    "imagePath": "/images/scan-06.webp"
   },
   {
     "id": "study-37",
@@ -420,7 +418,7 @@
       "botanical",
       "ink"
     ],
-    "imagePath": "/images/scan-01.svg"
+    "imagePath": "/images/scan-01.webp"
   },
   {
     "id": "study-38",
@@ -428,7 +426,7 @@
     "date": "1993-02-15",
     "description": "TODO: Add a description.",
     "tags": [],
-    "imagePath": "/images/scan-02.svg"
+    "imagePath": "/images/scan-02.webp"
   },
   {
     "id": "study-39",
@@ -439,17 +437,17 @@
       "geometry",
       "paper"
     ],
-    "imagePath": "/images/scan-03.svg"
+    "imagePath": "/images/scan-03.webp"
   },
   {
     "id": "study-40",
     "title": "Study No. 40",
     "date": "1998-04-06",
     "description": "TODO: Add a description.",
+    "type": "Print",
     "tags": [
-      "family",
-      "print"
+      "family"
     ],
-    "imagePath": "/images/scan-04.svg"
+    "imagePath": "/images/scan-04.webp"
   }
 ]

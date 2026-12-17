@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import PageLayout from './components/PageLayout'
-import AboutPage from './pages/AboutPage'
 import BrowsePage from './pages/BrowsePage'
 import ItemPage from './pages/ItemPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -49,7 +48,7 @@ function App() {
   }, [])
 
   return (
-    <PageLayout>
+    <PageLayout items={items}>
       {itemsError ? (
         <p role="alert">{itemsError}</p>
       ) : items === null ? (
@@ -72,7 +71,6 @@ function App() {
               />
             }
           />
-          <Route path="/about" element={<AboutPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       )}

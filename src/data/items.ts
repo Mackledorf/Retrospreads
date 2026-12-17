@@ -3,6 +3,7 @@ export type ArchiveItem = {
   title: string
   date: string
   description: string
+  type?: string
   tags: string[]
   imagePath: string
   archiveSourcePath?: string
@@ -25,6 +26,10 @@ export type DziTileConfig = {
   fileFormat: string
   minLevel: number
   maxLevel: number
+}
+
+export function getItemYear(date: string): string {
+  return date.match(/\b\d{4}\b/)?.[0] ?? '—'
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -53,6 +58,7 @@ function isArchiveItem(value: unknown): value is ArchiveItem {
     typeof value.title === 'string' &&
     typeof value.date === 'string' &&
     typeof value.description === 'string' &&
+    (value.type === undefined || typeof value.type === 'string') &&
     Array.isArray(value.tags) &&
     value.tags.every((tag) => typeof tag === 'string') &&
     typeof value.imagePath === 'string' &&

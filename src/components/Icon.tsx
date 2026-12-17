@@ -10,6 +10,7 @@ export type IconName =
   | 'rows-small'
   | 'rows-medium'
   | 'rows-large'
+  | 'rows-larger'
   | 'zoom-in'
   | 'zoom-out'
   | 'reset'
@@ -62,6 +63,7 @@ const iconContent: Record<IconName, ReactNode> = {
       <path d="M1 5h14M1 11h14" />
     </>
   ),
+  'rows-larger': <path d="M1 8h14" />,
   'zoom-in': <path d="M8 2v12M2 8h12" />,
   'zoom-out': <path d="M2 8h12" />,
   reset: <path d="M2 6a6 6 0 1 1 1 6M2 2v4h4" />,

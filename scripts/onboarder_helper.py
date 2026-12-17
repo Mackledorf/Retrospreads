@@ -42,11 +42,16 @@ def normalize_metadata(value: object) -> dict[str, object]:
     title = value.get("title")
     date = value.get("date", "")
     description = value.get("description", "")
+    print_type = value.get("type", "")
     tags = value.get("tags", [])
     if not isinstance(title, str) or not title.strip():
         raise ProcessingError("Enter a title.")
     if not isinstance(date, str) or not isinstance(description, str):
         raise ProcessingError("Date and description must be text.")
+    if not isinstance(print_type, str):
+        raise ProcessingError("Type must be text.")
+    if "," in print_type:
+        raise ProcessingError("Enter one type without commas.")
     if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
         raise ProcessingError("Tags must be a list of words.")
 
@@ -63,6 +68,7 @@ def normalize_metadata(value: object) -> dict[str, object]:
         "title": title.strip(),
         "date": date.strip(),
         "description": description.strip(),
+        "type": print_type.strip(),
         "tags": clean_tags,
     }
 

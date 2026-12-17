@@ -1,53 +1,47 @@
 import type { ReactNode } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, matchPath, useLocation } from 'react-router-dom'
+import type { ArchiveItem } from '../data/items'
 
 type PageLayoutProps = {
   children: ReactNode
+  items: ArchiveItem[] | null
 }
 
-function PageLayout({ children }: PageLayoutProps) {
+function PageLayout({ children, items }: PageLayoutProps) {
+  const { pathname } = useLocation()
+  const itemRoute = matchPath('/items/:id', pathname)
+  const item = itemRoute && items?.find((entry) => entry.id === itemRoute.params.id)
+  const pageName =
+    pathname === '/'
+      ? ''
+      : itemRoute
+        ? item?.title ?? (items ? 'Page not found' : '')
+        : pathname === '/onboard'
+          ? 'Upload'
+          : 'Page not found'
+
   return (
     <div className="site-frame">
       <header className="site-header">
         <div className="site-header__inner">
           <Link className="site-name" to="/">
-            Retrospreads
+            {pageName ? (
+              <>
+                <span className="site-name__home">
+                  <span>Retrospreads</span>/
+                </span>
+                <span>{pageName.trim().replace(/\s+/g, '-')}</span>
+              </>
+            ) : (
+              'Retrospreads'
+            )}
           </Link>
-          <nav aria-label="Main navigation" className="site-nav">
-            <NavLink
-              className={({ isActive }) =>
-                isActive ? 'site-nav__link is-active' : 'site-nav__link'
-              }
-              end
-              to="/"
-            >
-              Explorer
-            </NavLink>
-            <NavLink
-              className={({ isActive }) =>
-                isActive ? 'site-nav__link is-active' : 'site-nav__link'
-              }
-              to="/onboard"
-            >
-              Onboarder
-            </NavLink>
-            <NavLink
-              className={({ isActive }) =>
-                isActive ? 'site-nav__link is-active' : 'site-nav__link'
-              }
-              to="/about"
-            >
-              About
-            </NavLink>
-          </nav>
+          <Link className="button button--quiet site-upload" to="/onboard">
+            Upload
+          </Link>
         </div>
       </header>
       <main className="page-main">{children}</main>
-      <footer className="site-footer">
-        <div className="site-footer__inner">
-          <span>© {new Date().getFullYear()} Retrospreads</span>
-        </div>
-      </footer>
     </div>
   )
 }

@@ -1,7 +1,8 @@
 # Functionality
 
 ## Site structure
-Three main areas: Explorer (browse and search), Viewer (view one item), Onboarder (add items). Each section below has a status. The About page from the scaffold stays as it is.
+Three main areas: Explorer (browse and search), Viewer (view one item), and Onboarder (add items). The site name links to the Explorer at `/`; one Upload link opens the Onboarder at `/onboard`. There is no About page or route. Page headings remain available to screen readers but are hidden visually.
+- On subpages, the header shows the current page name after the site name.
 
 ## Explorer
 Status: built. Route: `/`.
@@ -10,14 +11,16 @@ Purpose: browse and search the whole archive.
 ### Views
 - Two views, switchable by a control: gallery (grid of images) and list (one row per item).
 - The chosen view stays when the user searches or scrolls.
+- List view shows each item's title, year, size, type, and tags. The full stored date is unchanged.
 
 ### Gallery view
 - The user chooses 1, 2, 3 or 4 columns with a control.
-- Images keep their proportions. The column count changes how large they look.
+- Each image tile is square. Images keep their original proportions inside the tile without cropping. The column count changes how large they look.
+- Sample scans use square, transparent WebP placeholders until real scans are onboarded.
 
 ### List view
-- The user changes the row size (small, medium, large) with a control.
-- Larger sizes make the text in each row bigger.
+- The user changes the row size (small, medium, large, or larger) with a control.
+- Increasing row size enlarges thumbnails and, for smaller settings, text.
 
 ### Search
 - One search bar matches items by their tags, including partial matches (for example "fam" matches "family").
@@ -31,7 +34,7 @@ Purpose: browse and search the whole archive.
 - The site remembers the chosen view, column count and row size between visits.
 
 ### Tags
-- Every item has zero or more tags (plain text labels).
+- Every item has an optional single type describing its format and zero or more tags describing its subject. Older items without a type remain valid.
 - Explorer only reads and searches tags. Adding and editing tags belongs to the Onboarder.
 
 ## Viewer
@@ -39,15 +42,19 @@ Status: built. Route: `/items/:id` (replaces the old Item detail page). An unkno
 Purpose: view one scanned item.
 
 ### Layout
-- The scan is the focus. It is centered in a large viewing area that takes most of the page.
-- Title, date, description and tags are secondary: small, placed beside or below the viewing area, and never competing with the scan.
-- A way back to the Explorer, which keeps the user's previous search, view and scroll position.
+- The scan is the focus and fills the available page width.
+- Below the scan, show zoom percentage, year, size, type, tags, and grid-square size in that order. The title appears in the header instead.
+- The header site name links to the Explorer, which keeps the user's previous search, view and scroll position.
 
 ### Fit and zoom
 - Zoom percentages are relative to true physical size. 100% means one inch of the work is 96 screen pixels.
 - Each work opens at the smaller of "fit entirely inside the viewing area" and 100%. A large scan opens fitted. A small work opens at true size, centered, and is never enlarged to fill the box.
 - Maximum zoom is 200% for every work. Minimum zoom is the opening zoom.
-- Zoom with the scroll wheel or pinch, plus plus/minus buttons. Drag to move around when zoomed in. A "reset" button returns to the opening zoom.
+- Pinch to zoom. Two-finger trackpad scrolling, mouse-wheel scrolling, and dragging pan the work when zoomed in. Mouse and trackpad double-clicks do not zoom.
+- At maximum zoom, prevent further pinch-in movement and briefly suppress following scroll events so a zoom gesture does not become a pan.
+- Keep the chosen position while zooming. For scans with a grid, limit panning to the viewing area visible at opening; for scans without a grid, limit panning to the image boundaries. At minimum zoom, center the work in the viewing area.
+- A grid behind scans with known physical dimensions moves and scales with the scan. Its squares represent one inch below 100% zoom, half an inch from 100% to below 150%, and a quarter inch from 150% through 200%. Opaque parts of the scan cover the grid. Images without known dimensions have no grid.
+- Show the current physical zoom as a whole percentage rounded down and the current grid-square size. When physical dimensions are unknown, show “—” for both.
 - The work is never cropped or stretched.
 
 ### Image detail and loading (tiling)
@@ -64,7 +71,7 @@ Purpose: add one scan to the archive with minimal manual work.
 
 ### Input
 - The user uploads one PNG at a time. Every scan is 11x17 inches at 600 DPI (6600 x 10200 pixels in either orientation), with the background already removed (transparent).
-- The user also enters a title, date, description and tags. Only the title is required.
+- The user also enters a title, date, description, one optional type, and tags. Only the title is required.
 
 ### Processing
 1. Find the true size of the work: detect the area that is not transparent and crop to it. A full-sheet map keeps nearly the whole image. A small sticker becomes a small image.

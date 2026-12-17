@@ -15,6 +15,14 @@ body {
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-regular);
   line-height: var(--line-height-body);
+  display: flex;
+  flex-direction: column;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
 }
 
 button,
@@ -56,4 +64,16 @@ h1 {
 h2 {
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-medium);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: var(--line-width);
+  height: var(--line-width);
+  padding: var(--space-0);
+  margin: calc(var(--space-0) - var(--line-width));
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: var(--space-0) solid var(--color-black);
 }

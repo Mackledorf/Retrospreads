@@ -7,7 +7,7 @@ import type { ArchiveItem } from '../data/items'
 
 type ExplorerView = 'gallery' | 'list'
 type ColumnCount = 1 | 2 | 3 | 4
-type RowSize = 'small' | 'medium' | 'large'
+type RowSize = 'small' | 'medium' | 'large' | 'larger'
 
 type ExplorerSettings = {
   view: ExplorerView
@@ -54,6 +54,7 @@ const ROW_SIZE_ICONS: Record<RowSize, IconName> = {
   small: 'rows-small',
   medium: 'rows-medium',
   large: 'rows-large',
+  larger: 'rows-larger',
 }
 
 function isExplorerSettings(value: unknown): value is ExplorerSettings {
@@ -72,7 +73,8 @@ function isExplorerSettings(value: unknown): value is ExplorerSettings {
     'rowSize' in value &&
     (value.rowSize === 'small' ||
       value.rowSize === 'medium' ||
-      value.rowSize === 'large')
+      value.rowSize === 'large' ||
+      value.rowSize === 'larger')
   )
 }
 
@@ -295,20 +297,8 @@ function BrowsePage({ items }: BrowsePageProps) {
 
   return (
     <section aria-label="Explorer" className="explorer">
-      <header className="page-heading">
-        <h1>Explorer</h1>
-      </header>
+      <h1 className="visually-hidden">Explorer</h1>
       <div aria-label="Explorer controls" className="explorer-toolbar">
-        <input
-          aria-label="Search"
-          autoComplete="off"
-          className="explorer-search"
-          id="tag-search"
-          onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder="Search"
-          type="search"
-          value={searchQuery}
-        />
         <div aria-label="View" className="explorer-control-group" role="group">
           <Button
             aria-label="Gallery view"
@@ -335,7 +325,7 @@ function BrowsePage({ items }: BrowsePageProps) {
             className="explorer-control-group"
             role="group"
           >
-            {([1, 2, 3, 4] as const).map((count) => (
+            {([4, 3, 2, 1] as const).map((count) => (
               <Button
                 key={count}
                 aria-label={`${count} column${count === 1 ? '' : 's'}`}
@@ -354,7 +344,7 @@ function BrowsePage({ items }: BrowsePageProps) {
             className="explorer-control-group"
             role="group"
           >
-            {(['small', 'medium', 'large'] as const).map((rowSize) => (
+            {(['small', 'medium', 'large', 'larger'] as const).map((rowSize) => (
               <Button
                 key={rowSize}
                 aria-label={`${rowSize} rows`}
@@ -368,6 +358,16 @@ function BrowsePage({ items }: BrowsePageProps) {
             ))}
           </div>
         )}
+        <input
+          aria-label="Search"
+          autoComplete="off"
+          className="explorer-search"
+          id="tag-search"
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Search"
+          type="search"
+          value={searchQuery}
+        />
       </div>
       {explorerError && (
         <p className="explorer-error" role="alert">

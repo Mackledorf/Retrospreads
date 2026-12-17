@@ -72,6 +72,7 @@ function OnboardPage({ onSaved }: OnboardPageProps) {
   const [title, setTitle] = useState('')
   const [date, setDate] = useState('')
   const [description, setDescription] = useState('')
+  const [type, setType] = useState('')
   const [tags, setTags] = useState('')
   const [previewId, setPreviewId] = useState<string | null>(null)
   const [previewItem, setPreviewItem] = useState<ArchiveItem | null>(null)
@@ -125,6 +126,7 @@ function OnboardPage({ onSaved }: OnboardPageProps) {
       title: title.trim(),
       date,
       description,
+      type: type.trim(),
       tags: tags
         .split(',')
         .map((tag) => tag.trim())
@@ -171,6 +173,7 @@ function OnboardPage({ onSaved }: OnboardPageProps) {
       setTitle('')
       setDate('')
       setDescription('')
+      setType('')
       setTags('')
       formRef.current?.reset()
       setStatus('saved')
@@ -203,9 +206,7 @@ function OnboardPage({ onSaved }: OnboardPageProps) {
 
   return (
     <section className="onboarder">
-      <header className="page-heading">
-        <h1>Onboarder</h1>
-      </header>
+      <h1 className="visually-hidden">Onboarder</h1>
 
       <form
         className="onboard-form"
@@ -249,6 +250,21 @@ function OnboardPage({ onSaved }: OnboardPageProps) {
               value={description}
             />
           </div>
+          <FormInput
+            disabled={fieldsDisabled}
+            id="scan-type"
+            label="Type"
+            onChange={(event) => {
+              event.target.setCustomValidity('')
+              setType(event.target.value)
+            }}
+            onInvalid={(event) =>
+              event.currentTarget.setCustomValidity('Enter one type without commas.')
+            }
+            pattern="[^,]*"
+            type="text"
+            value={type}
+          />
           <FormInput
             disabled={fieldsDisabled}
             id="scan-tags"
@@ -317,6 +333,8 @@ function OnboardPage({ onSaved }: OnboardPageProps) {
                 <DeepZoomViewer
                   imagePath={previewItem.imagePath}
                   tileConfig={previewItem.tileConfig}
+                  widthInches={previewItem.widthInches}
+                  heightInches={previewItem.heightInches}
                   title={previewItem.title}
                 />
               </Suspense>
@@ -341,6 +359,10 @@ function OnboardPage({ onSaved }: OnboardPageProps) {
                         </dd>
                       </div>
                     )}
+                    <div>
+                      <dt>Type</dt>
+                      <dd>{previewItem.type}</dd>
+                    </div>
                   <div>
                     <dt>Tags</dt>
                     <dd>
