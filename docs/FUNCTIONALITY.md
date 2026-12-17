@@ -1,8 +1,9 @@
 # Functionality
 
 ## Site structure
-Three main areas: Explorer (browse and search), Viewer (view one item), and Onboarder (add items). The site name links to the Explorer at `/`; one Upload link opens the Onboarder at `/onboard`. There is no About page or route. Page headings remain available to screen readers but are hidden visually.
-- On subpages, the header shows the current page name after the site name.
+Three main areas: Explorer (browse and search), Viewer (view one item), and Onboarder (add items). The site name links to the Explorer at `/`; the header menu's Upload link opens the Onboarder at `/onboard`. There is no About page or route. Page headings remain available to screen readers but are hidden visually.
+- On the Explorer and item pages, the header shows `/spreads` or `/spreads/scan-name` to the left of the centered site name. On other subpages, it shows the current page name after the site name.
+- The header menu switches between light and dark modes. Light is the default, and the chosen mode is remembered between visits. The menu remains open after changing appearance and closes when Upload is selected, when clicking outside it, or when Escape is pressed. Explorer selections remain unchanged while their active styling is temporarily hidden.
 
 ## Explorer
 Status: built. Route: `/`.
@@ -19,8 +20,7 @@ Purpose: browse and search the whole archive.
 - Sample scans use square, transparent WebP placeholders until real scans are onboarded.
 
 ### List view
-- The user changes the row size (small, medium, large, or larger) with a control.
-- Increasing row size enlarges thumbnails and, for smaller settings, text.
+- Rows show no thumbnails. The user chooses 1x, 1.5x, 2x, or 3x row height; text stays the same size.
 
 ### Search
 - One search bar matches items by their tags, including partial matches (for example "fam" matches "family").

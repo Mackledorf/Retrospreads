@@ -22,7 +22,6 @@ function ImageGrid({ items, view, columns, rowSize }: ImageGridProps) {
     <div className={className}>
       {view === 'list' && (
         <div className="image-grid__header">
-          <span aria-hidden="true" />
           <span>Title</span>
           <span>Year</span>
           <span>Size</span>
@@ -33,12 +32,14 @@ function ImageGrid({ items, view, columns, rowSize }: ImageGridProps) {
       {items.map((item) => (
         <Card key={item.id}>
           <Link className="scan-card__link" to={`/items/${item.id}`}>
-            <img
-              alt={item.title}
-              className="scan-card__image"
-              loading="lazy"
-              src={item.imagePath}
-            />
+            {view === 'gallery' && (
+              <img
+                alt={item.title}
+                className="scan-card__image"
+                loading="lazy"
+                src={item.imagePath}
+              />
+            )}
             {view === 'list' && (
               <div className="scan-card__body">
                 <h2 className="scan-card__title">{item.title}</h2>

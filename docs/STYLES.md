@@ -13,18 +13,18 @@
 - Placeholder text only where needed, marked `TODO`.
 
 ## Visual direction
-Minimal, high-contrast, in the spirit of Are.na: white and black only, almost no decoration, the work is the content.
+Minimal, high-contrast, in the spirit of Are.na: black and white surfaces, almost no decoration, the work is the content.
 
 ### Color
-- White background and black text and lines. The default gray is `#bfbfbf`, used for the subpage header's site name, Viewer readings, disabled states, and optional hairlines.
-- The Viewer grid and its outline use optical gray `#d9d9d9`, 10 percentage points lighter than the default gray. Use optical gray elsewhere only with user approval and a specific instruction.
-- Hover and active states use inversion (black background, white text) or an underline. No color shifts.
-- Keep a visible black focus outline on interactive elements. The Explorer search field keeps its single 1px border and has no additional focus outline.
+- Light mode uses a white background with black text and lines; dark mode uses `#0d0d0d` for the background and `#f2f2f2` for text and lines, including behind transparent scans. The default gray is `#bfbfbf` in light mode and `#404040` in dark mode, used for the subpage header's site name, Viewer readings, disabled states, and optional hairlines.
+- The Viewer grid and its outline use optical gray `#d9d9d9` in light mode and `#262626` in dark mode. Use optical gray elsewhere only with user approval and a specific instruction.
+- Hover and active states invert the current foreground and background or use an underline, except the menu button's text uses default gray while pressed. No other color shifts.
+- Keep a visible foreground-colored focus outline on interactive elements. The Explorer search field keeps its single 1px border and has no additional focus outline.
 
 ### Type
 - One sans-serif system font stack (Helvetica Neue, Helvetica, Arial). No web fonts.
 - Four sizes only: small (12px), body (14px), heading (20px), and site name (24px). Two weights: regular and medium.
-- The site name in the header uses 24px, medium weight, with a line height equal to the control height. Page headings remain available to screen readers but are hidden visually.
+- The site name in the header uses 24px, medium weight, -1% letter spacing, and a line height equal to the control height. On subpages, use the font's built-in letter-pair spacing for the site name. Page headings remain available to screen readers but are hidden visually.
 
 ### Spacing
 - One spacing scale in tokens (4, 8, 16, 24, 48). Use the same page margin and the same gap between sections on every page.
@@ -32,37 +32,37 @@ Minimal, high-contrast, in the spirit of Are.na: white and black only, almost no
 
 ### Shape
 - No border radius, no shadows, no borders around images or cards.
-- 1px black strokes are allowed only on controls: the search bar, and one stroke around each group of related buttons (for example gallery/list, or the four column options). Individual buttons inside a group have no stroke of their own. The selected button in a group is inverted (black with white icon).
+- 1px foreground-colored strokes are allowed only on controls: the search bar, and one stroke around each group of related buttons (for example gallery/list, or the four column options). Individual buttons inside a group have no stroke of their own. The selected button in a group is inverted, except while the header menu is open.
 - The search bar and every button group share the same height and the same stroke weight.
 - Normalize native Safari/WebKit search-field styling so the search bar keeps its square, single-stroke appearance.
-- Hairlines (1px black) are also allowed as dividers between list rows.
+- Foreground-colored hairlines (1px) are also allowed as dividers between list rows.
 
 ### Controls
-- Icon-only buttons for the gallery/list switch and the column and row size controls. Each has an accessible label that is not shown on screen.
+- Icon-only buttons for the gallery/list switch, gallery column controls, and list row-size controls have accessible labels.
 - The search bar is a single compact line with a plain placeholder: "Search".
-- No dropdowns for choices of four or fewer options. Use a row of icon buttons with the selected one inverted.
+- Use a row of buttons with the selected one inverted for choices of four or fewer options. The header menu groups appearance and Upload actions.
 
 ### Gallery
-- Square image tiles are borderless blocks on the white page with an even gap. Images keep their original proportions inside each tile without cropping. No footer, title, date, border, radius or shadow under or around an image.
+- Square image tiles are borderless blocks on the page with an even gap. Images keep their original proportions inside each tile without cropping. No footer, title, date, border, radius or shadow under or around an image.
 
 ### Viewer
 - The scan fills the available page width, with the viewing readings and metadata below it.
-- The viewing area is white, with a gray outline and a subtle gray grid behind scans of known physical size. Both sit behind the scan. Do not show zoom controls or a separate back link.
+- The viewing area follows the current background color, with a gray outline and a subtle gray grid behind scans of known physical size. Both sit behind the scan. Do not show zoom controls or a separate back link.
 - Zoom and pan use the scan's built-in pointer, wheel and touch gestures.
 - Zoom, year, size, type, tags and grid-square size are small text below the scan. Zoom and grid-square size use gray.
 
 ### Header and nav
-- The site name sits at top left and links to the Explorer. Do not show separate Explorer or About navigation links.
-- On subpages, show the site name and slash in gray, followed by the current page name in black with spaces replaced by hyphens. Underline the site name when hovered using the same offset as Upload, without underlining the slash or page name.
-- A single unbordered "Upload" button sits at top right. On hover, underline its text without changing its colors.
-- Header top padding matches the 16px section gap and its own bottom padding is zero. The site-name link has no padding; Upload has 4px vertical and 8px horizontal padding to match its 32px height. Both are vertically centered.
+- The site name links to the Explorer. It is centered on the Explorer and item pages, with `/spreads` or `/spreads/scan-name` respectively on the left in the existing Upload-button style. On item pages, `/spreads` uses the default gray and `/scan-name` uses the foreground color. Scan names are lowercase with spaces replaced by hyphens in the header only. Do not show separate Explorer or About navigation links.
+- On other subpages, show the site name and slash in gray, followed by the current page name in the foreground color with spaces replaced by hyphens. Underline the site name when hovered using the same offset as Upload, without underlining the slash or page name.
+- A text-only menu sits at top right. When open, its controls use black backgrounds and white text, reversing on hover; there is no screen overlay.
+- Header top padding matches the 16px section gap and its own bottom padding is zero. The site-name link has no padding; header controls are vertically centered.
 
 
 ## Tokens
 
 `src/styles/tokens.css` is the single source for interface colors and dimensions.
 
-- **Color:** black, white, default gray `#bfbfbf`, and optical gray `#d9d9d9` for the Viewer grid and outline only unless otherwise approved and specified by the user.
+- **Color:** black and white, with semantic foreground and surface colors; default gray `#bfbfbf` in light mode and `#404040` in dark mode; optical gray `#d9d9d9` in light mode and `#262626` in dark mode for the Viewer grid and outline only unless otherwise approved and specified by the user.
 - **Spacing:** a reset value and a 4, 8, 16, 24, and 48 pixel scale.
 - **Type:** Helvetica Neue, Helvetica, Arial, with 12, 14, 20, and 24 pixel sizes and regular or medium weight.
 - **Shape:** square corners, no shadows, one-pixel dividers, icon strokes, and visible focus outlines except for the single-stroke Explorer search field.
@@ -75,10 +75,10 @@ Use token variables in component styles. Do not add one-off color, spacing, type
 - **Icon:** shared inline SVG symbols for Explorer view, column and row controls, and Viewer zoom controls.
 - **Button:** compact square control, with primary, quiet, and icon-only use.
 - **Card:** unadorned linked item; gallery mode shows only its image.
-- **PageLayout:** shared site header with a home-linked name and Upload link, main region.
-- **ImageGrid:** linked scans in gallery or list mode; list mode shows a thumbnail and evenly sized Title, Year, Size, Type, and Tags columns.
+- **PageLayout:** shared site header with a home-linked name and menu, main region.
+- **ImageGrid:** linked scans in gallery or list mode; list mode shows evenly sized Title, Year, Size, Type, and Tags columns without thumbnails.
 - **FormInput:** labeled text input for Onboarder fields.
-- **DeepZoomViewer:** white scan area with drag, wheel/touch zoom, and icon buttons over its upper corner.
+- **DeepZoomViewer:** scan area with drag and wheel/touch zoom.
 
 Keep component styles grouped by component in `src/styles/components.css`.
 
@@ -89,9 +89,10 @@ Keep component styles grouped by component in `src/styles/components.css`.
 - Keep page headings available to screen readers but visually hidden.
 - Keep the header and footer aligned with the main content.
 - Give images priority and use a fluid gallery grid with user-selectable columns.
-- In list view, keep each scan beside its title, year, size, type, and tags; row size controls adjust thumbnails, spacing, and secondary text size. Titles use the small type size.
+- In list view, show title, year, size, type, and tags without thumbnails. All values use regular-weight small text; row-size controls change row height without changing text size.
 - Allow content to wrap without horizontal scrolling.
-- Keep controls and links keyboard accessible with a visible black focus outline.
+- Hide the page scrollbar on every route while keeping scrolling available.
+- Keep controls and links keyboard accessible with a visible foreground-colored focus outline.
 
 ## Explorer
 

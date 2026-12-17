@@ -1,10 +1,13 @@
 :root {
   color-scheme: light;
 
-  --color-white: #fff;
-  --color-black: #000;
+  --color-white: #fafafa;
+  --color-black: #050505;
+  --color-surface: var(--color-white);
+  --color-foreground: var(--color-black);
   --color-gray: #bfbfbf;
   --color-optical-gray: #d9d9d9;
+  --color-overlay: rgb(20 20 20 / 90%);
 
   --space-0: 0;
   --space-1: 0.25rem;
@@ -18,6 +21,7 @@
   --font-size-body: 0.875rem;
   --font-size-heading: 1.25rem;
   --font-size-site-name: 1.5rem;
+  --letter-spacing-site-name: -0.01em;
   --line-height-heading: 1.2;
   --line-height-body: 1.4;
   --font-weight-regular: 400;
@@ -31,4 +35,12 @@
   --page-margin: var(--space-3);
   --viewer-height: min(72vh, 56rem);
   --viewer-min-height: 24rem;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-surface: #050505;
+  --color-foreground: #f2f2f2;
+  --color-gray: #404040;
+  --color-optical-gray: #262626;
 }

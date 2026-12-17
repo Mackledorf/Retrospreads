@@ -14,6 +14,10 @@ export type IconName =
   | 'zoom-in'
   | 'zoom-out'
   | 'reset'
+  | 'sun'
+  | 'moon'
+  | 'menu'
+  | 'upload'
 
 const iconContent: Record<IconName, ReactNode> = {
   gallery: (
@@ -67,6 +71,15 @@ const iconContent: Record<IconName, ReactNode> = {
   'zoom-in': <path d="M8 2v12M2 8h12" />,
   'zoom-out': <path d="M2 8h12" />,
   reset: <path d="M2 6a6 6 0 1 1 1 6M2 2v4h4" />,
+  sun: (
+    <>
+      <circle cx="8" cy="8" r="3" />
+      <path d="M8 1v1M8 14v1M1 8h1M14 8h1M3 3l.7.7M12.3 12.3l.7.7M13 3l-.7.7M3.7 12.3l-.7.7" />
+    </>
+  ),
+  moon: <path d="M13.5 10.1A6 6 0 0 1 5.9 2.5a6 6 0 1 0 7.6 7.6Z" />,
+  menu: <path d="M1 4h14M1 8h14M1 12h14" />,
+  upload: <path d="M8 11V1M4 5l4-4 4 4M2 11v4h12v-4" />,
 }
 
 function Icon({ name }: { name: IconName }) {

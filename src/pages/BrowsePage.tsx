@@ -50,6 +50,12 @@ const COLUMN_ICONS: Record<ColumnCount, IconName> = {
   3: 'columns-3',
   4: 'columns-4',
 }
+const ROW_SIZE_LABELS: Record<RowSize, string> = {
+  small: '1x',
+  medium: '1.5x',
+  large: '2x',
+  larger: '3x',
+}
 const ROW_SIZE_ICONS: Record<RowSize, IconName> = {
   small: 'rows-small',
   medium: 'rows-medium',
@@ -347,7 +353,7 @@ function BrowsePage({ items }: BrowsePageProps) {
             {(['small', 'medium', 'large', 'larger'] as const).map((rowSize) => (
               <Button
                 key={rowSize}
-                aria-label={`${rowSize} rows`}
+                aria-label={`${ROW_SIZE_LABELS[rowSize]} row height`}
                 aria-pressed={settings.rowSize === rowSize}
                 className="button--icon"
                 onClick={() => updateSettings('rowSize', rowSize)}
