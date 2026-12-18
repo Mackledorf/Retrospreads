@@ -43,19 +43,19 @@ Minimal, high-contrast, in the spirit of Are.na: black and white surfaces, almos
 - Use a row of buttons with the selected one inverted for choices of four or fewer options. The header menu groups appearance and Upload actions.
 
 ### Gallery
-- Square image tiles are borderless blocks on the page with an even gap. Images keep their original proportions inside each tile without cropping. No footer, title, date, border, radius or shadow under or around an image.
+- In two-, three-, and four-column views, square image tiles are borderless blocks with an even gap. In one-column view, the image uses the Viewer opening size. Images keep their original proportions without cropping. No footer, title, date, border, radius or shadow under or around an image.
 
 ### Viewer
 - The scan fills the available page width, with the viewing readings and metadata below it.
-- The viewing area follows the current background color, with a gray outline and a subtle gray grid behind scans of known physical size. Both sit behind the scan. Do not show zoom controls or a separate back link.
+- The viewing area follows the current background color, with a gray outline and a subtle gray grid behind scans of known physical size. While panning, the grid also overlays the scan at 25% opacity. Do not show zoom controls or a separate back link.
 - Zoom and pan use the scan's built-in pointer, wheel and touch gestures.
-- Zoom, year, size, type, tags and grid-square size are small text below the scan. Zoom and grid-square size use gray.
+- Zoom, year, size, type, tags and grid-square size are small text below the scan. Zoom and grid-square size use gray unless they overlap the scan, where they use the inverse luminosity of the underlying image.
 
 ### Header and nav
-- The site name links to the Explorer. It is centered on the Explorer and item pages, with `/spreads` or `/spreads/scan-name` respectively on the left in the existing Upload-button style. On item pages, `/spreads` uses the default gray and `/scan-name` uses the foreground color. Scan names are lowercase with spaces replaced by hyphens in the header only. Do not show separate Explorer or About navigation links.
+- The site name links to the Explorer. It is centered on the Explorer, item and Upload pages, with `/spreads`, `/spreads/scan-name` or `/upload` respectively on the left in the existing Upload-button style. On item pages, `/spreads` is also an Explorer link, uses the default gray, and underlines on hover; `/scan-name` uses the foreground color. Scan names are lowercase with spaces replaced by hyphens in the header only. Do not show separate Explorer or About navigation links.
 - On other subpages, show the site name and slash in gray, followed by the current page name in the foreground color with spaces replaced by hyphens. Underline the site name when hovered using the same offset as Upload, without underlining the slash or page name.
 - A text-only menu sits at top right. When open, its controls use black backgrounds and white text, reversing on hover; there is no screen overlay.
-- Header top padding matches the 16px section gap and its own bottom padding is zero. The site-name link has no padding; header controls are vertically centered.
+- Header top padding matches the 16px section gap and its own bottom padding is zero, except that the Viewer header always has matching bottom padding. The site-name link has no padding; header controls are vertically centered.
 
 
 ## Tokens
@@ -67,6 +67,7 @@ Minimal, high-contrast, in the spirit of Are.na: black and white surfaces, almos
 - **Type:** Helvetica Neue, Helvetica, Arial, with 12, 14, 20, and 24 pixel sizes and regular or medium weight.
 - **Shape:** square corners, no shadows, one-pixel dividers, icon strokes, and visible focus outlines except for the single-stroke Explorer search field.
 - **Layout:** shared page margin, compact control and icon sizes, and the Viewer height.
+- **Motion:** the Viewer header, footer and viewing-area outline use a shared duration for slides; the panning grid overlay uses a shared opacity.
 
 Use token variables in component styles. Do not add one-off color, spacing, type, line, or shape values.
 
@@ -93,6 +94,7 @@ Keep component styles grouped by component in `src/styles/components.css`.
 - Allow content to wrap without horizontal scrolling.
 - Hide the page scrollbar on every route while keeping scrolling available.
 - Keep controls and links keyboard accessible with a visible foreground-colored focus outline.
+- On the item Viewer, the canvas extends to all four browser edges.
 
 ## Explorer
 
@@ -106,14 +108,15 @@ Keep component styles grouped by component in `src/styles/components.css`.
 ## Viewer
 Status: built.
 - The scan fills the available page width and the item details appear below it.
-- Show a subtle gray grid behind scans with known physical dimensions and a matching one-pixel outline behind the scan, without a divider above the details.
-- Keep zoom, year, dimensions, type, comma-separated tags, and grid-square size in one row below the scan. Size each visible item to its content and distribute the space between items evenly, with the first and last aligned to the page margins. Allow content to wrap when needed. Zoom and grid-square size use gray.
+- Show a subtle gray grid behind scans with known physical dimensions and a matching one-pixel outline behind the scan, without a divider above the details. While panning, also show the grid over the scan at 25% opacity.
+- Keep zoom, year, dimensions, type, comma-separated tags, and grid-square size in one row below the scan. Size each visible item to its content and distribute the space between items evenly, with the first and last aligned to the page margins. Allow content to wrap when needed. Zoom and grid-square size use gray, changing to the inverse luminosity of the underlying scan when overlapping it.
 - The details row's top padding matches the page margin and gallery tile gap.
 - Do not show zoom controls or a separate back link.
 - The header site name links back to the Explorer.
 - Secondary information uses the small type token.
+- When zooming above the opening view, slide both bars and the viewing-area outline together. Keep the zoom and grid-size readings in place. On zooming fully out, slide both bars back in. Hovering either edge or focusing the header also slides both in over the scan.
 
 ## Onboarder
 Status: built.
-- A single-column form with the upload area first, then the fields, then the preview.
+- Place the PNG control first, then the name, year, size, type and tags in an Explorer-inspired row with hairline dividers. Stack the fields on narrow screens. Show calculated size after processing, followed by the Viewer preview.
 - Reuse the same tokens, shared components, and minimal white-and-black styling as the rest of the site.

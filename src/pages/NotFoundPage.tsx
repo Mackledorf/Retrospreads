@@ -7,7 +7,7 @@ function NotFoundPage() {
   return (
     <section className="not-found">
       <h1 className="visually-hidden">Page not found</h1>
-      <Button onClick={() => navigate('/')}>Browse</Button>
+      <Button onClick={() => navigate('/spreads')}>Browse</Button>
     </section>
   )
 }

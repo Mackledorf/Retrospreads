@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
-import { getItemYear } from '../data/items'
+import { CSS_PIXELS_PER_INCH, DEFAULT_IMAGE_DPI, getItemYear } from '../data/items'
 import type { ArchiveItem } from '../data/items'
 import Card from './Card'
+import ViewerFooter from './ViewerFooter'
 
 type ImageGridProps = {
   items: ArchiveItem[]
@@ -31,14 +32,35 @@ function ImageGrid({ items, view, columns, rowSize }: ImageGridProps) {
       )}
       {items.map((item) => (
         <Card key={item.id}>
-          <Link className="scan-card__link" to={`/items/${item.id}`}>
+          <Link className="scan-card__link" to={`/spreads/${item.id}`}>
             {view === 'gallery' && (
-              <img
-                alt={item.title}
-                className="scan-card__image"
-                loading="lazy"
-                src={item.imagePath}
-              />
+              <div className={columns === 1 ? 'scan-card__viewer-frame' : undefined}>
+                <img
+                  alt={item.title}
+                  className="scan-card__image"
+                  loading="lazy"
+                  src={item.imagePath}
+                  srcSet={item.thumbnailVariants?.map(({ src, width }) => `${src} ${width}w`).join(', ')}
+                  sizes={`${100 / columns}vw`}
+                  style={columns === 1 ? {
+                    maxWidth: item.widthInches
+                      ? `${item.widthInches * CSS_PIXELS_PER_INCH}px`
+                      : item.tileConfig && !item.heightInches
+                        ? `${item.tileConfig.width * CSS_PIXELS_PER_INCH / DEFAULT_IMAGE_DPI}px`
+                        : undefined,
+                    maxHeight: item.heightInches
+                      ? `${item.heightInches * CSS_PIXELS_PER_INCH}px`
+                      : item.tileConfig && !item.widthInches
+                        ? `${item.tileConfig.height * CSS_PIXELS_PER_INCH / DEFAULT_IMAGE_DPI}px`
+                        : undefined,
+                  } : undefined}
+                />
+                {columns === 1 && (
+                  <div aria-hidden="true" className="viewer-details scan-card__viewer-spacer">
+                    <ViewerFooter item={item} zoomText="100%" gridText="1.0 in" />
+                  </div>
+                )}
+              </div>
             )}
             {view === 'list' && (
               <div className="scan-card__body">

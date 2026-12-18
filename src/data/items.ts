@@ -1,3 +1,6 @@
+export const CSS_PIXELS_PER_INCH = 96
+export const DEFAULT_IMAGE_DPI = 300
+
 export type ArchiveItem = {
   id: string
   title: string
@@ -6,6 +9,7 @@ export type ArchiveItem = {
   type?: string
   tags: string[]
   imagePath: string
+  thumbnailVariants?: { src: string; width: number }[]
   archiveSourcePath?: string
   tileSource?: string
   tileConfig?: DziTileConfig
@@ -62,6 +66,15 @@ function isArchiveItem(value: unknown): value is ArchiveItem {
     Array.isArray(value.tags) &&
     value.tags.every((tag) => typeof tag === 'string') &&
     typeof value.imagePath === 'string' &&
+    (value.thumbnailVariants === undefined ||
+      (Array.isArray(value.thumbnailVariants) &&
+        value.thumbnailVariants.every((variant: unknown) =>
+          isRecord(variant) &&
+          typeof variant.src === 'string' &&
+          typeof variant.width === 'number' &&
+          Number.isInteger(variant.width) &&
+          variant.width > 0,
+        ))) &&
     (value.archiveSourcePath === undefined ||
       typeof value.archiveSourcePath === 'string') &&
     (value.tileSource === undefined || typeof value.tileSource === 'string') &&

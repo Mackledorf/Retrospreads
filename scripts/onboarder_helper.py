@@ -21,13 +21,12 @@ from PIL import Image, UnidentifiedImageError
 ROOT_DIR = Path(__file__).resolve().parents[1]
 ITEMS_PATH = ROOT_DIR / "public" / "items.json"
 OUTPUT_DIR = ROOT_DIR / "public" / "onboarded-items"
-IMAGE_WIDTH = 6600
-IMAGE_HEIGHT = 10200
-IMAGE_DPI = 600
-TILE_DPI_LEVELS = (150, 300)
+SHEET_INCHES = (11, 17)
+SOURCE_DPI = 400
+TILE_DPI_LEVELS = (200, 400)
 TILE_SIZE = (2550, 1650)
 TILE_QUALITY = 85
-THUMBNAIL_MAX_SIDE = 512
+THUMBNAIL_MAX_SIDES = (1024, 3072)
 LOGGER = logging.getLogger("onboarder")
 
 
@@ -44,6 +43,7 @@ def normalize_metadata(value: object) -> dict[str, object]:
     description = value.get("description", "")
     print_type = value.get("type", "")
     tags = value.get("tags", [])
+    source_dpi = value.get("sourceDpi", SOURCE_DPI)
     if not isinstance(title, str) or not title.strip():
         raise ProcessingError("Enter a title.")
     if not isinstance(date, str) or not isinstance(description, str):
@@ -54,6 +54,8 @@ def normalize_metadata(value: object) -> dict[str, object]:
         raise ProcessingError("Enter one type without commas.")
     if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
         raise ProcessingError("Tags must be a list of words.")
+    if type(source_dpi) is not int or source_dpi != SOURCE_DPI:
+        raise ProcessingError("Scans must be 400 DPI.")
 
     clean_tags: list[str] = []
     seen_tags: set[str] = set()
@@ -70,6 +72,7 @@ def normalize_metadata(value: object) -> dict[str, object]:
         "description": description.strip(),
         "type": print_type.strip(),
         "tags": clean_tags,
+        "sourceDpi": source_dpi,
     }
 
 
@@ -119,7 +122,7 @@ def read_multipart_request(
     return upload, normalize_metadata(metadata_value)
 
 
-def crop_transparent_scan(upload: bytes) -> Image.Image:
+def crop_transparent_scan(upload: bytes, source_dpi: int) -> Image.Image:
     try:
         source = Image.open(BytesIO(upload))
     except UnidentifiedImageError as error:
@@ -128,27 +131,36 @@ def crop_transparent_scan(upload: bytes) -> Image.Image:
     with source:
         if source.format != "PNG":
             raise ProcessingError("The scan must be a PNG.")
-        if source.size not in (
-            (IMAGE_WIDTH, IMAGE_HEIGHT),
-            (IMAGE_HEIGHT, IMAGE_WIDTH),
-        ):
+        short_side, long_side = (side * source_dpi for side in SHEET_INCHES)
+        sheet_width, sheet_height = (
+            (long_side, short_side)
+            if source.width >= source.height
+            else (short_side, long_side)
+        )
+        if source.width < sheet_width or source.height < sheet_height:
             raise ProcessingError(
-                "The PNG must be 6600 by 10200 pixels in either orientation."
+                "The PNG must cover an 11 by 17 inch sheet at 400 DPI."
             )
         if source.mode not in ("RGBA", "LA") and "transparency" not in source.info:
             raise ProcessingError("The PNG must have a transparent background.")
 
-        rgba = source.convert("RGBA")
+        left = (source.width - sheet_width) // 2
+        top = (source.height - sheet_height) // 2
+        rgba = source.crop(
+            (left, top, left + sheet_width, top + sheet_height)
+        ).convert("RGBA")
         bounds = rgba.getchannel("A").getbbox()
         if bounds is None:
             raise ProcessingError("The PNG is fully transparent.")
         return rgba.crop(bounds)
 
 
-def get_level_dimensions(width: int, height: int, dpi: int) -> tuple[int, int]:
+def get_level_dimensions(
+    width: int, height: int, dpi: int, source_dpi: int
+) -> tuple[int, int]:
     return (
-        max(1, round(width * dpi / IMAGE_DPI)),
-        max(1, round(height * dpi / IMAGE_DPI)),
+        max(1, (width * dpi + source_dpi - 1) // source_dpi),
+        max(1, (height * dpi + source_dpi - 1) // source_dpi),
     )
 
 
@@ -181,27 +193,37 @@ def write_webp_tiles(image: Image.Image, tile_dir: Path) -> int:
     return columns * rows
 
 
-def write_tile_levels(image: Image.Image, tile_dir: Path) -> dict[int, int]:
+def write_tile_levels(
+    image: Image.Image, tile_dir: Path, source_dpi: int
+) -> dict[int, int]:
     tile_counts: dict[int, int] = {}
     for level, dpi in enumerate(TILE_DPI_LEVELS):
-        dimensions = get_level_dimensions(image.width, image.height, dpi)
+        dimensions = get_level_dimensions(image.width, image.height, dpi, source_dpi)
         level_image = image.resize(dimensions, Image.Resampling.LANCZOS)
         tile_counts[dpi] = write_webp_tiles(level_image, tile_dir / str(level))
     return tile_counts
 
 
-def write_explorer_thumbnail(image: Image.Image, thumbnail_path: Path) -> None:
-    thumbnail = image.copy()
-    thumbnail.thumbnail(
-        (THUMBNAIL_MAX_SIDE, THUMBNAIL_MAX_SIDE),
-        Image.Resampling.LANCZOS,
-    )
-    thumbnail.save(
-        thumbnail_path,
-        format="WEBP",
-        quality=TILE_QUALITY,
-        method=6,
-    )
+def write_explorer_thumbnails(
+    image: Image.Image, directory: Path, public_dir: str
+) -> list[dict[str, object]]:
+    variants: list[dict[str, object]] = []
+    previous_size: tuple[int, int] | None = None
+    for max_side in THUMBNAIL_MAX_SIDES:
+        thumbnail = image.copy()
+        thumbnail.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+        if thumbnail.size == previous_size:
+            continue
+        filename = f"thumbnail-{max_side}.webp"
+        thumbnail.save(
+            directory / filename,
+            format="WEBP",
+            quality=TILE_QUALITY,
+            method=6,
+        )
+        variants.append({"src": f"{public_dir}/{filename}", "width": thumbnail.width})
+        previous_size = thumbnail.size
+    return variants
 
 
 def write_json_atomically(path: Path, value: object) -> None:
@@ -246,20 +268,25 @@ def read_preview(preview_dir: Path) -> dict[str, object]:
 
 
 def create_preview(upload: bytes, metadata: dict[str, object]) -> dict[str, object]:
-    image = crop_transparent_scan(upload)
+    source_dpi = metadata["sourceDpi"]
+    if type(source_dpi) is not int or source_dpi != SOURCE_DPI:
+        raise ProcessingError("Scans must be 400 DPI.")
+    image = crop_transparent_scan(upload, source_dpi)
     preview_id = uuid.uuid4().hex
     preview_dir = get_preview_directory(preview_id)
     width, height = image.size
-    level_width, level_height = get_level_dimensions(width, height, 300)
+    level_width, level_height = get_level_dimensions(
+        width, height, TILE_DPI_LEVELS[-1], source_dpi
+    )
     public_dir = f"/onboarded-items/{preview_id}"
 
     try:
         preview_dir.mkdir(parents=True, exist_ok=False)
-        image.save(preview_dir / "source.png", format="PNG", dpi=(IMAGE_DPI, IMAGE_DPI))
+        image.save(preview_dir / "source.png", format="PNG", dpi=(source_dpi, source_dpi))
         item: dict[str, object] = {
             "id": preview_id,
-            **metadata,
-            "imagePath": f"{public_dir}/thumbnail.webp",
+            **{key: value for key, value in metadata.items() if key != "sourceDpi"},
+            "imagePath": f"{public_dir}/thumbnail-1024.webp",
             "archiveSourcePath": f"{public_dir}/source.png",
             "tileConfig": {
                 "width": level_width,
@@ -272,15 +299,15 @@ def create_preview(upload: bytes, metadata: dict[str, object]) -> dict[str, obje
                 "minLevel": 0,
                 "maxLevel": len(TILE_DPI_LEVELS) - 1,
             },
-            "widthInches": round(width / IMAGE_DPI, 2),
-            "heightInches": round(height / IMAGE_DPI, 2),
+            "widthInches": round(width / source_dpi, 2),
+            "heightInches": round(height / source_dpi, 2),
             "cropWidth": width,
             "cropHeight": height,
             "tileLevelCount": len(TILE_DPI_LEVELS),
         }
         write_json_atomically(
             preview_dir / "preview.json",
-            {"status": "cropped", "item": item},
+            {"status": "cropped", "item": item, "sourceDpi": source_dpi},
         )
     except OSError:
         if preview_dir.exists():
@@ -305,17 +332,20 @@ def create_preview_tiles(preview_id: str) -> dict[str, object]:
     item = manifest.get("item")
     if not isinstance(item, dict):
         raise ProcessingError("The preview data is invalid.")
+    source_dpi = manifest.get("sourceDpi", SOURCE_DPI)
+    if type(source_dpi) is not int or source_dpi != SOURCE_DPI:
+        raise ProcessingError("The preview DPI is invalid.")
 
     tile_dir = preview_dir / "tiles"
-    thumbnail_path = preview_dir / "thumbnail.webp"
     if tile_dir.exists():
         shutil.rmtree(tile_dir)
-    thumbnail_path.unlink(missing_ok=True)
 
     with Image.open(preview_dir / "source.png") as source:
         image = source.convert("RGBA")
-    write_tile_levels(image, tile_dir)
-    write_explorer_thumbnail(image, thumbnail_path)
+    write_tile_levels(image, tile_dir, source_dpi)
+    item["thumbnailVariants"] = write_explorer_thumbnails(
+        image, preview_dir, f"/onboarded-items/{preview_id}"
+    )
     manifest["status"] = "ready"
     write_json_atomically(preview_dir / "preview.json", manifest)
 

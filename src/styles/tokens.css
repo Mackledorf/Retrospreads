@@ -35,12 +35,14 @@
   --page-margin: var(--space-3);
   --viewer-height: min(72vh, 56rem);
   --viewer-min-height: 24rem;
+  --viewer-bars-duration: 200ms;
+  --viewer-grid-overlay-opacity: 0.25;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   --color-surface: #050505;
   --color-foreground: #f2f2f2;
-  --color-gray: #404040;
+  --color-gray: #737373;
   --color-optical-gray: #262626;
 }

@@ -1,16 +1,27 @@
-import { useEffect, useState } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import PageLayout from './components/PageLayout'
-import BrowsePage from './pages/BrowsePage'
-import ItemPage from './pages/ItemPage'
+import SpreadsPage from './pages/SpreadsPage'
+import SpreadPage from './pages/SpreadPage'
 import NotFoundPage from './pages/NotFoundPage'
-import OnboardPage from './pages/OnboardPage'
+import UploadPage from './pages/UploadPage'
 import { isArchiveItemList } from './data/items'
 import type { ArchiveItem } from './data/items'
+import type { ViewerMotion } from './components/DeepZoomViewer'
 
 function App() {
   const [items, setItems] = useState<ArchiveItem[] | null>(null)
   const [itemsError, setItemsError] = useState<string | null>(null)
+  const [viewerMotion, setViewerMotion] = useState<{ itemId: string; motion: ViewerMotion } | null>(null)
+  const handleViewerZoomChange = useCallback(
+    (itemId: string | undefined, motion: ViewerMotion | null) => {
+      if (!itemId) return
+      setViewerMotion((current) =>
+        motion ? { itemId, motion } : current?.itemId === itemId ? null : current,
+      )
+    },
+    [],
+  )
 
   useEffect(() => {
     let active = true
@@ -48,19 +59,20 @@ function App() {
   }, [])
 
   return (
-    <PageLayout items={items}>
+    <PageLayout items={items} viewerMotion={viewerMotion}>
       {itemsError ? (
         <p role="alert">{itemsError}</p>
       ) : items === null ? (
         <p role="status">Loading archive.</p>
       ) : (
         <Routes>
-          <Route path="/" element={<BrowsePage items={items} />} />
-          <Route path="/items/:id" element={<ItemPage items={items} />} />
+          <Route path="/" element={<Navigate to="/spreads" replace />} />
+          <Route path="/spreads" element={<SpreadsPage items={items} />} />
+          <Route path="/spreads/:id" element={<SpreadPage items={items} onZoomChange={handleViewerZoomChange} />} />
           <Route
-            path="/onboard"
+            path="/upload"
             element={
-              <OnboardPage
+              <UploadPage
                 onSaved={(item) =>
                   setItems((currentItems) =>
                     currentItems
