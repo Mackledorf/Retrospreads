@@ -3,6 +3,9 @@
 ## Project
 Web archive for digitized media: scanned prints, with metadata, browsing, search, a viewer, and an onboarding flow for adding items. The user is new to web development, so keep the structure conventional and the code readable.
 
+### Ignore Mobile Compatability
+Retrospreads is being built for web screens only. Mobile verification is not required.
+
 ## Stack
 Vite + React + TypeScript. Plain CSS with CSS variables (no CSS framework unless I request one). npm. Do not add new dependencies without asking.
 

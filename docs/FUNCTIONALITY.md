@@ -21,7 +21,7 @@ Purpose: browse and search the whole archive.
 - An empty archive shows the empty-results state until scans are onboarded.
 
 ### List view
-- Rows show no thumbnails. The user chooses 1x, 1.5x, 2x, or 3x row height; text stays the same size.
+- Rows show no thumbnails. The user chooses small, medium, large, or larger row height; text stays the same size.
 
 ### Search
 - One search bar matches items by their tags, including partial matches (for example "fam" matches "family").
@@ -44,9 +44,9 @@ Purpose: view one scanned item.
 
 ### Layout
 - The scan is the focus and fills the available page width.
-- Below the scan, show zoom percentage, year, size, type, tags, and grid-square size in that order. The title appears in the header instead.
+- Below the scan, show zoom percentage, year, size, type, and grid-square size in that order. The title appears in the header instead.
 - The header site name and `/spreads` prefix link to the Explorer, which keeps the user's previous search, view and scroll position.
-- The Viewer keeps a stable canvas extending to all browser edges. Any zoom above the opening view slides the header, footer and viewing-area outline together. The zoom and grid-size readings remain visible and use the inverse luminosity of the scan beneath them where they overlap it, otherwise staying gray. Fully zooming out slides both bars back in. Hovering either edge or focusing the header reveals both as overlays. The header always has bottom padding matching its top padding. Touchscreens restore the bars by zooming back out.
+- The Viewer keeps a stable canvas extending to all browser edges. Any zoom above the opening view slides the header, footer and viewing-area outline together. The zoom and grid-size readings remain visible and use white over scan areas up to 50% brightness and black over brighter areas where they overlap the scan, otherwise staying gray. Fully zooming out slides both bars back in. Hovering either edge or focusing the header reveals both as overlays. The header always has bottom padding matching its top padding. Touchscreens restore the bars by zooming back out.
 
 ### Fit and zoom
 - Zoom percentages are relative to true physical size. 100% means one inch of the work is 96 screen pixels.
@@ -55,9 +55,16 @@ Purpose: view one scanned item.
 - Pinch to zoom. Two-finger trackpad scrolling, mouse-wheel scrolling, and dragging pan the work when zoomed in. Mouse and trackpad double-clicks do not zoom.
 - At maximum zoom, prevent further pinch-in movement and briefly suppress following scroll events so a zoom gesture does not become a pan.
 - Keep the chosen position while zooming. For scans with a grid, limit panning to the viewing area visible at opening; for scans without a grid, limit panning to the image boundaries. At minimum zoom, center the work in the viewing area.
-- A grid behind scans with known physical dimensions moves and scales with the scan. Its squares represent one inch below 100% zoom, half an inch from 100% to below 150%, and a quarter inch from 150% through 300%. While panning, a 25%-opacity grid also appears over the scan. Images without known dimensions have no grid.
+- A grid behind scans with known physical dimensions moves and scales with the scan. Its squares represent one inch below 100% zoom, half an inch from 100% to below 150%, and a quarter inch from 150% through 300%. While panning, a grid fades in over the scan at 25% opacity and fades out afterward. Images without known dimensions have no grid.
 - Show the current physical zoom as a whole percentage rounded down and the current grid-square size. When physical dimensions are unknown, show “—” for both.
 - The work is never cropped or stretched.
+
+### Measure Mode
+- Double-click the scan while zoomed in to enter or exit Measure Mode. Fully zooming out also exits it. The Upload preview is unchanged.
+- Keep the grid overlay visible when the scan has known dimensions. Show a measurement footer instead of the scan details, with width × height and point size between the zoom and grid readings.
+- Drag a box on the scan to measure it. The box stays attached to the scan when panning or zooming and is limited to the scan's edges. Display dimensions in inches rounded to 0.05, and the unrounded height multiplied by 72 as a whole-number point size.
+- Clicking the canvas clears the box and its readings without leaving Measure Mode; dragging still draws a new box.
+- Scans without physical dimensions still allow a box, but show “—” for both measurements and have no grid.
 
 ### Image detail and loading (tiling)
 - New scans are stored at two detail levels cut into tiles: 200 DPI and 400 DPI. 400 DPI is the sharpest level.
@@ -73,8 +80,10 @@ Purpose: add one scan to the archive with minimal manual work.
 
 ### Input
 - The user uploads one PNG at a time at 400 DPI with the background already removed (transparent).
+- Upload opens the file picker and shows the chosen filename; another file can be selected before processing. Process scan remains unavailable until a file, name, year, type, and at least one tag are provided, and both controls remain unavailable while processing or while a preview awaits saving or discarding.
 - The scan must cover an 11x17 inch sheet at 400 DPI, in either orientation. Excess is trimmed equally from opposite edges; a scan smaller than the sheet is rejected.
-- The user enters a name, an optional four-digit year, one optional type, and tags. Only the name is required. Size in inches is calculated from the cropped image at 400 DPI. Existing full dates and descriptions remain intact.
+- The user enters a name, a four-digit year, one type, and at least one tag. Size in inches is calculated from the cropped image at 400 DPI. Existing full dates and descriptions remain intact.
+- Show the calculated size as soon as cropping finishes. Display scan dimensions throughout the site rounded to the nearest 0.05 inch, with two decimal places; retain the calculated dimensions for the Viewer.
 
 ### Processing
 1. Center-crop excess scan area to an 11x17 inch sheet, then detect the area that is not transparent and crop to it. A full-sheet map keeps nearly the whole image. A small sticker becomes a small image.

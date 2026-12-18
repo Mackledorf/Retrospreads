@@ -3,7 +3,7 @@ import type { ChangeEvent, FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../components/Button'
 import FormInput from '../components/FormInput'
-import { getItemYear, isArchiveItemList } from '../data/items'
+import { formatScanSize, getItemYear, isArchiveItemList } from '../data/items'
 import type { ArchiveItem } from '../data/items'
 
 const DeepZoomViewer = lazy(() => import('../components/DeepZoomViewer'))
@@ -24,6 +24,8 @@ type ProcessingStatus =
 
 type CropResult = {
   previewId: string
+  widthInches: number
+  heightInches: number
 }
 
 type TiledResult = {
@@ -35,7 +37,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isCropResult(value: unknown): value is CropResult {
-  return isRecord(value) && typeof value.previewId === 'string'
+  return (
+    isRecord(value) &&
+    typeof value.previewId === 'string' &&
+    typeof value.widthInches === 'number' &&
+    Number.isFinite(value.widthInches) &&
+    value.widthInches > 0 &&
+    typeof value.heightInches === 'number' &&
+    Number.isFinite(value.heightInches) &&
+    value.heightInches > 0
+  )
 }
 
 function isTiledResult(value: unknown): value is TiledResult {
@@ -74,6 +85,7 @@ function UploadPage({ onSaved }: UploadPageProps) {
   const [type, setType] = useState('')
   const [tags, setTags] = useState('')
   const [previewId, setPreviewId] = useState<string | null>(null)
+  const [croppedSize, setCroppedSize] = useState<CropResult | null>(null)
   const [previewItem, setPreviewItem] = useState<ArchiveItem | null>(null)
   const [status, setStatus] = useState<ProcessingStatus>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -82,6 +94,7 @@ function UploadPage({ onSaved }: UploadPageProps) {
     gridSquareSize: string
   } | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const handleMetricsChange = useCallback(
     (zoomPercent: number, gridSquareSize: string) => {
       setMetrics({ zoomPercent, gridSquareSize })
@@ -96,6 +109,9 @@ function UploadPage({ onSaved }: UploadPageProps) {
     status === 'discarding'
   const hasPreview = previewId !== null
   const fieldsDisabled = isBusy || hasPreview
+  const parsedTags = tags.split(',').map((tag) => tag.trim()).filter(Boolean)
+  const hasRequiredDetails = Boolean(title.trim() && year.trim() && type.trim() && parsedTags.length)
+  const isProcessReady = Boolean(file && hasRequiredDetails)
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     setFile(event.target.files?.[0] ?? null)
@@ -125,7 +141,7 @@ function UploadPage({ onSaved }: UploadPageProps) {
 
   async function handleProcess(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!file || !title.trim() || isBusy || hasPreview) {
+    if (!file || !hasRequiredDetails || isBusy || hasPreview) {
       return
     }
 
@@ -135,10 +151,7 @@ function UploadPage({ onSaved }: UploadPageProps) {
       title: title.trim(),
       date: year,
       type: type.trim(),
-      tags: tags
-        .split(',')
-        .map((tag) => tag.trim())
-        .filter(Boolean),
+      tags: parsedTags,
     }
 
     try {
@@ -155,6 +168,7 @@ function UploadPage({ onSaved }: UploadPageProps) {
       }
 
       setPreviewId(result.previewId)
+      setCroppedSize(result)
       await createTiles(result.previewId)
     } catch (caughtError) {
       setStatus('error')
@@ -176,6 +190,7 @@ function UploadPage({ onSaved }: UploadPageProps) {
       await readResponse(response)
       onSaved(previewItem)
       setPreviewId(null)
+      setCroppedSize(null)
       setPreviewItem(null)
       setFile(null)
       setTitle('')
@@ -204,6 +219,7 @@ function UploadPage({ onSaved }: UploadPageProps) {
       })
       await readResponse(response)
       setPreviewId(null)
+      setCroppedSize(null)
       setPreviewItem(null)
       setMetrics(null)
       setStatus('idle')
@@ -222,18 +238,39 @@ function UploadPage({ onSaved }: UploadPageProps) {
         onSubmit={handleProcess}
         ref={formRef}
       >
-        <div className="upload-source">
-          <FormInput
+        <div aria-label="Upload controls" className="explorer-toolbar upload-toolbar">
+          <button
+            className={`upload-toolbar__button upload-toolbar__upload${file ? ' upload-toolbar__upload--selected' : ''}`}
+            disabled={fieldsDisabled}
+            onClick={() => fileInputRef.current?.click()}
+            type="button"
+          >
+            Upload
+          </button>
+          <input
             accept="image/png"
             disabled={fieldsDisabled}
+            hidden
             id="scan-file"
-            label="PNG scan"
             onChange={handleFileChange}
-            required
+            ref={fileInputRef}
             type="file"
           />
+          <output
+            aria-label="Selected file"
+            className={`explorer-search upload-toolbar__filename${file ? '' : ' upload-toolbar__filename--empty'}`}
+          >
+            <span>{file?.name ?? ''}</span>
+          </output>
+          <button
+            className={`upload-toolbar__button upload-toolbar__process${isProcessReady ? ' upload-toolbar__process--selected' : ' upload-toolbar__process--incomplete'}`}
+            disabled={!isProcessReady || fieldsDisabled}
+            type="submit"
+          >
+            Process scan
+          </button>
         </div>
-        <div className="onboard-fields">
+        <div className={`onboard-fields${file ? '' : ' onboard-fields--empty'}`}>
           <FormInput
             disabled={fieldsDisabled}
             id="scan-title"
@@ -251,15 +288,15 @@ function UploadPage({ onSaved }: UploadPageProps) {
             maxLength={4}
             onChange={(event) => setYear(event.target.value)}
             pattern="[0-9]{4}"
+            required
             type="text"
             value={year}
           />
           <div className="form-field">
             <span className="upload-field-label">Size</span>
-            <output className="upload-size">
-              {previewItem?.widthInches !== undefined &&
-              previewItem.heightInches !== undefined
-                ? `${previewItem.widthInches.toFixed(2)} × ${previewItem.heightInches.toFixed(2)} in`
+            <output className={croppedSize ? 'upload-size' : 'upload-size upload-size--empty'}>
+              {croppedSize
+                ? formatScanSize(croppedSize.widthInches, croppedSize.heightInches)
                 : '—'}
             </output>
           </div>
@@ -275,6 +312,7 @@ function UploadPage({ onSaved }: UploadPageProps) {
               event.currentTarget.setCustomValidity('Enter one type without commas.')
             }
             pattern="[^,]*"
+            required
             type="text"
             value={type}
           />
@@ -283,19 +321,11 @@ function UploadPage({ onSaved }: UploadPageProps) {
             id="scan-tags"
             label="Tags"
             onChange={(event) => setTags(event.target.value)}
+            required
             type="text"
             value={tags}
           />
         </div>
-
-        {!hasPreview && (
-          <Button
-            disabled={!file || !title.trim() || isBusy}
-            type="submit"
-          >
-            Process scan
-          </Button>
-        )}
       </form>
 
       {status === 'cropping' && (
@@ -360,11 +390,10 @@ function UploadPage({ onSaved }: UploadPageProps) {
                   <time dateTime={previewItem.date}>{getItemYear(previewItem.date)}</time>
                   <span className="viewer-size">
                     {previewItem.widthInches !== undefined && previewItem.heightInches !== undefined
-                      ? `${previewItem.widthInches.toFixed(2)} × ${previewItem.heightInches.toFixed(2)} in`
+                      ? formatScanSize(previewItem.widthInches, previewItem.heightInches)
                       : '—'}
                   </span>
                   <span className="viewer-type">{previewItem.type ?? ''}</span>
-                  <span className="viewer-tags">{previewItem.tags.join(', ')}</span>
                   <span className="viewer-grid-size" aria-label={`Grid square size: ${metrics?.gridSquareSize ?? 'unavailable'}`}>
                     {metrics?.gridSquareSize ?? '—'}
                   </span>

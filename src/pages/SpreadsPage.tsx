@@ -51,10 +51,10 @@ const COLUMN_ICONS: Record<ColumnCount, IconName> = {
   4: 'columns-4',
 }
 const ROW_SIZE_LABELS: Record<RowSize, string> = {
-  small: '1x',
-  medium: '1.5x',
-  large: '2x',
-  larger: '3x',
+  small: 'Small',
+  medium: 'Medium',
+  large: 'Large',
+  larger: 'Larger',
 }
 const ROW_SIZE_ICONS: Record<RowSize, IconName> = {
   small: 'rows-small',

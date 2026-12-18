@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CSS_PIXELS_PER_INCH, DEFAULT_IMAGE_DPI, getItemYear } from '../data/items'
+import { CSS_PIXELS_PER_INCH, DEFAULT_IMAGE_DPI, formatScanSize, getItemYear } from '../data/items'
 import type { ArchiveItem } from '../data/items'
 import Card from './Card'
 import ViewerFooter from './ViewerFooter'
@@ -71,7 +71,7 @@ function ImageGrid({ items, view, columns, rowSize }: ImageGridProps) {
                 <span className="scan-card__size">
                   {item.widthInches !== undefined &&
                   item.heightInches !== undefined
-                    ? `${item.widthInches.toFixed(2)} × ${item.heightInches.toFixed(2)} in`
+                    ? formatScanSize(item.widthInches, item.heightInches)
                     : '—'}
                 </span>
                 <span className="scan-card__type">{item.type ?? ''}</span>

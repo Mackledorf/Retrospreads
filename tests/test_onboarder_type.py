@@ -85,6 +85,23 @@ class ScanDpiTests(unittest.TestCase):
             self.assertEqual((item["tileConfig"]["width"], item["tileConfig"]["height"]), (400, 200))
             self.assertNotIn("sourceDpi", item)
 
+    def test_crop_and_tiles_preserve_precise_dimensions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            metadata = onboarder_helper.normalize_metadata({"title": "Scan"})
+            with (
+                patch.object(onboarder_helper, "OUTPUT_DIR", Path(directory)),
+                patch.object(
+                    onboarder_helper,
+                    "crop_transparent_scan",
+                    return_value=Image.new("RGBA", (409, 211), (0, 0, 0, 255)),
+                ),
+            ):
+                preview = onboarder_helper.create_preview(b"scan", metadata)
+                item = onboarder_helper.create_preview_tiles(preview["previewId"])["item"]
+
+            self.assertEqual((preview["widthInches"], preview["heightInches"]), (1.0225, 0.5275))
+            self.assertEqual((item["widthInches"], item["heightInches"]), (1.0225, 0.5275))
+
     def test_center_trimming_and_smaller_sheet_rejection(self):
         def png(width, height):
             image = Image.new("RGBA", (width, height))

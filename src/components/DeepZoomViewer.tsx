@@ -12,7 +12,10 @@ type DeepZoomViewerProps = {
   title: string
   onMetricsChange?: (zoomPercent: number, gridSquareSize: string) => void
   onZoomChange?: (motion: ViewerMotion) => void
+  onMeasureChange?: (active: boolean, measurement: ViewerMeasurement) => void
 }
+
+export type ViewerMeasurement = { width: number; height: number } | 'unavailable' | null
 
 export type ViewerMotion = {
   zoomed: boolean
@@ -38,6 +41,7 @@ function DeepZoomViewer({
   title,
   onMetricsChange,
   onZoomChange,
+  onMeasureChange,
 }: DeepZoomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<OpenSeadragon.Viewer | null>(null)
@@ -115,6 +119,13 @@ function DeepZoomViewer({
     let panTimer: ReturnType<typeof setTimeout> | null = null
     let readingFrame: number | null = null
     let samplingFailed = false
+    let measuring = false
+    let selectionStart: OpenSeadragon.Point | null = null
+    let selection: { start: OpenSeadragon.Point; end: OpenSeadragon.Point } | null = null
+    let selectionDragged = false
+    const selectionBox = document.createElement('div')
+    selectionBox.className = 'viewer-measurement-box'
+    selectionBox.setAttribute('aria-hidden', 'true')
     const frame = element.closest<HTMLElement>('.site-frame')
     const viewerContainer = element.closest<HTMLElement>('.deep-zoom-viewer')
     const readings = footer
@@ -130,21 +141,12 @@ function DeepZoomViewer({
 
       const canvasBounds = canvas.getBoundingClientRect()
       const footerBounds = footer.getBoundingClientRect()
-      for (const reading of readings) {
-        const bounds = reading.getBoundingClientRect()
+      const sampleColor = (bounds: DOMRect) => {
         const left = Math.max(bounds.left, canvasBounds.left)
         const right = Math.min(bounds.right, canvasBounds.right)
         const top = Math.max(bounds.top, canvasBounds.top)
         const bottom = Math.min(bounds.bottom, canvasBounds.bottom, footerBounds.top)
-        const centerX = (left + right) / 2
-        const centerY = (top + bottom) / 2
-        if (
-          right <= left || bottom <= top ||
-          !document.elementsFromPoint(centerX, centerY).includes(viewer.canvas)
-        ) {
-          reading.style.removeProperty('color')
-          continue
-        }
+        if (right <= left || bottom <= top) return null
 
         const scaleX = canvas.width / canvasBounds.width
         const scaleY = canvas.height / canvasBounds.height
@@ -152,27 +154,48 @@ function DeepZoomViewer({
         const y = Math.max(0, Math.floor((top - canvasBounds.top) * scaleY))
         const width = Math.min(canvas.width - x, Math.ceil((right - canvasBounds.left) * scaleX) - x)
         const height = Math.min(canvas.height - y, Math.ceil((bottom - canvasBounds.top) * scaleY) - y)
-        try {
-          const pixels = context.getImageData(x, y, width, height).data
-          let luminosity = 0
-          let opacity = 0
-          for (let i = 0; i < pixels.length; i += 4) {
-            const alpha = pixels[i + 3] / 255
-            luminosity += (0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2]) * alpha
-            opacity += alpha
-          }
-          if (opacity === 0) {
-            reading.style.removeProperty('color')
-          } else {
-            const inverse = Math.round(255 - luminosity / opacity)
-            reading.style.color = `rgb(${inverse}, ${inverse}, ${inverse})`
-          }
-        } catch (error) {
-          console.error('Could not sample the scan for viewer reading colors.', error)
-          samplingFailed = true
-          readings.forEach((entry) => entry.style.removeProperty('color'))
-          break
+        const pixels = context.getImageData(x, y, width, height).data
+        let luminosity = 0
+        let opacity = 0
+        for (let i = 0; i < pixels.length; i += 4) {
+          const alpha = pixels[i + 3] / 255
+          luminosity += (0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2]) * alpha
+          opacity += alpha
         }
+        return opacity === 0 ? null : luminosity / opacity <= 255 / 2
+          ? 'var(--color-white)'
+          : 'var(--color-black)'
+      }
+
+      try {
+        for (const reading of readings) {
+          const bounds = reading.getBoundingClientRect()
+          const left = Math.max(bounds.left, canvasBounds.left)
+          const right = Math.min(bounds.right, canvasBounds.right)
+          const top = Math.max(bounds.top, canvasBounds.top)
+          const bottom = Math.min(bounds.bottom, canvasBounds.bottom, footerBounds.top)
+          if (
+            right <= left || bottom <= top ||
+            !document.elementsFromPoint((left + right) / 2, (top + bottom) / 2).includes(viewer.canvas)
+          ) {
+            reading.style.removeProperty('color')
+            continue
+          }
+
+          const color = sampleColor(bounds)
+          if (color) reading.style.color = color
+          else reading.style.removeProperty('color')
+        }
+        if (selectionBox.isConnected) {
+          const color = sampleColor(selectionBox.getBoundingClientRect())
+          if (color) selectionBox.style.borderColor = color
+          else selectionBox.style.removeProperty('border-color')
+        }
+      } catch (error) {
+        console.error('Could not sample the scan for viewer overlay colors.', error)
+        samplingFailed = true
+        readings.forEach((entry) => entry.style.removeProperty('color'))
+        selectionBox.style.removeProperty('border-color')
       }
       if (transitioning.size > 0) scheduleReadingColors()
     }
@@ -200,6 +223,7 @@ function DeepZoomViewer({
     frame?.addEventListener('transitionend', handleTransition)
     frame?.addEventListener('transitioncancel', handleTransition)
     viewer.addHandler('update-viewport', scheduleReadingColors)
+    viewer.addHandler('tile-drawn', scheduleReadingColors)
 
     const showPanGrid = () => {
       element.classList.add('viewer-canvas--panning')
@@ -210,12 +234,41 @@ function DeepZoomViewer({
       }, 160)
     }
 
+    const stopMeasuring = () => {
+      if (!measuring) return
+      measuring = false
+      selectionStart = null
+      selection = null
+      selectionBox.remove()
+      element.classList.remove('viewer-canvas--measuring')
+      onMeasureChange?.(false, null)
+    }
+
+    const updateSelection = () => {
+      const image = viewer.world.getItemAt(0)
+      if (!image || !selection) return
+      const start = viewer.viewport.pixelFromPoint(
+        image.imageToViewportCoordinates(selection.start, true),
+        true,
+      )
+      const end = viewer.viewport.pixelFromPoint(
+        image.imageToViewportCoordinates(selection.end, true),
+        true,
+      )
+      selectionBox.style.left = `${Math.min(start.x, end.x)}px`
+      selectionBox.style.top = `${Math.min(start.y, end.y)}px`
+      selectionBox.style.width = `${Math.abs(end.x - start.x)}px`
+      selectionBox.style.height = `${Math.abs(end.y - start.y)}px`
+      scheduleReadingColors()
+    }
+
     const updateBars = () => {
       const image = viewer.world.getItemAt(0)
       if (!onZoomChange || !barsReady || !image || resizeHomeFrame !== null) return
       const zoom = viewer.viewport.getZoom(true)
       const minimumZoom = viewer.viewport.getMinZoom()
       const zoomed = zoom > minimumZoom * (1 + Number.EPSILON * 8)
+      if (!zoomed) stopMeasuring()
       const footerHeight = footer?.getBoundingClientRect().height ?? 0
       const motion: ViewerMotion = {
         zoomed,
@@ -350,7 +403,29 @@ function DeepZoomViewer({
       }
     })
     viewer.addHandler('canvas-drag', (event) => {
-      if (viewer.viewport.getZoom() <= viewer.viewport.getMinZoom()) {
+      if (measuring) selectionDragged = true
+      if (measuring && event.pointerType !== 'touch') {
+        event.preventDefaultAction = true
+        const image = viewer.world.getItemAt(0)
+        if (!image || !selectionStart) return
+        const size = image.getContentSize()
+        const point = image.viewportToImageCoordinates(
+          viewer.viewport.pointFromPixel(event.position, true),
+          true,
+        )
+        const end = new OpenSeadragon.Point(
+          Math.max(0, Math.min(size.x, point.x)),
+          Math.max(0, Math.min(size.y, point.y)),
+        )
+        selection = { start: selectionStart, end }
+        if (!selectionBox.isConnected) element.appendChild(selectionBox)
+        updateSelection()
+        const pixelsPerInch = getPixelsPerInch(image)
+        onMeasureChange?.(true, pixelsPerInch === null ? 'unavailable' : {
+          width: Math.abs(end.x - selectionStart.x) / pixelsPerInch,
+          height: Math.abs(end.y - selectionStart.y) / pixelsPerInch,
+        })
+      } else if (viewer.viewport.getZoom() <= viewer.viewport.getMinZoom()) {
         event.preventDefaultAction = true
       } else if (gridBoundaryReady) {
         event.preventDefaultAction = true
@@ -362,7 +437,52 @@ function DeepZoomViewer({
         viewer.viewport.applyConstraints(true)
       }
     })
+    viewer.addHandler('canvas-press', (event) => {
+      if (measuring) selectionDragged = false
+      if (!measuring || event.pointerType === 'touch') return
+      const image = viewer.world.getItemAt(0)
+      if (!image) return
+      const point = image.viewportToImageCoordinates(
+        viewer.viewport.pointFromPixel(event.position, true),
+        true,
+      )
+      const size = image.getContentSize()
+      selectionStart = point.x >= 0 && point.x <= size.x && point.y >= 0 && point.y <= size.y
+        ? point
+        : null
+    })
+    viewer.addHandler('canvas-release', () => {
+      selectionStart = null
+    })
+    viewer.addHandler('canvas-click', () => {
+      if (!measuring || !selection || selectionDragged) return
+      selection = null
+      selectionBox.remove()
+      onMeasureChange?.(true, null)
+    })
+    viewer.addHandler('canvas-double-click', (event) => {
+      if (!onMeasureChange) return
+      const image = viewer.world.getItemAt(0)
+      if (!image) return
+      const point = image.viewportToImageCoordinates(
+        viewer.viewport.pointFromPixel(event.position, true),
+        true,
+      )
+      const size = image.getContentSize()
+      if (point.x < 0 || point.x > size.x || point.y < 0 || point.y > size.y) return
+      event.preventDefaultAction = true
+      if (measuring) {
+        stopMeasuring()
+      } else if (
+        viewer.viewport.getZoom(true) > viewer.viewport.getMinZoom() * (1 + Number.EPSILON * 8)
+      ) {
+        measuring = true
+        element.classList.add('viewer-canvas--measuring')
+        onMeasureChange(true, null)
+      }
+    })
     viewer.addHandler('canvas-pinch', (event) => {
+      if (measuring) selectionDragged = true
       if (event.lastDistance <= 0) {
         return
       }
@@ -504,6 +624,7 @@ function DeepZoomViewer({
       }
       updateBars()
       updateGrid()
+      updateSelection()
     })
     viewer.addHandler('resize', () => {
       if (!onZoomChange || !barsReady) return
@@ -568,13 +689,15 @@ function DeepZoomViewer({
       viewer.canvas.removeEventListener('gesturechange', handleGestureChange)
       viewer.canvas.removeEventListener('gestureend', handleGestureEnd)
       element.classList.remove('viewer-canvas--grid', 'viewer-canvas--panning')
+      element.classList.remove('viewer-canvas--measuring')
+      selectionBox.remove()
       element.style.removeProperty('--viewer-grid-size')
       element.style.removeProperty('--viewer-grid-x')
       element.style.removeProperty('--viewer-grid-y')
       viewer.destroy()
       viewerRef.current = null
     }
-  }, [imagePath, tileSource, tileConfig, widthInches, heightInches, onMetricsChange, onZoomChange])
+  }, [imagePath, tileSource, tileConfig, widthInches, heightInches, onMetricsChange, onZoomChange, onMeasureChange])
 
   return (
     <div className="deep-zoom-viewer">

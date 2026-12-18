@@ -36,6 +36,11 @@ export function getItemYear(date: string): string {
   return date.match(/\b\d{4}\b/)?.[0] ?? '—'
 }
 
+export function formatScanSize(width: number, height: number): string {
+  const formatDimension = (inches: number) => (Math.round(inches * 20) / 20).toFixed(2)
+  return `${formatDimension(width)} × ${formatDimension(height)} in`
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }

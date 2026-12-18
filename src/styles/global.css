@@ -50,6 +50,11 @@ img {
   outline-offset: var(--space-1);
 }
 
+input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"], [type="number"]):focus,
+textarea:focus {
+  outline: none;
+}
+
 h1,
 h2,
 p {
