@@ -61,8 +61,8 @@ def normalize_metadata(value: object) -> dict[str, object]:
         if not isinstance(source_brand, str) or not isinstance(source_year, str) or not isinstance(source_type, str):
             raise ProcessingError("The source details are invalid.")
         source_brand, source_year, source_type = source_brand.strip(), source_year.strip(), source_type.strip()
-        if source_year and not re.fullmatch(r"[0-9]{4}", source_year):
-            raise ProcessingError("Enter a four-digit source year.")
+        if source_year and not re.fullmatch(r"[0-9]{4}s?", source_year):
+            raise ProcessingError("Enter a four-digit source year, optionally followed by s.")
         if "," in source_type:
             raise ProcessingError("Enter one source type without commas.")
         if not isinstance(spreads, list) or not spreads:
@@ -71,8 +71,8 @@ def normalize_metadata(value: object) -> dict[str, object]:
             raise ProcessingError("The spread details are invalid.")
         normalized = [normalize_metadata(spread) for spread in spreads]
         for spread in normalized:
-            if spread["date"] and not re.fullmatch(r"[0-9]{4}", str(spread["date"])):
-                raise ProcessingError("Enter a four-digit year for every spread.")
+            if spread["date"] and not re.fullmatch(r"[0-9]{4}s?", str(spread["date"])):
+                raise ProcessingError("Enter a four-digit year, optionally followed by s, for every spread.")
             if not spread["type"]:
                 raise ProcessingError("Enter a type for every spread.")
             spread["date"] = source_year
@@ -100,7 +100,7 @@ def normalize_metadata(value: object) -> dict[str, object]:
     if type(source_dpi) is not int or source_dpi != SOURCE_DPI:
         raise ProcessingError("Scans must be 400 DPI.")
 
-    return {
+    result = {
         "topic": topic.strip(),
         "brand": brand.strip(),
         "date": date.strip(),
@@ -108,6 +108,12 @@ def normalize_metadata(value: object) -> dict[str, object]:
         "type": print_type.strip(),
         "sourceDpi": source_dpi,
     }
+    if "rotation" in value:
+        rotation = value["rotation"]
+        if isinstance(rotation, bool) or not isinstance(rotation, (int, float)) or not isfinite(rotation):
+            raise ProcessingError("Enter a valid rotation in degrees.")
+        result["rotation"] = rotation % 360
+    return result
 
 
 def read_multipart_request(
@@ -431,8 +437,8 @@ def edit_items(changes: object) -> list[dict[str, object]]:
             value = value.strip()
             if field == "title" and not value:
                 raise ProcessingError("Enter a source title.")
-            if field == "year" and value and not re.fullmatch(r"[0-9]{4}", value):
-                raise ProcessingError("Enter a four-digit source year.")
+            if field == "year" and value and not re.fullmatch(r"[0-9]{4}s?", value):
+                raise ProcessingError("Enter a four-digit source year, optionally followed by s.")
             if field == "type" and "," in value:
                 raise ProcessingError("Enter one source type without commas.")
             updates[field] = value
@@ -448,7 +454,7 @@ def edit_items(changes: object) -> list[dict[str, object]]:
             if "year" in updates:
                 date = item.get("date", "")
                 year = updates["year"]
-                match = re.search(r"\b[0-9]{4}\b", date) if isinstance(date, str) else None
+                match = re.search(r"\b[0-9]{4}s?\b", date) if isinstance(date, str) else None
                 if not year or not match or match.group() != year:
                     item["date"] = year
             edited.append(item)
@@ -472,7 +478,7 @@ def edit_items(changes: object) -> list[dict[str, object]]:
                 raise ProcessingError("This scan's source tiles are unavailable for editing.")
             if source is None:
                 date = change.get("year", item.get("date", ""))
-                match = re.search(r"\b[0-9]{4}\b", date) if isinstance(date, str) else None
+                match = re.search(r"\b[0-9]{4}s?\b", date) if isinstance(date, str) else None
                 source = {
                     "id": item_id, "title": item.get("topic"),
                     "year": match.group() if match else "",
@@ -511,8 +517,8 @@ def edit_items(changes: object) -> list[dict[str, object]]:
             if item.get("source") is not None:
                 raise ProcessingError("Change the source year instead of the spread year.")
             year = change["year"]
-            if not isinstance(year, str) or not re.fullmatch(r"[0-9]{4}", year):
-                raise ProcessingError("Enter a four-digit year.")
+            if not isinstance(year, str) or not re.fullmatch(r"[0-9]{4}s?", year):
+                raise ProcessingError("Enter a four-digit year, optionally followed by s.")
             item["date"] = year
         if "type" in change:
             print_type = change["type"]
@@ -640,7 +646,7 @@ def create_preview(upload: bytes, metadata: dict[str, object]) -> dict[str, obje
             {"topic": metadata["sourceTitle"], "brand": metadata["sourceBrand"], "date": metadata["sourceYear"],
              "description": "", "type": metadata["sourceType"]}
             if "spreads" in metadata else
-            {key: value for key, value in metadata.items() if key != "sourceDpi"}
+            {key: value for key, value in metadata.items() if key not in ("sourceDpi", "rotation")}
         )
         item: dict[str, object] = {
             "id": preview_id,
@@ -1108,7 +1114,7 @@ class OnboarderHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if urlparse(self.path).path == "/api/health":
-            self.send_json(200, {"status": "ready", "version": 12})
+            self.send_json(200, {"status": "ready", "version": 14})
             return
         self.send_json(404, {"error": "Endpoint not found."})
 

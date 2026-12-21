@@ -113,12 +113,12 @@
   },
   {
     "id": "f43028884b7f4e3b8d8570dfd137ed52",
-    "topic": "Triangle stamps only 10��",
+    "topic": "Triangle stamps only 10 cents!",
     "brand": "Jamestown Dept. H87NG",
     "date": "1967",
     "description": "",
     "type": "Magazine Ad",
-    "slug": "triangle-stamps-only-10",
+    "slug": "triangle-stamps-only-10-cents",
     "imagePath": "/scan-thumbnails/f43028884b7f4e3b8d8570dfd137ed52/1dcbd1344c224cffbb7078b7b7a80cd1/thumbnail-1024.webp",
     "thumbnailVariants": [
       {
@@ -174,7 +174,10 @@
       "brand": "National Geographic",
       "year": "1967",
       "type": "Magazine"
-    }
+    },
+    "previousSlugs": [
+      "triangle-stamps-only-10"
+    ]
   },
   {
     "id": "27c9ea212ec544f4be6195247af7f664",
@@ -870,5 +873,47 @@
         "angle": 0.07371652613677034
       }
     }
+  },
+  {
+    "id": "bb7a624b7507423482cc320d8ca509c0",
+    "topic": "University of Chattanooga Transfer Decal",
+    "brand": "Angelus Pacific",
+    "date": "1950s",
+    "description": "",
+    "type": "Decal",
+    "imagePath": "/scan-thumbnails/bb7a624b7507423482cc320d8ca509c0/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 2779,
+      "height": 1439,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54670626/original_dc57fc53253ff7ad4294d9425cbefa9a.webp?1797878276",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54670652/original_ae7532b784eb630dc9633605ed3ce900.webp?1797878299",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54670656/original_0a32ab544fafe5927ac049c97ffdd0f0.webp?1797878303"
+      }
+    },
+    "widthInches": 6.9475,
+    "heightInches": 3.5975,
+    "cropWidth": 2779,
+    "cropHeight": 1439,
+    "tileLevelCount": 2,
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/bb7a624b7507423482cc320d8ca509c0/thumbnail-1024.webp",
+        "width": 1024
+      },
+      {
+        "src": "/scan-thumbnails/bb7a624b7507423482cc320d8ca509c0/thumbnail-3072.webp",
+        "width": 2779
+      }
+    ],
+    "slug": "university-of-chattanooga-transfer-decal",
+    "arenaChannelId": 6171661
   }
 ]

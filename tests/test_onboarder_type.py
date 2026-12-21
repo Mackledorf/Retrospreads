@@ -145,7 +145,7 @@ class OnboarderTypeTests(unittest.TestCase):
             items_path.write_text("[]", encoding="utf-8")
             metadata = onboarder_helper.normalize_metadata({
                 "sourceTitle": "Source",
-                "sourceBrand": "Publisher", "sourceYear": "1972", "sourceType": "Magazine",
+                "sourceBrand": "Publisher", "sourceYear": "1950s", "sourceType": "Magazine",
                 "spreads": [{"topic": "Ad", "brand": "Brand", "date": "1967", "type": "Ad"}],
             })
             image = Image.new("RGBA", (20, 12), (255, 0, 0, 255))
@@ -172,10 +172,10 @@ class OnboarderTypeTests(unittest.TestCase):
                 self.assertEqual((rotated["cropWidth"], rotated["cropHeight"]), (12, 20))
                 region = {"x": 0, "y": 0, "width": 12, "height": 20}
                 saved = onboarder_helper.save_source_preview(source_id, [region])[0]
-                self.assertEqual(saved["date"], "1972")
+                self.assertEqual(saved["date"], "1950s")
                 self.assertEqual(
                     [saved["source"][field] for field in ("brand", "year", "type")],
-                    ["Publisher", "1972", "Magazine"],
+                    ["Publisher", "1950s", "Magazine"],
                 )
                 self.assertEqual((saved["widthInches"], saved["heightInches"]), (12 / 400, 20 / 400))
                 self.assertNotIn(source_id, onboarder_helper.PREVIEW_IMAGES)
@@ -348,7 +348,8 @@ class OnboarderTypeTests(unittest.TestCase):
         }
         source = onboarder_helper.normalize_metadata(metadata)
         self.assertEqual([source[key] for key in ("sourceBrand", "sourceYear", "sourceType")], ["", "", ""])
-        for field, value in (("sourceBrand", []), ("sourceYear", "19"), ("sourceType", "Ad, Map")):
+        for field, value in (("sourceBrand", []), ("sourceYear", "19"), ("sourceYear", "1950ss"),
+                             ("sourceYear", "1950S"), ("sourceType", "Ad, Map")):
             with self.subTest(field=field), self.assertRaises(onboarder_helper.ProcessingError):
                 onboarder_helper.normalize_metadata({**metadata, field: value})
         with self.assertRaisesRegex(onboarder_helper.ProcessingError, "at least one spread"):
@@ -362,10 +363,13 @@ class OnboarderTypeTests(unittest.TestCase):
                 {"topic": "Two", "brand": "Brand", "date": "", "type": "Map"},
             ],
         }
-        for year in ("1972", "1980", ""):
+        for year in ("1972", "1980", "1950s", ""):
             with self.subTest(year=year):
                 result = onboarder_helper.normalize_metadata({**metadata, "sourceYear": year})
                 self.assertEqual([spread["date"] for spread in result["spreads"]], [year, year])
+        spreads = [{**spread, "date": "1950s"} for spread in metadata["spreads"]]
+        result = onboarder_helper.normalize_metadata({**metadata, "sourceYear": "1950s", "spreads": spreads})
+        self.assertEqual([spread["date"] for spread in result["spreads"]], ["1950s", "1950s"])
         with self.assertRaisesRegex(onboarder_helper.ProcessingError, "four-digit year"):
             onboarder_helper.normalize_metadata({
                 **metadata, "spreads": [{**metadata["spreads"][0], "date": "19"}],
@@ -413,6 +417,32 @@ class OnboarderTypeTests(unittest.TestCase):
             self.assertTrue((root / "thumbnails" / preview_id / "thumbnail-1024.webp").is_file())
             self.assertEqual(saved_item["slug"], "scan")
             self.assertEqual(saved[0]["slug"], "scan")
+
+    def test_single_item_saves_the_whole_rotated_scan_without_a_source(self):
+        metadata = onboarder_helper.normalize_metadata({
+            "topic": "Decal", "brand": "Brand", "date": "1950s", "type": "Sticker", "rotation": 90,
+        })
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            items_path = root / "items.json"
+            items_path.write_text("[]", encoding="utf-8")
+            with (
+                patch.object(onboarder_helper, "ITEMS_PATH", items_path),
+                patch.object(onboarder_helper, "OUTPUT_DIR", root / "previews"),
+                patch.object(onboarder_helper, "THUMBNAILS_DIR", root / "thumbnails"),
+                patch.object(onboarder_helper, "crop_transparent_scan", return_value=Image.new("RGBA", (12, 6), "red")),
+                patch.object(onboarder_helper.arena, "publish_item", side_effect=lambda item, *_: dict(item)),
+            ):
+                preview = onboarder_helper.create_preview(b"", metadata)
+                self.assertEqual((preview["cropWidth"], preview["cropHeight"]), (6, 12))
+                item = onboarder_helper.create_preview_tiles(preview["previewId"])["item"]
+                self.assertNotIn("rotation", item)
+                saved = onboarder_helper.save_preview(preview["previewId"])
+                self.assertNotIn("source", saved)
+                self.assertEqual((saved["topic"], saved["brand"], saved["date"], saved["type"]),
+                                 ("Decal", "Brand", "1950s", "Sticker"))
+                self.assertEqual((saved["widthInches"], saved["heightInches"]), (6 / 400, 12 / 400))
+                self.assertEqual(json.loads(items_path.read_text(encoding="utf-8")), [saved])
 
     def test_scan_slugs_handle_names_and_collisions(self):
         create_slug = onboarder_helper.create_item_slug
@@ -505,9 +535,14 @@ class OnboarderTypeTests(unittest.TestCase):
                 with self.assertRaisesRegex(onboarder_helper.ProcessingError, "source year"):
                     onboarder_helper.edit_items([{"sourceId": source_id, "year": "1969"}, {"id": "one", "year": "1970"}])
                 self.assertEqual([item["date"] for item in json.loads(path.read_text())], ["1968", "1968", "1970-01-01"])
+                decades = onboarder_helper.edit_items([{"sourceId": source_id, "year": "1950s"}])
+                self.assertEqual([item["date"] for item in decades], ["1950s", "1950s"])
+                self.assertEqual([item["source"]["year"] for item in decades], ["1950s", "1950s"])
+                standalone = onboarder_helper.edit_items([{"id": "standalone", "year": "1950s"}])
+                self.assertEqual(standalone[0]["date"], "1950s")
                 cleared = onboarder_helper.edit_items([{"sourceId": source_id, "year": ""}])
                 self.assertEqual([item["date"] for item in cleared], ["", ""])
-                self.assertEqual(json.loads(path.read_text())[2]["date"], "1970-01-01")
+                self.assertEqual(json.loads(path.read_text())[2]["date"], "1950s")
 
     def test_interrupted_source_rename_is_recovered_before_retry(self):
         with tempfile.TemporaryDirectory() as directory:

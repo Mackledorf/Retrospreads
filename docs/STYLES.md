@@ -10,7 +10,7 @@
 - No logo, logotype, mascot, or generated brand identity. The site name is plain text.
 - No taglines, slogans, marketing copy, or descriptive quips.
 - No helper text, hints, tips, tooltips or explanatory captions unless requested. Labels are short and literal.
-- Placeholder text only where needed, marked `TODO`, except for the Upload toolbar's “Source title” field.
+- Placeholder text only where needed, marked `TODO`.
 
 ## Visual direction
 Minimal, high-contrast, in the spirit of Are.na: black and white surfaces, almost no decoration, the work is the content.
@@ -43,10 +43,10 @@ Minimal, high-contrast, in the spirit of Are.na: black and white surfaces, almos
 - Use a row of buttons with the selected one inverted for choices of four or fewer options.
 
 ### Gallery
-- Gallery rows contain up to two, four, six, or eight proportionate images. Distribute equal space between images and at the edges of the occupied columns, accounting for page margins; leave unused columns empty. Shared-source spreads show their selected areas. No footer, title, date, border, radius or shadow under or around an image.
+- Gallery rows contain up to two, four, six, or eight proportionate images. Images with aspect ratios strictly between 3:4 and 4:3 are scaled to 75% of their usual dimensions. Distribute equal space between images and at the edges of the occupied columns, accounting for page margins; leave unused columns empty. Shared-source spreads show their selected areas. No footer, title, date, border, radius or shadow under or around an image.
 
 ### Viewer
-- The Viewer fills the available page width, with the selected spread centered and fitted between the header and footer in 50% increments from 100% up to 300%, or scaled down to fit when needed, and viewing readings and metadata below it.
+- The Viewer fills the available page width, with the selected spread centered and fitted between the header and footer up to 300%, and viewing readings and metadata below it.
 - The viewing area follows the current background color, with a gray outline and a subtle gray grid behind scans of known physical size. While panning, the grid also fades over the scan at 25% opacity. Do not show zoom controls or a separate back link.
 - When Measure Mode is enabled, keep the grid overlay visible and show a dashed selection box over the scan. The box is white when the average brightness inside it is up to 50%, black when brighter, and default gray when no scan is visible inside it. Show measurement and point-size readings between zoom and grid size in the footer instead of scan details. Measure Mode is temporarily disabled.
 - Zoom and pan use the scan's built-in pointer, wheel and touch gestures.
@@ -67,7 +67,7 @@ Minimal, high-contrast, in the spirit of Are.na: black and white surfaces, almos
 - **Spacing:** a reset value and a 4, 8, 16, 24, and 48 pixel scale.
 - **Type:** Helvetica Neue, Helvetica, Arial, with 12, 14, 20, and 24 pixel sizes; regular and medium weights, plus bold for Viewer zoom and grid-size readings and Upload source rows.
 - **Shape:** square corners, no shadows, one-pixel dividers, icon strokes, and visible focus outlines except on text boxes.
-- **Layout:** shared page margin, compact control and icon sizes, and the Viewer height.
+- **Layout:** shared page margin, compact control and icon sizes, the near-square gallery scale, and the Viewer height.
 - **Motion and overlays:** the Viewer header, footer and viewing-area outline use a shared duration for slides; the panning grid overlay uses that duration for fades and a shared opacity. The shared-source dimming and hover overlays use their own opacity tokens.
 
 Use token variables in component styles. Do not add one-off color, spacing, type, line, or shape values.
@@ -112,9 +112,9 @@ Keep component styles grouped by component in `src/styles/components.css`.
 
 ## Viewer
 Status: built.
-- The Viewer fills the available page width and the item details appear below it. Center and fit the selected spread within the browser width and between the header and footer.
+- The Viewer fills the available page width and the item details appear below it. Center and fit the selected spread to the available width and height between the header and footer, capped at 300%.
 - Show an optical-gray grid behind scans with known physical dimensions and a matching one-pixel outline behind the scan, without a divider above the details. Align each grid line to screen pixels independently so the grid keeps one optical-gray color without accumulating spacing errors during zoom. While panning, fade the grid over the scan at 25% opacity.
-- Keep zoom, Brand, Year, Type, Size, and grid-square size in one row below the scan. Size each visible item to its content and distribute the space between items evenly, with the first and last aligned to the page margins. Allow content to wrap when needed. Zoom and grid-square size are bold and use gray, changing to white over scan areas up to 50% brightness and black over brighter areas when overlapping the scan.
+- Keep zoom, Brand, Year, Type, Size, and grid-square size in one row below the scan. Size each visible item to its content and distribute the space between items evenly, with the first and last aligned to the page margins. Allow content to wrap when needed. Zoom and grid-square size are bold and use gray, changing to white over scan areas up to 50% brightness and black over brighter areas when overlapping the scan. The zoom reading is underlined on hover and toggles between 100% and the opening fit when activated.
 - The details row's top padding matches the page margin and gallery tile gap.
 - Do not show zoom controls or a separate back link.
 - The header site name links back to the Explorer.
@@ -124,15 +124,15 @@ Status: built.
 
 ## Onboarder
 Status: built.
-- Place the PNG control first. After file selection, show one set of Topic, Brand, Year, Type and Size headings above a bold source row and regular-weight spread rows, with no dividers within the group and a plain-text Add spread control. The source Topic is regular weight until the first spread is added. Show each calculated area size and the Viewer preview.
-- The top toolbar matches the Explorer's control widths and search field, with Upload on the left, Source title and the non-selectable filename in equal middle columns, and Process scan on the right. A centered divider between the columns matches the field's border color. Source title's placeholder is default gray and entered text is foreground-colored. Upload starts white with black text, then becomes black with white text after file selection. Process scan stays black with default-gray text and stroke until a file and all required details are provided; then it becomes white with black text and a white stroke. The empty filename border is default gray. Only the selected-file Upload button changes on hover, becoming white with black text.
-- During processing and preview, entry fields and header controls retain their normal appearance while unavailable. Once the preview is ready, Upload has green text and stroke and becomes available when every area is selected; pressing it changes Process scan to the white Confirm button. An X at the right of the filename field cancels a safe draft or preview.
-- During processing, show the current step and elapsed time as plain status text; hide Retry tiles until a tile-creation error occurs.
+- Place the PNG control first. After file selection, show one set of Topic, Brand, Year, Type and Size headings above a regular-weight item row. Adding spreads makes it a bold source row above regular-weight spread rows, with no dividers within the group and a plain-text Add spread control. A centered small-text status line shares the Add spread row, showing processing steps with elapsed time, errors, or why Process scan is unavailable. Show each calculated area size and the Viewer preview.
+- The top toolbar matches the Explorer's control widths and search field, with Upload on the left, the non-selectable filename filling the middle field, and Process scan on the right. Upload starts white with black text, then becomes black with white text after file selection. Process scan stays black with default-gray text and stroke until a file and all required details are provided; then it becomes white with black text and a white stroke. The empty filename border is default gray. Only the selected-file Upload button changes on hover, becoming white with black text.
+- During processing and preview, entry fields and header controls retain their normal appearance while unavailable. Once a single-item preview is ready, or every spread area is selected, Upload has green text and stroke and becomes available; pressing it changes Process scan to the white Confirm button. An X at the right of the filename field cancels a safe draft or preview.
+- During processing, show the current step and elapsed time as plain status text in the Add spread row's status line; hide Retry tiles until a tile-creation error occurs.
 - Keep the Upload header divider continuous across its columns. Use the foreground color except for the Size label and empty placeholder; underline the active row during area selection.
 - Show the Size label and its empty placeholder in default gray because its value cannot be edited.
 - Reuse the same tokens, shared components, and minimal white-and-black styling as the rest of the site.
 - Give the scan preview the shared Viewer height so it remains visible within the Upload page.
-- Before processing, show a compact Rotation (degrees) input above a visual preview of the source, using the existing form and control styling. Fit the source within the preview without stretching it, with the Viewer's zoomable grid behind and over the scan. After processing, show the tiled source preview for selecting angled spread areas.
+- Before processing, show a compact Rotation (degrees) label and input in small (12px) text above a visual preview of the source, using the existing form and control styling. Fit the source within the preview without stretching it, with the Viewer's zoomable grid behind and over the scan. After processing, show the tiled preview, including selection controls when spread rows are present.
 - Show spread-selection dotted outlines, drawn lines, and corner markers in blue, including when editing saved areas.
 - In the preview, place zoom and grid-size readings over the bottom corners of the viewing area, using the Viewer's brightness rules. Do not show the scan-details footer.
 - Show saved scans in default gray only when no file is selected, under default-gray Topic, Brand, Year, Type, and Size headings matching the Explorer list. Show each source in bold above its regular-weight child spreads, with no visible dividers within the group; hidden dividers reserve the same space as visible ones. In edit and deletion modes, the headings and their divider are foreground-colored. In deletion mode, the header Delete control and toolbar Delete label and stroke are red, selectable rows are white, and selected rows and their surrounding dividers are red, except that dividers inside a source group remain hidden. After the toolbar Delete is pressed, the confirmation button is white with black text.

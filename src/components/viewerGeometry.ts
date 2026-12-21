@@ -11,6 +11,26 @@ type OpeningView = {
 
 type Point = { x: number; y: number }
 
+export const RESET_VIEWER_ZOOM_EVENT = 'retrospreads:toggle-viewer-zoom'
+
+export function toggleViewerZoom(): void {
+  window.dispatchEvent(new Event(RESET_VIEWER_ZOOM_EVENT))
+}
+
+export function clampToSource(point: Point, source: { width: number; height: number }): Point {
+  return {
+    x: Math.max(0, Math.min(source.width, point.x)),
+    y: Math.max(0, Math.min(source.height, point.y)),
+  }
+}
+
+export function zoomCenter(center: Point, focalPoint: Point, zoomRatio: number, source: { width: number; height: number }): Point {
+  return clampToSource({
+    x: focalPoint.x + (center.x - focalPoint.x) / zoomRatio,
+    y: focalPoint.y + (center.y - focalPoint.y) / zoomRatio,
+  }, source)
+}
+
 export function gridLinePositions(origin: number, spacing: number, extent: number, density: number): number[] {
   const first = Math.ceil(-origin / spacing)
   const last = Math.floor((extent - origin) / spacing)
@@ -86,9 +106,7 @@ export function getOpeningView({ source, region, viewport, pixelsPerInch, isItem
   let imageZoom: number
   if (pixelsPerInch !== null && isItemViewer) {
     const fit = Math.min(viewport.width / region.width, Math.max(1, viewport.height) / region.height)
-    imageZoom = fit < trueSize
-      ? fit
-      : trueSize * Math.min(3, Math.floor(fit / trueSize * 2 + 1e-10) / 2)
+    imageZoom = Math.min(fit, trueSize * 3)
   } else {
     imageZoom = Math.min(viewport.width / source.width, Math.max(1, viewport.height) / source.height, trueSize)
   }

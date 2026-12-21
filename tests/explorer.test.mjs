@@ -3,7 +3,9 @@ import test from 'node:test'
 import {
   filterAndSortExplorerItems,
   getExplorerSort,
+  getItemYear,
   hasExplorerFilter,
+  isNearSquareImage,
   parseArchiveItems,
   setExplorerSort,
   toggleExplorerFilter,
@@ -16,6 +18,15 @@ const items = [
   { id: '3', topic: 'Gamma', brand: 'Brand, Inc.', date: '1970', type: 'Poster', description: '', imagePath: '' },
 ]
 const ids = (result) => result.map((item) => item.id)
+
+test('only images strictly between 3:4 and 4:3 are near-square', () => {
+  for (const [width, height] of [[1, 1], [76, 100], [132, 100]]) {
+    assert.equal(isNearSquareImage(width, height), true)
+  }
+  for (const [width, height] of [[3, 4], [4, 3], [74, 100], [134, 100], [0, 100], [100, 0]]) {
+    assert.equal(isNearSquareImage(width, height), false)
+  }
+})
 
 test('saved gallery sizes select the corresponding doubled column counts', () => {
   const previousWindow = globalThis.window
@@ -65,12 +76,23 @@ test('shared source data preserves spread sizes and rejects inconsistent regions
   assert.throws(() => parseArchiveItems([{ ...spread, source: { ...source, year: '' } }]))
   assert.equal(parseArchiveItems([{ ...spread, date: '1967-02-01' }]).length, 1)
   assert.equal(parseArchiveItems([{ ...spread, date: '', source: { ...source, year: '' } }]).length, 1)
+  assert.equal(parseArchiveItems([{ ...spread, date: '1950s', source: { ...source, year: '1950s' } }]).length, 1)
+  assert.throws(() => parseArchiveItems([{ ...spread, date: '1950', source: { ...source, year: '1950s' } }]))
   const angled = { ...source, region: { x: 200, y: 100, width: 200, height: 200, angle: 45 } }
   assert.equal(parseArchiveItems([{ ...spread, source: angled }]).length, 1)
   assert.throws(() => parseArchiveItems([{ ...spread, source: { ...source, region: { ...source.region, angle: 45 } } }]))
   assert.throws(() => parseArchiveItems([{ ...spread, source: { ...source, region: { ...source.region, angle: Infinity } } }]))
   assert.throws(() => parseArchiveItems([{ ...spread, source: { ...source, region: { x: 300, y: 0, width: 200, height: 200 } } }]))
   assert.throws(() => parseArchiveItems([spread, { ...sibling, arenaChannelId: 456 }]))
+})
+
+test('decade years display and filter without losing their suffix', () => {
+  const decades = [{ ...items[0], date: '1950s' }, items[1]]
+  assert.equal(getItemYear('1950s'), '1950s')
+  assert.equal(getItemYear('1968-02-01'), '1968')
+  assert.deepEqual(ids(filterAndSortExplorerItems(decades, '1950s', [], true)), ['1'])
+  assert.deepEqual(ids(filterAndSortExplorerItems(decades, '1968, 1950s', [], true)), ['2', '1'])
+  assert.deepEqual(ids(filterAndSortExplorerItems([items[1]], '1968, 1950s', [], true)), ['2'])
 })
 
 test('sorting covers scans beyond the first display batch', () => {

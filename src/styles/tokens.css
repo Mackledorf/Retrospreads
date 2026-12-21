@@ -44,6 +44,7 @@
   --viewer-region-dim-opacity: 0.6;
   --viewer-region-hover-opacity: 0.12;
   --viewer-region-unfocused-hover-opacity: 0.3;
+  --gallery-near-square-scale: 0.75;
 }
 
 :root[data-theme="dark"] {

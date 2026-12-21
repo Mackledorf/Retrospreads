@@ -1,9 +1,24 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getOpeningView, gridLinePositions, hoveredRegionId, regionContains, regionCorners, regionFromEdge } from '../src/components/viewerGeometry.ts'
+import { clampToSource, getOpeningView, gridLinePositions, hoveredRegionId, regionContains, regionCorners, regionFromEdge, zoomCenter } from '../src/components/viewerGeometry.ts'
 
 const source = { width: 5800, height: 4604 }
 const viewport = { width: 867, height: 594 }
+
+test('pan limits stay at the source edges and corners', () => {
+  const size = { width: 100, height: 80 }
+  assert.deepEqual(clampToSource({ x: 40, y: 30 }, size), { x: 40, y: 30 })
+  assert.deepEqual(clampToSource({ x: -20, y: 100 }, size), { x: 0, y: 80 })
+  assert.deepEqual(clampToSource({ x: 120, y: -10 }, size), { x: 100, y: 0 })
+})
+
+test('zoom keeps its focal point until the fixed source boundary is reached', () => {
+  const size = { width: 100, height: 80 }
+  assert.deepEqual(zoomCenter({ x: 50, y: 40 }, { x: 70, y: 20 }, 2, size), { x: 60, y: 30 })
+  assert.deepEqual(zoomCenter({ x: 90, y: 10 }, { x: 140, y: -30 }, 2, size), { x: 100, y: 0 })
+  assert.deepEqual(zoomCenter({ x: 100, y: 0 }, { x: 140, y: -30 }, 2, size), { x: 100, y: 0 })
+  assert.deepEqual(zoomCenter({ x: 100, y: 0 }, { x: 140, y: -30 }, 0.5, size), { x: 60, y: 30 })
+})
 
 test('grid lines align individually without accumulated spacing drift', () => {
   const lines = gridLinePositions(0, 48.4, 1000, 1)
@@ -14,10 +29,10 @@ test('grid lines align individually without accumulated spacing drift', () => {
   assert.ok(offsetLines.every((line, index) => Math.abs(line - (-7.3 + (index + 1) * 48.25)) <= 0.25))
 })
 
-test('opening zoom chooses the largest fitting 50% step, capped at 300%', () => {
+test('opening zoom fits the available area, capped at 300%', () => {
   const region = { x: 485, y: 546, width: 1066, height: 1227 }
   const view = getOpeningView({ source, region, viewport, pixelsPerInch: 400, isItemViewer: true })
-  assert.equal(view.imageZoom, 2 * 96 / 400)
+  assert.equal(view.imageZoom, Math.min(867 / 1066, 594 / 1227))
   assert.equal(view.panAtMinimum, false)
 
   const narrow = { ...region, width: 500, height: 500 }
@@ -25,11 +40,11 @@ test('opening zoom chooses the largest fitting 50% step, capped at 300%', () => 
   const exact = { ...region, width: 867 / (2 * 96 / 400), height: 500 }
   assert.equal(getOpeningView({ source, region: exact, viewport, pixelsPerInch: 400, isItemViewer: true }).imageZoom, 2 * 96 / 400)
   const below = { ...exact, width: exact.width + 0.01 }
-  assert.equal(getOpeningView({ source, region: below, viewport, pixelsPerInch: 400, isItemViewer: true }).imageZoom, 1.5 * 96 / 400)
+  assert.equal(getOpeningView({ source, region: below, viewport, pixelsPerInch: 400, isItemViewer: true }).imageZoom, 867 / below.width)
   const fitsAt100 = { ...region, width: 867 / (1.4 * 96 / 400), height: 500 }
-  assert.equal(getOpeningView({ source, region: fitsAt100, viewport, pixelsPerInch: 400, isItemViewer: true }).imageZoom, 96 / 400)
+  assert.equal(getOpeningView({ source, region: fitsAt100, viewport, pixelsPerInch: 400, isItemViewer: true }).imageZoom, 1.4 * 96 / 400)
   const fitsAt250 = { ...region, width: 867 / (2.6 * 96 / 400), height: 500 }
-  assert.equal(getOpeningView({ source, region: fitsAt250, viewport, pixelsPerInch: 400, isItemViewer: true }).imageZoom, 2.5 * 96 / 400)
+  assert.equal(getOpeningView({ source, region: fitsAt250, viewport, pixelsPerInch: 400, isItemViewer: true }).imageZoom, 2.6 * 96 / 400)
   const tall = { ...region, height: 4604 }
   assert.equal(getOpeningView({ source, region: tall, viewport, pixelsPerInch: 400, isItemViewer: true }).imageZoom, 594 / 4604)
 })

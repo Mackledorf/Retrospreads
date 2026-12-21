@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { EXPLORER_FIELDS, getExplorerValue, getItemPath } from '../data/items'
+import { EXPLORER_FIELDS, getExplorerValue, getItemPath, isNearSquareImage } from '../data/items'
 import type { ArchiveItem, ExplorerField, ExplorerFilter, ExplorerSort } from '../data/items'
 import type { GalleryColumns } from '../data/explorerSettings'
 import Card from './Card'
@@ -25,6 +25,18 @@ function GalleryRow({ items, columns }: { items: ArchiveItem[]; columns: Gallery
               alt={item.topic}
               className="scan-card__image"
               loading="lazy"
+              onLoad={(event) => {
+                const image = event.currentTarget
+                const region = item.source?.region
+                const width = region?.width ?? item.cropWidth
+                const height = region?.height ?? item.cropHeight
+                const hasDimensions = width !== undefined && height !== undefined &&
+                  Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
+                image.classList.toggle('scan-card__image--near-square', isNearSquareImage(
+                  hasDimensions ? width : image.naturalWidth,
+                  hasDimensions ? height : image.naturalHeight,
+                ))
+              }}
               src={item.imagePath}
               srcSet={item.thumbnailVariants?.map(({ src, width }) => `${src} ${width}w`).join(', ')}
               sizes={`${100 / columns}vw`}
@@ -88,7 +100,7 @@ function ImageGrid({ items, view, columns, rowSize, sort, filters, onSort, onFil
                     onClick={() => onFilter({ field, value })}
                     type="button"
                   >
-                    {field === 'year' ? <time dateTime={item.date}>{value}</time> : value}
+                    {field === 'year' && !/^[0-9]{4}s$/.test(item.date) ? <time dateTime={item.date}>{value}</time> : value}
                   </button>
                 ) : <span key={field} />
               })}

@@ -3,7 +3,7 @@ import type { ChangeEvent, FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../components/Button'
 import FormInput from '../components/FormInput'
-import { EXPLORER_FIELDS, formatScanSize, getItemYear, isArchiveItemList } from '../data/items'
+import { EXPLORER_FIELDS, formatScanSize, getItemYear, isArchiveItemList, isYear } from '../data/items'
 import type { ArchiveItem, ScanRegion, ScanSource } from '../data/items'
 import type { RowSize } from '../data/explorerSettings'
 
@@ -98,12 +98,13 @@ function errorMessage(error: unknown): string {
   if (error instanceof TypeError) {
     return 'Could not reach the local image processor. Start it in a second terminal and try again.'
   }
+  if (error instanceof ImageProcessorError && error.code) return `${error.message} (code: ${error.code})`
   return error instanceof Error ? error.message : 'The scan could not be processed.'
 }
 
 async function checkHelper() {
   const health = await readResponse(await fetch('/api/health'))
-  if (!isRecord(health) || health.status !== 'ready' || health.version !== 12) {
+  if (!isRecord(health) || health.status !== 'ready' || health.version !== 14) {
     throw new Error('Restart the local image processor before continuing.')
   }
 }
@@ -185,12 +186,24 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
     status === 'editing'
   const hasPreview = previewId !== null
   const fieldsDisabled = isBusy || locked || deleteMode || editMode
-  const hasRequiredDetails = Boolean(sourceTitle.trim()) && spreads.length > 0 &&
-    (!sourceYear || /^[0-9]{4}$/.test(sourceYear)) && !sourceType.includes(',') && spreads.every((spread) =>
-    Boolean(spread.topic.trim() && spread.brand.trim() && spread.type.trim()))
+  const hasRequiredDetails = Boolean(sourceTitle.trim()) &&
+    (!sourceYear || isYear(sourceYear)) && !sourceType.includes(',') &&
+    (spreads.length === 0
+      ? Boolean(sourceBrand.trim() && sourceType.trim())
+      : spreads.every((spread) => Boolean(spread.topic.trim() && spread.brand.trim() && spread.type.trim())))
   const hasAllRegions = spreads.every((spread) => spread.region !== null)
   const rotationValue = rotation.trim() === '' ? NaN : Number(rotation)
   const isProcessReady = Boolean(file && hasRequiredDetails && Number.isFinite(rotationValue))
+  const incompleteSpread = spreads.findIndex((spread) => !(spread.topic.trim() && spread.brand.trim() && spread.type.trim()))
+  const blockedReason = hasPreview || locked ? null
+    : !sourceTitle.trim() ? 'Enter a topic. (code: source_topic_missing)'
+    : sourceYear && !isYear(sourceYear) ? 'Year must be four digits, optionally followed by s, or blank. (code: source_year_invalid)'
+    : sourceType.includes(',') ? 'Type cannot contain commas. (code: source_type_invalid)'
+    : spreads.length === 0 && !sourceBrand.trim() ? 'Enter a brand. (code: item_brand_missing)'
+    : spreads.length === 0 && !sourceType.trim() ? 'Enter a type. (code: item_type_missing)'
+    : incompleteSpread >= 0 ? `Spread ${incompleteSpread + 1} needs a topic, brand, and type. (code: spread_incomplete)`
+    : !Number.isFinite(rotationValue) ? 'Enter a valid rotation. (code: rotation_invalid)'
+    : null
   const editingItem = editMode ? items.find((item) => item.id === editingAreaId) : undefined
   const hasEdits = Object.keys(drafts).length > 0 || Object.keys(sourceDrafts).length > 0
   const savedGroups: { source: ScanSource | undefined; items: ArchiveItem[] }[] = []
@@ -335,7 +348,13 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
     setError(null)
     setStatus('checking')
     setLocked(true)
-    const metadata = {
+    const metadata = spreads.length === 0 ? {
+      topic: sourceTitle.trim(),
+      brand: sourceBrand.trim(),
+      date: sourceYear,
+      type: sourceType.trim(),
+      rotation: rotationValue,
+    } : {
       sourceTitle: sourceTitle.trim(),
       sourceBrand: sourceBrand.trim(),
       sourceYear,
@@ -378,16 +397,22 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
     setSaveStarted(true)
     setError(null)
     try {
-      const response = await fetch(`/api/previews/${previewId}/save-source`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ regions: spreads.map((spread) => spread.region) }),
-      })
+      const response = spreads.length === 0
+        ? await fetch(`/api/previews/${previewId}/save`, { method: 'POST' })
+        : await fetch(`/api/previews/${previewId}/save-source`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ regions: spreads.map((spread) => spread.region) }),
+        })
       const result = await readResponse(response)
-      if (!isRecord(result) || !isArchiveItemList(result.items) || result.items.length !== spreads.length) {
+      if (!isRecord(result)) {
         throw new Error('The image processor returned invalid saved item data.')
       }
-      onSaved(result.items)
+      const savedItems = spreads.length === 0 ? [result.item] : result.items
+      if (!isArchiveItemList(savedItems) || savedItems.length !== Math.max(1, spreads.length)) {
+        throw new Error('The image processor returned invalid saved item data.')
+      }
+      onSaved(savedItems)
       resetUpload()
       setStatus('saved')
     } catch (caughtError) {
@@ -537,16 +562,6 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
           <div
             className={`explorer-search upload-toolbar__filename${file ? '' : ' upload-toolbar__filename--empty'}`}
           >
-            <input
-              aria-label="Source title"
-              className="upload-toolbar__source-title"
-              disabled={fieldsDisabled}
-              id="source-title"
-              onChange={(event) => setSourceTitle(event.target.value)}
-              placeholder="Source title"
-              required
-              value={sourceTitle}
-            />
             <output aria-label="Selected file" className="upload-toolbar__file">
               <span>{file?.name ?? ''}</span>
               {file && <button aria-label="Cancel upload" className="upload-toolbar__cancel" disabled={isBusy} onClick={() => void handleCancel()} type="button">×</button>}
@@ -579,13 +594,13 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
                   <span key={field}>{field[0].toUpperCase() + field.slice(1)}</span>
                 ))}
               </div>
-              <div className="onboard-fields__row onboard-fields__row--source">
-                <FormInput aria-label="Source topic" className={spreads.length > 0 ? undefined : 'onboard-fields__source-topic--regular'} disabled={fieldsDisabled} id="scan-source-topic" label="Topic" onChange={(event) => setSourceTitle(event.target.value)} required value={sourceTitle} />
-                <FormInput aria-label="Source brand" disabled={fieldsDisabled} id="scan-source-brand" label="Brand" onChange={(event) => setSourceBrand(event.target.value)} value={sourceBrand} />
-                <FormInput aria-label="Source year" disabled={fieldsDisabled} id="scan-source-year" inputMode="numeric" label="Year" maxLength={4} onChange={(event) => setSourceYear(event.target.value)} pattern="[0-9]{4}" value={sourceYear} />
-                <FormInput aria-label="Source type" disabled={fieldsDisabled} id="scan-source-type" label="Type" onChange={(event) => setSourceType(event.target.value)} pattern="[^,]*" value={sourceType} />
+              <div className={`onboard-fields__row onboard-fields__row--source${spreads.length > 0 ? '' : ' onboard-fields__row--regular'}`}>
+                <FormInput aria-label={spreads.length ? 'Source topic' : 'Topic'} disabled={fieldsDisabled} id="scan-source-topic" label="Topic" onChange={(event) => setSourceTitle(event.target.value)} required value={sourceTitle} />
+                <FormInput aria-label={spreads.length ? 'Source brand' : 'Brand'} disabled={fieldsDisabled} id="scan-source-brand" label="Brand" onChange={(event) => setSourceBrand(event.target.value)} value={sourceBrand} />
+                <FormInput aria-label={spreads.length ? 'Source year' : 'Year'} disabled={fieldsDisabled} id="scan-source-year" label="Year" maxLength={5} onChange={(event) => setSourceYear(event.target.value)} pattern="[0-9]{4}s?" value={sourceYear} />
+                <FormInput aria-label={spreads.length ? 'Source type' : 'Type'} disabled={fieldsDisabled} id="scan-source-type" label="Type" onChange={(event) => setSourceType(event.target.value)} pattern="[^,]*" value={sourceType} />
                 <div className="form-field">
-                  <output aria-label="Source size" className={previewItem ? 'upload-size' : 'upload-size upload-size--empty'}>
+                  <output aria-label={spreads.length ? 'Source size' : 'Size'} className={previewItem ? 'upload-size' : 'upload-size upload-size--empty'}>
                     {previewItem && previewItem.widthInches !== undefined && previewItem.heightInches !== undefined
                       ? formatScanSize(previewItem.widthInches, previewItem.heightInches) : '—'}
                   </output>
@@ -608,11 +623,12 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
                 tabIndex={previewItem ? 0 : undefined}
               >
                 <FormInput aria-label={`Spread ${index + 1} Topic`} disabled={fieldsDisabled} id={`scan-topic-${spread.id}`} label="Topic" onChange={(event) => updateSpread(spread.id, { topic: event.target.value })} onKeyDown={(event) => {
-                  if (index > 0 && event.key === 'Backspace' && !spread.topic) {
+                  if (event.key === 'Backspace' && !spread.topic) {
                     event.preventDefault()
-                    const previousId = spreads[index - 1].id
+                    const previousId = index > 0 ? `scan-topic-${spreads[index - 1].id}` : 'scan-source-topic'
                     setSpreads((current) => current.filter((entry) => entry.id !== spread.id))
-                    requestAnimationFrame(() => document.getElementById(`scan-topic-${previousId}`)?.focus())
+                    setConfirmUpload(false)
+                    requestAnimationFrame(() => document.getElementById(previousId)?.focus())
                   }
                 }} required value={spread.topic} />
                 <FormInput aria-label={`Spread ${index + 1} Brand`} disabled={fieldsDisabled} id={`scan-brand-${spread.id}`} label="Brand" onChange={(event) => updateSpread(spread.id, { brand: event.target.value })} required value={spread.brand} />
@@ -626,11 +642,20 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
               </div>
               ))}
             </div>
-            <button className="onboard-add" disabled={fieldsDisabled} onClick={() => {
-              const spread = emptySpread(nextSpreadId.current++)
-              if (spreads.length === 0) setActiveSpread(spread.id)
-              setSpreads((current) => [...current, spread])
-            }} type="button">Add spread</button>
+            <div className="onboard-controls">
+              <button className="onboard-add" disabled={fieldsDisabled} onClick={() => {
+                const spread = emptySpread(nextSpreadId.current++)
+                if (spreads.length === 0) setActiveSpread(spread.id)
+                setSpreads((current) => [...current, spread])
+              }} type="button">Add spread</button>
+              {(status === 'checking' || status === 'cropping' || status === 'tiling') ? (
+                <ProcessingFeedback key={status} status={status} />
+              ) : (
+                <p aria-live="polite" className={error ? 'onboard-status onboard-error' : 'onboard-status'} role="status">
+                  {status === 'saving' ? 'Saving item.' : error ?? blockedReason ?? (isProcessReady ? 'Ready to process.' : '')}
+                </p>
+              )}
+            </div>
           </>
         )}
         {!file && <div aria-label="Saved scans" className="onboard-scans">
@@ -648,7 +673,7 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
                     <textarea aria-label={`${source.title} source ${field}`} disabled={isBusy} onChange={(event) => updateSourceDraft(source, field, event.target.value.replace(/[\r\n]+/g, ' '))} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} rows={1} value={sourceDrafts[source.id]?.[field] ?? source[field] ?? ''} />
                   </div>
                 ))}
-                <input aria-label={`${source.title} source year`} disabled={isBusy} inputMode="numeric" maxLength={4} onChange={(event) => updateSourceDraft(source, 'year', event.target.value)} value={sourceDrafts[source.id]?.year ?? source.year ?? ''} />
+                <input aria-label={`${source.title} source year`} disabled={isBusy} maxLength={5} onChange={(event) => updateSourceDraft(source, 'year', event.target.value)} value={sourceDrafts[source.id]?.year ?? source.year ?? ''} />
                 <div className="onboard-scan__editable" data-value={sourceDrafts[source.id]?.type ?? source.type ?? ''}>
                   <textarea aria-label={`${source.title} source type`} disabled={isBusy} onChange={(event) => updateSourceDraft(source, 'type', event.target.value.replace(/[\r\n]+/g, ' '))} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} rows={1} value={sourceDrafts[source.id]?.type ?? source.type ?? ''} />
                 </div>
@@ -692,7 +717,7 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
                   {source ? (
                     <input aria-label={`${item.topic} year`} readOnly value={sourceDrafts[source.id]?.year ?? source.year ?? ''} />
                   ) : (
-                    <input aria-label={`${item.topic} year`} disabled={isBusy} inputMode="numeric" maxLength={4} onChange={(event) => updateDraft(item, 'year', event.target.value)} value={draft.year ?? (item.date ? getItemYear(item.date) : '')} />
+                    <input aria-label={`${item.topic} year`} disabled={isBusy} maxLength={5} onChange={(event) => updateDraft(item, 'year', event.target.value)} value={draft.year ?? (item.date ? getItemYear(item.date) : '')} />
                   )}
                   <div className="onboard-scan__editable" data-value={draft.type ?? item.type ?? ''}>
                     <textarea aria-label={`${item.topic} type`} disabled={isBusy} onChange={(event) => updateDraft(item, 'type', event.target.value.replace(/[\r\n]+/g, ' '))} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} rows={1} value={draft.type ?? item.type ?? ''} />
@@ -741,10 +766,7 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
         </div>}
       </form>
 
-      {(status === 'checking' || status === 'cropping' || status === 'tiling') && (
-        <ProcessingFeedback key={status} status={status} />
-      )}
-      {status === 'saving' && (
+      {!file && status === 'saving' && (
         <p aria-live="polite" className="onboard-status" role="status">
           Saving item.
         </p>
@@ -760,7 +782,7 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
           Item saved. <Link to="/spreads">Open Explorer</Link>
         </p>
       )}
-      {error && (
+      {error && !file && (
         <p className="onboard-error" role="alert">
           {error}
         </p>
@@ -858,12 +880,12 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
                       zoomText: metrics ? `${metrics.zoomPercent}%` : '—',
                       gridText: metrics?.gridSquareSize ?? '—',
                     }}
-                    regionEditor={{
+                    regionEditor={spreads.length ? {
                       regions: spreads.map((spread) => ({ id: String(spread.id), title: spread.topic, region: spread.region })),
                       activeId: String(activeSpread),
                       disabled: isBusy || saveStarted,
                       onChange: (id, region) => updateSpread(Number(id), { region }),
-                    }}
+                    } : undefined}
                   />
                 </Suspense>
               </div>

@@ -1,6 +1,7 @@
 import { formatScanSize, getItemYear } from '../data/items'
 import type { ArchiveItem } from '../data/items'
 import type { ViewerMeasurement } from './DeepZoomViewer'
+import { toggleViewerZoom } from './viewerGeometry'
 
 type ViewerFooterProps = {
   item: ArchiveItem
@@ -13,7 +14,19 @@ type ViewerFooterProps = {
 function ViewerFooter({ item, zoomText, gridText, measuring = false, measure = null }: ViewerFooterProps) {
   return (
     <div className="viewer-footer">
-      <span className="viewer-zoom" aria-label={`Zoom: ${zoomText === '—' ? 'unavailable' : zoomText}`}>
+      <span
+        aria-label={`Zoom: ${zoomText === '—' ? 'unavailable' : zoomText}. Toggle 100% and fit`}
+        className="viewer-zoom"
+        onClick={toggleViewerZoom}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            toggleViewerZoom()
+          }
+        }}
+        role="button"
+        tabIndex={0}
+      >
         {zoomText}
       </span>
       {measuring ? (
@@ -28,7 +41,9 @@ function ViewerFooter({ item, zoomText, gridText, measuring = false, measure = n
       ) : (
         <>
           <span className="viewer-brand">{item.brand}</span>
-          <time dateTime={item.date}>{getItemYear(item.date)}</time>
+          {/^[0-9]{4}s$/.test(item.date)
+            ? <span>{getItemYear(item.date)}</span>
+            : <time dateTime={item.date}>{getItemYear(item.date)}</time>}
           <span className="viewer-type">{item.type ?? ''}</span>
           <span className="viewer-size">
             {item.widthInches !== undefined && item.heightInches !== undefined

@@ -1,6 +1,10 @@
 export const CSS_PIXELS_PER_INCH = 96
 export const DEFAULT_IMAGE_DPI = 300
 
+export function isNearSquareImage(width: number, height: number): boolean {
+  return width > 0 && height > 0 && width * 4 > height * 3 && width * 3 < height * 4
+}
+
 export type ScanRegion = { x: number; y: number; width: number; height: number; angle?: number }
 export type ScanSource = {
   id: string
@@ -61,7 +65,11 @@ export function findItemByRoute(items: ArchiveItem[], route: string | undefined)
 }
 
 export function getItemYear(date: string): string {
-  return date.match(/\b\d{4}\b/)?.[0] ?? '—'
+  return date.match(/\b\d{4}s?\b/)?.[0] ?? '—'
+}
+
+export function isYear(value: string): boolean {
+  return /^[0-9]{4}s?$/.test(value)
 }
 
 export function formatScanSize(width: number, height: number): string {
@@ -246,7 +254,7 @@ export function filterAndSortExplorerItems(
   const candidates = remaining.map((phrase) => {
     const value = phrase.toLocaleLowerCase()
     const matchingFields = EXPLORER_FIELDS.filter((field) => knownValues.get(field)?.has(value))
-    if (/^\d{4}$/.test(value) && !matchingFields.includes('year')) matchingFields.push('year')
+    if (isYear(value) && !matchingFields.includes('year')) matchingFields.push('year')
     const activeFields = matchingFields.filter((field) => groups.has(field))
     const field = activeFields.length === 1 ? activeFields[0] : matchingFields.length === 1 ? matchingFields[0] : null
     return { value, field }
@@ -346,7 +354,7 @@ function isScanSource(value: unknown, tileConfig: unknown): value is ScanSource 
   return typeof value.id === 'string' && /^[0-9a-f]{32}$/.test(value.id) &&
     typeof value.title === 'string' && value.title.trim().length > 0 &&
     (value.brand === undefined || typeof value.brand === 'string') &&
-    (value.year === undefined || (typeof value.year === 'string' && (value.year === '' || /^[0-9]{4}$/.test(value.year)))) &&
+    (value.year === undefined || (typeof value.year === 'string' && (value.year === '' || isYear(value.year)))) &&
     (value.type === undefined || (typeof value.type === 'string' && !value.type.includes(','))) &&
     typeof value.widthInches === 'number' && Number.isFinite(value.widthInches) && value.widthInches > 0 &&
     typeof value.heightInches === 'number' && Number.isFinite(value.heightInches) && value.heightInches > 0 &&

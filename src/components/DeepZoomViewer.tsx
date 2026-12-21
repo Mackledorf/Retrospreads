@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import OpenSeadragon from 'openseadragon'
 import { CSS_PIXELS_PER_INCH, DEFAULT_IMAGE_DPI } from '../data/items'
 import type { DziTileConfig, ScanRegion } from '../data/items'
-import { getOpeningView, gridLinePositions, hoveredRegionId as findHoveredRegionId, regionContains, regionCorners, regionFromEdge } from './viewerGeometry'
+import { clampToSource as clampSourcePoint, getOpeningView, gridLinePositions, hoveredRegionId as findHoveredRegionId, regionContains, regionCorners, regionFromEdge, RESET_VIEWER_ZOOM_EVENT, toggleViewerZoom, zoomCenter } from './viewerGeometry'
 
 export type ViewerRegion = { id: string; title: string; region: ScanRegion | null }
 export type RegionEditor = {
@@ -51,7 +51,8 @@ type SafariGestureEvent = Event & {
 }
 
 const TILE_DETAIL_ZOOM = 1.5
-
+// Pinch and trackpad zoom speed, as a share of the original rate.
+const ZOOM_SPEED = 0.8
 function DeepZoomViewer({
   imagePath,
   tileSource,
@@ -138,8 +139,8 @@ function DeepZoomViewer({
       crossOriginPolicy: 'Anonymous',
       showNavigationControl: false,
       homeFillsViewer: false,
-      visibilityRatio: 1,
-      constrainDuringPan: true,
+      visibilityRatio: 0,
+      constrainDuringPan: false,
       minZoomImageRatio: 0,
       maxZoomPixelRatio: 4,
       preserveImageSizeOnResize: onZoomChange !== undefined,
@@ -164,10 +165,6 @@ function DeepZoomViewer({
     viewerRef.current = viewer
     let gestureScale: number | null = null
     let panBlockedUntil = 0
-    let gridBoundaryReady = false
-    let gridBoundary: OpenSeadragon.TiledImage | null = null
-    let boundaryRevision = 0
-    let destroyed = false
     let panAtMinimum = false
     let reportedZoom: number | null = null
     let reportedSubdivision: number | null = null
@@ -492,7 +489,9 @@ function DeepZoomViewer({
       if (!onZoomChange || !barsReady || !image || resizeHomeFrame !== null) return
       const zoom = viewer.viewport.getZoom(true)
       const minimumZoom = viewer.viewport.getMinZoom()
-      const zoomed = zoom > getOpeningZoom(image) * (1 + Number.EPSILON * 8)
+      // Switching spreads keeps the bars in place; the animation must not read as a user zoom.
+      const switching = navigationTransition || pendingNavigation !== null
+      const zoomed = !switching && zoom > getOpeningZoom(image) * (1 + Number.EPSILON * 8)
       if (zoom <= minimumZoom * (1 + Number.EPSILON * 8)) stopMeasuring()
       const footerHeight = footer?.getBoundingClientRect().height ?? 0
       const motion: ViewerMotion = {
@@ -521,18 +520,28 @@ function DeepZoomViewer({
         panBlockedUntil = 0
       }
       if (targetZoom === currentZoom) {
-        viewer.viewport.applyConstraints(true)
         return
       }
 
+      const image = viewer.world.getItemAt(0)
+      if (!image) return
       const bounds = viewer.canvas.getBoundingClientRect()
       const position = new OpenSeadragon.Point(
         clientX - bounds.left,
         clientY - bounds.top,
       )
       const referencePoint = viewer.viewport.pointFromPixel(position, true)
-      viewer.viewport.zoomTo(targetZoom, referencePoint, true)
-      viewer.viewport.applyConstraints(true)
+      const center = image.viewportToImageCoordinates(screenCenter(), true)
+      const focalPoint = image.viewportToImageCoordinates(referencePoint, true)
+      const size = image.getContentSize()
+      const target = zoomCenter(center, focalPoint, targetZoom / currentZoom, {
+        width: size.x,
+        height: size.y,
+      })
+      viewer.viewport.zoomTo(targetZoom, undefined, true)
+      if (targetZoom > viewer.viewport.getMinZoom()) {
+        panScreenCenterTo(image.imageToViewportCoordinates(target.x, target.y, true))
+      }
     }
 
     const handleWheel = (event: WheelEvent) => {
@@ -546,7 +555,7 @@ function DeepZoomViewer({
       const deltaX = event.deltaX
       const deltaY = event.deltaY
       if (event.ctrlKey) {
-        zoomAt(Math.exp(-deltaY * 0.01), event.clientX, event.clientY)
+        zoomAt(Math.exp(-deltaY * 0.01 * ZOOM_SPEED), event.clientX, event.clientY)
         return
       }
 
@@ -572,11 +581,7 @@ function DeepZoomViewer({
         atMinimum ? 0 : deltaY * verticalScale,
       )
       if (delta.x !== 0 || delta.y !== 0) showPanGrid()
-      viewer.viewport.panBy(
-        viewer.viewport.deltaPointsFromPixels(delta, true),
-        true,
-      )
-      viewer.viewport.applyConstraints(true)
+      panWithinSource(viewer.viewport.deltaPointsFromPixels(delta, true))
     }
 
     const handleGestureStart = (event: Event) => {
@@ -591,7 +596,7 @@ function DeepZoomViewer({
         return
       }
 
-      zoomAt(gesture.scale / gestureScale, gesture.clientX, gesture.clientY)
+      zoomAt(Math.pow(gesture.scale / gestureScale, ZOOM_SPEED), gesture.clientX, gesture.clientY)
       gestureScale = gesture.scale
     }
 
@@ -607,6 +612,23 @@ function DeepZoomViewer({
     viewer.canvas.addEventListener('gesturestart', handleGestureStart)
     viewer.canvas.addEventListener('gesturechange', handleGestureChange)
     viewer.canvas.addEventListener('gestureend', handleGestureEnd)
+    const handleZoomReset = () => {
+      const image = viewer.world.getItemAt(0)
+      if (!image) return
+      const pixelsPerInch = getPixelsPerInch(image)
+      if (pixelsPerInch === null) return
+      panBlockedUntil = 0
+      const trueSizeZoom = image.imageToViewportZoom(CSS_PIXELS_PER_INCH / pixelsPerInch)
+      const atTrueSize = Math.abs(viewer.viewport.getZoom(true) - trueSizeZoom) < 1e-8
+      const targetZoom = atTrueSize ? getOpeningZoom(image) : trueSizeZoom
+      viewer.viewport.zoomTo(targetZoom, undefined, true)
+      if (atTrueSize) {
+        viewer.viewport.panTo(openingCenter(image), true)
+      } else {
+        clampToSource()
+      }
+    }
+    window.addEventListener(RESET_VIEWER_ZOOM_EVENT, handleZoomReset)
 
     let centeringAtMinimum = false
     let positioningSelection = false
@@ -626,6 +648,36 @@ function DeepZoomViewer({
     const sourceCenter = (image: OpenSeadragon.TiledImage) => {
       const size = image.getContentSize()
       return image.imageToViewportCoordinates(size.x / 2, size.y / 2)
+    }
+
+    const screenCenter = () => {
+      const size = viewer.viewport.getContainerSize()
+      return viewer.viewport.pointFromPixel(new OpenSeadragon.Point(size.x / 2, size.y / 2), true)
+    }
+    const panScreenCenterTo = (point: OpenSeadragon.Point) => {
+      viewer.viewport.panBy(point.minus(screenCenter()), true)
+    }
+    const boundedCenter = (image: OpenSeadragon.TiledImage, point: OpenSeadragon.Point) => {
+      const size = image.getContentSize()
+      const sourcePoint = image.viewportToImageCoordinates(point, true)
+      const bounded = clampSourcePoint(sourcePoint, { width: size.x, height: size.y })
+      return image.imageToViewportCoordinates(bounded.x, bounded.y, true)
+    }
+    const panWithinSource = (delta: OpenSeadragon.Point) => {
+      const image = viewer.world.getItemAt(0)
+      if (!image) return
+      panScreenCenterTo(boundedCenter(image, screenCenter().plus(delta)))
+    }
+    let clampingPan = false
+    const clampToSource = () => {
+      const image = viewer.world.getItemAt(0)
+      if (!image || clampingPan || navigationTransition) return
+      const center = screenCenter()
+      const bounded = boundedCenter(image, center)
+      if (center.distanceTo(bounded) < 1e-10) return
+      clampingPan = true
+      panScreenCenterTo(bounded)
+      clampingPan = false
     }
 
     viewer.addHandler('zoom', (event) => {
@@ -686,18 +738,16 @@ function DeepZoomViewer({
         })
       } else if (viewer.viewport.getZoom() <= viewer.viewport.getMinZoom() && !panAtMinimum) {
         event.preventDefaultAction = true
-      } else if (gridBoundaryReady) {
+      } else {
         event.preventDefaultAction = true
         showPanGrid()
         const atMinimum = viewer.viewport.getZoom() <= viewer.viewport.getMinZoom()
-        viewer.viewport.panBy(
+        panWithinSource(
           viewer.viewport.deltaPointsFromPixels(
             atMinimum ? new OpenSeadragon.Point(-event.delta.x, 0) : event.delta.negate(),
             true,
           ),
-          true,
         )
-        viewer.viewport.applyConstraints(true)
       }
     })
     viewer.addHandler('canvas-press', (event) => {
@@ -827,13 +877,9 @@ function DeepZoomViewer({
         pendingNavigation = null
         activeNavigationId = navigationRef.current?.activeId
         navigationTransition = false
-        gridBoundaryReady = false
-        boundaryRevision++
         viewer.viewport.setRotation(original.rotation, true)
         viewer.viewport.zoomTo(original.zoom, undefined, true)
         viewer.viewport.panTo(original.center, true)
-        const image = viewer.world.getItemAt(0)
-        if (image && getPixelsPerInch(image) !== null) updateGridBoundary(image, viewer.viewport.getBounds(true))
         updateRegions()
         viewer.forceRedraw()
       }
@@ -875,12 +921,11 @@ function DeepZoomViewer({
         performance.now() >= panBlockedUntil
       ) {
         if (!event.lastCenter.equals(event.center)) showPanGrid()
-        viewer.viewport.panBy(
+        panWithinSource(
           viewer.viewport.deltaPointsFromPixels(
             event.lastCenter.minus(event.center),
             true,
           ),
-          true,
         )
       }
       const bounds = viewer.canvas.getBoundingClientRect()
@@ -922,7 +967,11 @@ function DeepZoomViewer({
       const width = Math.abs(size.x * Math.cos(angle)) + Math.abs(size.y * Math.sin(angle))
       const height = Math.abs(size.x * Math.sin(angle)) + Math.abs(size.y * Math.cos(angle))
       const fit = Math.min(container.x / width, Math.max(1, container.y - topInset - bottomInset) / height)
-      return Math.min(getOpeningZoom(image), image.imageToViewportZoom(fit))
+      const pixelsPerInch = getPixelsPerInch(image)
+      const trueSize = pixelsPerInch === null
+        ? Infinity
+        : image.imageToViewportZoom(CSS_PIXELS_PER_INCH / pixelsPerInch)
+      return Math.min(getOpeningZoom(image), image.imageToViewportZoom(fit), trueSize)
     }
 
     let activeNavigationId: string | undefined
@@ -952,72 +1001,14 @@ function DeepZoomViewer({
         defaultZoomLevel: openingZoom,
       })
       if (!immediately) {
-        gridBoundaryReady = false
-        boundaryRevision++
-      }
-      positioningSelection = true
-      viewer.viewport.setRotation(shortest, instant)
-      if (!immediately) {
         navigationTransition = !instant && moving
         viewer.viewport.zoomTo(openingZoom, undefined, instant)
         viewer.viewport.panTo(center, instant)
       }
       positioningSelection = false
-      if (!immediately && !navigationTransition) {
-        if (getPixelsPerInch(image) !== null) {
-          updateGridBoundary(image, viewer.viewport.getBounds(true))
-        } else {
-          viewer.viewport.applyConstraints(true)
-        }
-      }
+      if (!immediately && !navigationTransition) viewer.viewport.applyConstraints(true)
     }
     refreshRotationRef.current = () => syncNavigationRotation()
-
-    const updateGridBoundary = (image: OpenSeadragon.TiledImage, bounds: OpenSeadragon.Rect) => {
-      gridBoundaryReady = false
-      const revision = ++boundaryRevision
-      const imageSize = image.getContentSize()
-      const imageWidth = imageSize.x
-      // Viewport bounds can be rotated; the boundary tile must enclose their axis-aligned box.
-      const box = bounds.getBoundingBox()
-      const left = Math.min(box.x, 0)
-      const top = Math.min(box.y, 0)
-      const right = Math.max(box.x + box.width, 1)
-      const bottom = Math.max(box.y + box.height, imageSize.y / imageWidth)
-      viewer.addTiledImage({
-        tileSource: new OpenSeadragon.TileSource({
-          width: (right - left) * imageWidth,
-          height: (bottom - top) * imageWidth,
-          tileSize: 256,
-        }),
-        x: left,
-        y: top,
-        width: right - left,
-        opacity: 0,
-        preload: false,
-        success: (event) => {
-          if (destroyed) return
-          if (!('item' in event) || !(event.item instanceof OpenSeadragon.TiledImage)) {
-            setError('The grid boundaries could not be initialized.')
-            return
-          }
-          const item = event.item
-          if (revision !== boundaryRevision) {
-            viewer.world.removeItem(item)
-            return
-          }
-          if (gridBoundary) viewer.world.removeItem(gridBoundary)
-          gridBoundary = item
-          gridBoundaryReady = true
-          viewer.viewport.applyConstraints(true)
-        },
-        error: () => {
-          if (!destroyed && revision === boundaryRevision) {
-            setError('The grid boundaries could not be initialized.')
-          }
-        },
-      })
-    }
 
     const updateGrid = () => {
       const image = viewer.world.getItemAt(0)
@@ -1115,26 +1106,12 @@ function DeepZoomViewer({
       barsReady = true
       updateBars()
       setError(null)
-      if (getPixelsPerInch(tiledImage) !== null) {
-        // An invisible world layer lets OpenSeadragon constrain every gesture to the opening grid.
-        updateGridBoundary(tiledImage, viewer.viewport.getBounds(true))
-      } else {
-        viewer.viewport.applyConstraints(true)
-      }
+      viewer.viewport.applyConstraints(true)
       updateGrid()
       updateRegions()
     })
     viewer.addHandler('viewport-change', () => {
-      if (gridBoundaryReady) {
-        const bounds = viewer.viewport.getBounds(true)
-        const constrained = viewer.viewport.getConstrainedBounds(true)
-        if (
-          Math.abs(bounds.x - constrained.x) > 1e-10 ||
-          Math.abs(bounds.y - constrained.y) > 1e-10
-        ) {
-          viewer.viewport.panTo(constrained.getCenter(), true)
-        }
-      }
+      clampToSource()
       updateBars()
       updateGrid()
       updateSelection()
@@ -1146,15 +1123,7 @@ function DeepZoomViewer({
       updateBars()
       updateSelection()
       updateRegions()
-      if (!navigationTransition) return
       navigationTransition = false
-      const image = viewer.world.getItemAt(0)
-      if (!image) return
-      if (getPixelsPerInch(image) !== null) {
-        updateGridBoundary(image, viewer.viewport.getBounds(true))
-      } else {
-        viewer.viewport.applyConstraints(true)
-      }
     })
     viewer.addHandler('resize', () => {
       if ((!onZoomChange && sourcePixelsPerInch === undefined) || !barsReady) return
@@ -1172,30 +1141,17 @@ function DeepZoomViewer({
       })
       if (resizeHomeFrame !== null) cancelAnimationFrame(resizeHomeFrame)
       if (wasAtMinimum) {
-        gridBoundaryReady = false
-        boundaryRevision++
         resizeHomeFrame = requestAnimationFrame(() => {
           resizeHomeFrame = null
           viewer.viewport.zoomTo(minimumZoom, undefined, true)
           viewer.viewport.panTo(sourceCenter(image), true)
-          if (getPixelsPerInch(image) !== null) {
-            updateGridBoundary(image, viewer.viewport.getBounds(true))
-          } else {
-            viewer.viewport.applyConstraints(true)
-          }
+          viewer.viewport.applyConstraints(true)
           updateBars()
           updateGrid()
         })
       } else {
         resizeHomeFrame = null
-        if (getPixelsPerInch(image) !== null) {
-          const center = openingCenter(image)
-          const width = 1 / openingZoom
-          const height = width / viewer.viewport.getAspectRatio()
-          updateGridBoundary(image, new OpenSeadragon.Rect(
-            center.x - width / 2, center.y - height / 2, width, height,
-          ))
-        }
+        viewer.viewport.applyConstraints(true)
       }
     })
     const handleResize = () => {
@@ -1284,7 +1240,6 @@ function DeepZoomViewer({
     element.addEventListener('keydown', handleRegionKey)
 
     return () => {
-      destroyed = true
       if (panTimer !== null) clearTimeout(panTimer)
       if (navigationTimer !== null) clearTimeout(navigationTimer)
       if (resizeHomeFrame !== null) cancelAnimationFrame(resizeHomeFrame)
@@ -1300,6 +1255,7 @@ function DeepZoomViewer({
       viewer.canvas.removeEventListener('gesturestart', handleGestureStart)
       viewer.canvas.removeEventListener('gesturechange', handleGestureChange)
       viewer.canvas.removeEventListener('gestureend', handleGestureEnd)
+      window.removeEventListener(RESET_VIEWER_ZOOM_EVENT, handleZoomReset)
       viewer.canvas.removeEventListener('pointermove', handleRegionHover)
       viewer.canvas.removeEventListener('pointerleave', clearRegionHover)
       document.removeEventListener('click', handleOutsideClick)
@@ -1328,7 +1284,19 @@ function DeepZoomViewer({
         />
         {overlayReadings && (
           <div className="viewer-overlay-readings">
-            <span className="viewer-zoom" aria-label={`Zoom: ${overlayReadings.zoomText === '—' ? 'unavailable' : overlayReadings.zoomText}`}>
+            <span
+              aria-label={`Zoom: ${overlayReadings.zoomText === '—' ? 'unavailable' : overlayReadings.zoomText}. Toggle 100% and fit`}
+              className="viewer-zoom"
+              onClick={toggleViewerZoom}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  toggleViewerZoom()
+                }
+              }}
+              role="button"
+              tabIndex={0}
+            >
               {overlayReadings.zoomText}
             </span>
             <span className="viewer-grid-size" aria-label={`Grid square size: ${overlayReadings.gridText === '—' ? 'unavailable' : overlayReadings.gridText}`}>
