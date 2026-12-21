@@ -10,20 +10,20 @@
 - No logo, logotype, mascot, or generated brand identity. The site name is plain text.
 - No taglines, slogans, marketing copy, or descriptive quips.
 - No helper text, hints, tips, tooltips or explanatory captions unless requested. Labels are short and literal.
-- Placeholder text only where needed, marked `TODO`.
+- Placeholder text only where needed, marked `TODO`, except for the Upload toolbar's “Source title” field.
 
 ## Visual direction
 Minimal, high-contrast, in the spirit of Are.na: black and white surfaces, almost no decoration, the work is the content.
 
 ### Color
-- Light mode uses a white background with black text and lines; dark mode uses `#0d0d0d` for the background and `#f2f2f2` for text and lines, including behind transparent scans. The default gray is `#bfbfbf` in light mode and `#404040` in dark mode, used for the subpage header's site name, Viewer readings, disabled states, and optional hairlines.
-- The Viewer grid and its outline use optical gray `#d9d9d9` in light mode and `#262626` in dark mode. Use optical gray elsewhere only with user approval and a specific instruction.
-- Hover and active states invert the current foreground and background or use an underline, except the menu button's text uses default gray while pressed and the Upload toolbar follows its own states below. No other color shifts.
+- Dark mode is the active appearance. Light mode's documented palette remains for future reference: white background with black text and lines; dark mode uses `#0d0d0d` for the background and `#f2f2f2` for text and lines, including behind transparent scans. The default gray is `#bfbfbf` in light mode and `#404040` in dark mode, used for the subpage header's site name, Viewer readings, disabled states, and optional hairlines.
+- The Viewer and source rotation preview grids and outlines use optical gray `#d9d9d9` in light mode and `#262626` in dark mode. Use optical gray elsewhere only with user approval and a specific instruction.
+- Hover and active states invert the current foreground and background or use an underline. The Upload toolbar and deletion states follow their own rules below.
 - Keep a visible foreground-colored focus outline on interactive elements except text boxes, which have no focus outline.
 
 ### Type
 - One sans-serif system font stack (Helvetica Neue, Helvetica, Arial). No web fonts.
-- Four sizes only: small (12px), body (14px), heading (20px), and site name (24px). Use regular and medium weights, with bold reserved for the Viewer zoom and grid-size readings.
+- Four sizes only: small (12px), body (14px), heading (20px), and site name (24px). Use regular and medium weights, with bold for the Viewer zoom and grid-size readings and Upload source rows.
 - The site name in the header uses 24px, medium weight, -1% letter spacing, and a line height equal to the control height. On subpages, use the font's built-in letter-pair spacing for the site name. Page headings remain available to screen readers but are hidden visually.
 
 ### Spacing
@@ -40,22 +40,22 @@ Minimal, high-contrast, in the spirit of Are.na: black and white surfaces, almos
 ### Controls
 - Icon-only buttons for the gallery/list switch, gallery column controls, and list row-size controls have accessible labels.
 - The search bar is a single compact line with a plain placeholder: "Search".
-- Use a row of buttons with the selected one inverted for choices of four or fewer options. The header menu groups appearance and Upload actions.
+- Use a row of buttons with the selected one inverted for choices of four or fewer options.
 
 ### Gallery
-- In two-, three-, and four-column views, square image tiles are borderless blocks with an even gap. In one-column view, the image uses the Viewer opening size. Images keep their original proportions without cropping. No footer, title, date, border, radius or shadow under or around an image.
+- Gallery rows contain up to two, four, six, or eight proportionate images. Distribute equal space between images and at the edges of the occupied columns, accounting for page margins; leave unused columns empty. Shared-source spreads show their selected areas. No footer, title, date, border, radius or shadow under or around an image.
 
 ### Viewer
-- The scan fills the available page width, with the viewing readings and metadata below it.
+- The Viewer fills the available page width, with the selected spread centered and fitted between the header and footer in 50% increments from 100% up to 300%, or scaled down to fit when needed, and viewing readings and metadata below it.
 - The viewing area follows the current background color, with a gray outline and a subtle gray grid behind scans of known physical size. While panning, the grid also fades over the scan at 25% opacity. Do not show zoom controls or a separate back link.
-- In Measure Mode, keep the grid overlay visible and show a dashed selection box over the scan. The box is white when the average brightness inside it is up to 50%, black when brighter, and default gray when no scan is visible inside it. Show measurement and point-size readings between zoom and grid size in the footer instead of scan details.
+- When Measure Mode is enabled, keep the grid overlay visible and show a dashed selection box over the scan. The box is white when the average brightness inside it is up to 50%, black when brighter, and default gray when no scan is visible inside it. Show measurement and point-size readings between zoom and grid size in the footer instead of scan details. Measure Mode is temporarily disabled.
 - Zoom and pan use the scan's built-in pointer, wheel and touch gestures.
-- Zoom, year, size, type and grid-square size are small text below the scan. Zoom and grid-square size are bold and use gray unless they overlap the scan, where they use white over areas up to 50% brightness and black over brighter areas.
+- Zoom, Brand, Year, Type, Size and grid-square size are small text below the scan, in that order. Zoom and grid-square size are bold and use gray unless they overlap the scan, where they use white over areas up to 50% brightness and black over brighter areas.
 
 ### Header and nav
 - The site name links to the Explorer. It is centered on the Explorer, item and Upload pages, with `/spreads`, `/spreads/scan-name` or `/upload` respectively on the left in the existing Upload-button style. On item pages, `/spreads` is also an Explorer link, uses the default gray, and underlines on hover; `/scan-name` uses the foreground color. Scan names are lowercase with spaces replaced by hyphens in the header only. Do not show separate Explorer or About navigation links.
 - On other subpages, show the site name and slash in gray, followed by the current page name in the foreground color with spaces replaced by hyphens. Underline the site name when hovered using the same offset as Upload, without underlining the slash or page name.
-- A text-only menu sits at top right. When open, its controls use black backgrounds and white text, reversing on hover; there is no screen overlay.
+- In local development, a text-only Upload link sits at top right and underlines on hover. On the Upload page, Edit and Delete replace the Upload link, in that order; both underline on hover.
 - Header top padding matches the 16px section gap and its own bottom padding is zero, except that the Viewer header always has matching bottom padding. The site-name link has no padding; header controls are vertically centered.
 
 
@@ -63,12 +63,12 @@ Minimal, high-contrast, in the spirit of Are.na: black and white surfaces, almos
 
 `src/styles/tokens.css` is the single source for interface colors and dimensions.
 
-- **Color:** black and white, with semantic foreground and surface colors; default gray `#bfbfbf` in light mode and `#404040` in dark mode; optical gray `#d9d9d9` in light mode and `#262626` in dark mode for the Viewer grid and outline only unless otherwise approved and specified by the user.
+- **Color:** black and white, with semantic foreground and surface colors; red for deletion states, green for a ready upload, and blue for spread-selection outlines, lines, and markers; default gray `#bfbfbf` in light mode and `#404040` in dark mode; optical gray `#d9d9d9` in light mode and `#262626` in dark mode for the Viewer and source rotation preview grids and outlines only unless otherwise approved and specified by the user.
 - **Spacing:** a reset value and a 4, 8, 16, 24, and 48 pixel scale.
-- **Type:** Helvetica Neue, Helvetica, Arial, with 12, 14, 20, and 24 pixel sizes; regular and medium weights, plus bold for Viewer zoom and grid-size readings.
+- **Type:** Helvetica Neue, Helvetica, Arial, with 12, 14, 20, and 24 pixel sizes; regular and medium weights, plus bold for Viewer zoom and grid-size readings and Upload source rows.
 - **Shape:** square corners, no shadows, one-pixel dividers, icon strokes, and visible focus outlines except on text boxes.
 - **Layout:** shared page margin, compact control and icon sizes, and the Viewer height.
-- **Motion:** the Viewer header, footer and viewing-area outline use a shared duration for slides; the panning grid overlay uses that duration for fades and a shared opacity.
+- **Motion and overlays:** the Viewer header, footer and viewing-area outline use a shared duration for slides; the panning grid overlay uses that duration for fades and a shared opacity. The shared-source dimming and hover overlays use their own opacity tokens.
 
 Use token variables in component styles. Do not add one-off color, spacing, type, line, or shape values.
 
@@ -77,8 +77,8 @@ Use token variables in component styles. Do not add one-off color, spacing, type
 - **Icon:** shared inline SVG symbols for Explorer view, column and row controls, and Viewer zoom controls.
 - **Button:** compact square control, with primary, quiet, and icon-only use.
 - **Card:** unadorned linked item; gallery mode shows only its image.
-- **PageLayout:** shared site header with a home-linked name and menu, main region.
-- **ImageGrid:** linked scans in gallery or list mode; list mode shows evenly sized Title, Year, Size, Type, and Tags columns without thumbnails.
+- **PageLayout:** shared site header with a home-linked name and local upload controls, main region.
+- **ImageGrid:** linked scans in gallery or list mode; list mode shows Topic, Brand, Year, Type, and Size columns without thumbnails.
 - **FormInput:** labeled text input for Onboarder fields.
 - **DeepZoomViewer:** scan area with drag and wheel/touch zoom.
 
@@ -91,9 +91,10 @@ Keep component styles grouped by component in `src/styles/components.css`.
 - Keep page headings available to screen readers but visually hidden.
 - Keep the header and footer aligned with the main content.
 - Give images priority and use a fluid gallery grid with user-selectable columns.
-- In list view, show title, year, size, type, and tags without thumbnails. All values use regular-weight small text; row-size controls change row height without changing text size.
-- The smallest Explorer list row matches the Upload field height; the remaining row sizes use the former small, medium, and large heights.
-- Allow content to wrap without horizontal scrolling.
+- In list view, show Topic, Brand, Year, Type, and Size without thumbnails. All values use regular-weight small text; row-size controls change row height without changing text size.
+- Upload rows match the selected Explorer list row size in normal, edit, delete, and new-spread views.
+- Explorer list and Upload tables use seven equal column units: Topic and Brand each span two, and Year, Type, and Size each span one.
+- Explorer list and Upload row text stays on one line and is clipped to keep rows at equal height.
 - Hide the page scrollbar on every route while keeping scrolling available.
 - Keep controls and links keyboard accessible with a visible foreground-colored focus outline, except on text boxes.
 - On the item Viewer, the canvas extends to all four browser edges.
@@ -102,26 +103,37 @@ Keep component styles grouped by component in `src/styles/components.css`.
 
 - Keep the view toggle on the left, the search in the middle, and the size controls on the right in one compact row above the results.
 - Use accessible labels on icon buttons without visible control labels.
-- Gallery images have no footer, border, radius, or shadow, and retain their original aspect ratios without cropping.
+- Gallery images have no footer, border, radius, or shadow, and retain their thumbnail aspect ratios.
 - Keep list rows compact and scannable, with hairline dividers only.
+- List headings are sortable; show a small foreground-colored upward or downward triangle beside the active heading. When table filters are selected, show selected values without underlines and their column headings in the foreground color; show other values and headings in default gray.
+- Show parenthesized search text in default gray, with other search text in the foreground color.
 - Search results update in place without moving the user to another route.
 - Provide a clear empty-results state without adding helper copy.
 
 ## Viewer
 Status: built.
-- The scan fills the available page width and the item details appear below it.
-- Show a subtle gray grid behind scans with known physical dimensions and a matching one-pixel outline behind the scan, without a divider above the details. While panning, fade the grid over the scan at 25% opacity.
-- Keep zoom, year, dimensions, type, and grid-square size in one row below the scan. Size each visible item to its content and distribute the space between items evenly, with the first and last aligned to the page margins. Allow content to wrap when needed. Zoom and grid-square size are bold and use gray, changing to white over scan areas up to 50% brightness and black over brighter areas when overlapping the scan.
+- The Viewer fills the available page width and the item details appear below it. Center and fit the selected spread within the browser width and between the header and footer.
+- Show an optical-gray grid behind scans with known physical dimensions and a matching one-pixel outline behind the scan, without a divider above the details. Align each grid line to screen pixels independently so the grid keeps one optical-gray color without accumulating spacing errors during zoom. While panning, fade the grid over the scan at 25% opacity.
+- Keep zoom, Brand, Year, Type, Size, and grid-square size in one row below the scan. Size each visible item to its content and distribute the space between items evenly, with the first and last aligned to the page margins. Allow content to wrap when needed. Zoom and grid-square size are bold and use gray, changing to white over scan areas up to 50% brightness and black over brighter areas when overlapping the scan.
 - The details row's top padding matches the page margin and gallery tile gap.
 - Do not show zoom controls or a separate back link.
 - The header site name links back to the Explorer.
 - Secondary information uses the small type token.
 - When zooming above the opening view, slide both bars and the viewing-area outline together. Keep the zoom and grid-size readings in place. On zooming fully out, slide both bars back in. Hovering either edge or focusing the header also slides both in over the scan.
+- Focused shared-source spreads show the source around the active area, dimmed outside it without darkening the grid through transparent areas; clicking outside all areas removes the dimming. Straighten the active area by rotating the Viewer, animating changes between areas unless reduced motion is requested. Areas have no visible outline; hovering an area other than the focused spread adds a white overlay that is stronger when no spread is focused, and keyboard focus remains outlined.
 
 ## Onboarder
 Status: built.
-- Place the PNG control first, then the name, year, size, type and tags in an Explorer-inspired row with hairline dividers. Stack the fields on narrow screens. Show calculated size after processing, followed by the Viewer preview.
-- The top toolbar matches the Explorer's control widths and search field, with Upload on the left, the non-selectable filename in the middle, and Process scan on the right. Upload starts white with black text, then becomes black with white text after file selection. Process scan stays black with default-gray text and stroke until a file and all required details are provided; then it becomes white with black text and a white stroke. The empty filename border is default gray. Only the selected-file Upload button changes on hover, becoming white with black text.
-- Keep the Upload table's header divider continuous across its columns. Before file selection, show the table's text and dividers in default gray; after selection, use the foreground color except for the Size label and empty placeholder.
+- Place the PNG control first. After file selection, show one set of Topic, Brand, Year, Type and Size headings above a bold source row and regular-weight spread rows, with no dividers within the group and a plain-text Add spread control. The source Topic is regular weight until the first spread is added. Show each calculated area size and the Viewer preview.
+- The top toolbar matches the Explorer's control widths and search field, with Upload on the left, Source title and the non-selectable filename in equal middle columns, and Process scan on the right. A centered divider between the columns matches the field's border color. Source title's placeholder is default gray and entered text is foreground-colored. Upload starts white with black text, then becomes black with white text after file selection. Process scan stays black with default-gray text and stroke until a file and all required details are provided; then it becomes white with black text and a white stroke. The empty filename border is default gray. Only the selected-file Upload button changes on hover, becoming white with black text.
+- During processing and preview, entry fields and header controls retain their normal appearance while unavailable. Once the preview is ready, Upload has green text and stroke and becomes available when every area is selected; pressing it changes Process scan to the white Confirm button. An X at the right of the filename field cancels a safe draft or preview.
+- During processing, show the current step and elapsed time as plain status text; hide Retry tiles until a tile-creation error occurs.
+- Keep the Upload header divider continuous across its columns. Use the foreground color except for the Size label and empty placeholder; underline the active row during area selection.
 - Show the Size label and its empty placeholder in default gray because its value cannot be edited.
 - Reuse the same tokens, shared components, and minimal white-and-black styling as the rest of the site.
+- Give the scan preview the shared Viewer height so it remains visible within the Upload page.
+- Before processing, show a compact Rotation (degrees) input above a visual preview of the source, using the existing form and control styling. Fit the source within the preview without stretching it, with the Viewer's zoomable grid behind and over the scan. After processing, show the tiled source preview for selecting angled spread areas.
+- Show spread-selection dotted outlines, drawn lines, and corner markers in blue, including when editing saved areas.
+- In the preview, place zoom and grid-size readings over the bottom corners of the viewing area, using the Viewer's brightness rules. Do not show the scan-details footer.
+- Show saved scans in default gray only when no file is selected, under default-gray Topic, Brand, Year, Type, and Size headings matching the Explorer list. Show each source in bold above its regular-weight child spreads, with no visible dividers within the group; hidden dividers reserve the same space as visible ones. In edit and deletion modes, the headings and their divider are foreground-colored. In deletion mode, the header Delete control and toolbar Delete label and stroke are red, selectable rows are white, and selected rows and their surrounding dividers are red, except that dividers inside a source group remain hidden. After the toolbar Delete is pressed, the confirmation button is white with black text.
+- In edit mode, the header Edit control is underlined and saved rows are white with editable, single-line text. Underline the size buttons to indicate their areas can be edited. Selecting a row outside its text fields opens its source preview to edit its area. The toolbar's Save control uses a white label and stroke, and pressing it shows the same confirmation button as deletion.

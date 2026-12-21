@@ -7,6 +7,8 @@ export type IconName =
   | 'columns-2'
   | 'columns-3'
   | 'columns-4'
+  | 'columns-6'
+  | 'columns-8'
   | 'rows-small'
   | 'rows-medium'
   | 'rows-large'
@@ -50,6 +52,18 @@ const iconContent: Record<IconName, ReactNode> = {
     <>
       <rect x="1" y="2" width="14" height="12" />
       <path d="M4.5 2v12M8 2v12M11.5 2v12" />
+    </>
+  ),
+  'columns-6': (
+    <>
+      <rect x="1" y="2" width="14" height="12" />
+      <path d="M3.33 2v12M5.67 2v12M8 2v12M10.33 2v12M12.67 2v12" style={{ strokeWidth: 'var(--line-width)' }} />
+    </>
+  ),
+  'columns-8': (
+    <>
+      <rect x="1" y="2" width="14" height="12" />
+      <path d="M2.75 2v12M4.5 2v12M6.25 2v12M8 2v12M9.75 2v12M11.5 2v12M13.25 2v12" style={{ strokeWidth: 'var(--line-width)' }} />
     </>
   ),
   'rows-small': (

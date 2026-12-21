@@ -1,18 +1,38 @@
 import { useEffect, useRef, useState } from 'react'
 import OpenSeadragon from 'openseadragon'
 import { CSS_PIXELS_PER_INCH, DEFAULT_IMAGE_DPI } from '../data/items'
-import type { DziTileConfig } from '../data/items'
+import type { DziTileConfig, ScanRegion } from '../data/items'
+import { getOpeningView, gridLinePositions, hoveredRegionId as findHoveredRegionId, regionContains, regionCorners, regionFromEdge } from './viewerGeometry'
+
+export type ViewerRegion = { id: string; title: string; region: ScanRegion | null }
+export type RegionEditor = {
+  regions: ViewerRegion[]
+  activeId: string
+  disabled: boolean
+  onChange: (id: string, region: ScanRegion) => void
+}
+export type RegionNavigation = {
+  regions: ViewerRegion[]
+  activeId: string
+  onSelect: (id: string) => void
+}
 
 type DeepZoomViewerProps = {
   imagePath: string
   tileSource?: string
   tileConfig?: DziTileConfig
+  tileVersion?: number
   widthInches?: number
   heightInches?: number
+  sourcePixelsPerInch?: number
+  sourceRotation?: number
   title: string
   onMetricsChange?: (zoomPercent: number, gridSquareSize: string) => void
   onZoomChange?: (motion: ViewerMotion) => void
   onMeasureChange?: (active: boolean, measurement: ViewerMeasurement) => void
+  overlayReadings?: { zoomText: string; gridText: string }
+  regionEditor?: RegionEditor
+  regionNavigation?: RegionNavigation
 }
 
 export type ViewerMeasurement = { width: number; height: number } | 'unavailable' | null
@@ -36,16 +56,41 @@ function DeepZoomViewer({
   imagePath,
   tileSource,
   tileConfig,
+  tileVersion,
   widthInches,
   heightInches,
+  sourcePixelsPerInch,
+  sourceRotation,
   title,
   onMetricsChange,
   onZoomChange,
   onMeasureChange,
+  overlayReadings,
+  regionEditor,
+  regionNavigation,
 }: DeepZoomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<OpenSeadragon.Viewer | null>(null)
+  const editorRef = useRef(regionEditor)
+  const navigationRef = useRef(regionNavigation)
+  const refreshRegionsRef = useRef<(() => void) | null>(null)
+  const refreshRotationRef = useRef<(() => void) | null>(null)
+  const refreshSourceRotationRef = useRef<(() => void) | null>(null)
+  const sourceRotationRef = useRef(sourceRotation)
+  sourceRotationRef.current = sourceRotation
+  editorRef.current = regionEditor
+  navigationRef.current = regionNavigation
   const [error, setError] = useState<string | null>(null)
+  const showOverlayReadings = overlayReadings !== undefined
+
+  useEffect(() => {
+    refreshRegionsRef.current?.()
+    refreshRotationRef.current?.()
+  }, [regionEditor, regionNavigation])
+
+  useEffect(() => {
+    refreshSourceRotationRef.current?.()
+  }, [sourceRotation])
 
   useEffect(() => {
     const element = containerRef.current
@@ -74,14 +119,23 @@ function DeepZoomViewer({
     let bottomInset = footer
       ? Math.max(0, footer.getBoundingClientRect().height - (window.innerHeight - canvasBounds.bottom))
       : 0
+    const dziSource = tileConfig ? new OpenSeadragon.DziTileSource(tileConfig) : null
+    if (dziSource && tileConfig?.tileUrls) {
+      const tileUrls = tileConfig.tileUrls
+      dziSource.getTileUrl = (level, x, y) => tileUrls[`${level}/${x}_${y}`]
+    } else if (dziSource && tileVersion !== undefined) {
+      const getTileUrl = dziSource.getTileUrl.bind(dziSource)
+      dziSource.getTileUrl = (level, x, y) => `${getTileUrl(level, x, y)}?version=${tileVersion}`
+    }
     const viewer = OpenSeadragon({
       element,
       tileSources:
-        tileConfig !== undefined
-          ? [new OpenSeadragon.DziTileSource(tileConfig)]
+        dziSource !== null
+          ? [dziSource]
           : tileSource ??
             [new OpenSeadragon.ImageTileSource({ url: imagePath })],
       drawer: 'canvas',
+      crossOriginPolicy: 'Anonymous',
       showNavigationControl: false,
       homeFillsViewer: false,
       visibilityRatio: 1,
@@ -111,25 +165,61 @@ function DeepZoomViewer({
     let gestureScale: number | null = null
     let panBlockedUntil = 0
     let gridBoundaryReady = false
+    let gridBoundary: OpenSeadragon.TiledImage | null = null
+    let boundaryRevision = 0
+    let destroyed = false
+    let panAtMinimum = false
     let reportedZoom: number | null = null
     let reportedSubdivision: number | null = null
     let barsReady = false
     let lastMotion = ''
     let resizeHomeFrame: number | null = null
     let panTimer: ReturnType<typeof setTimeout> | null = null
+    let navigationTimer: ReturnType<typeof setTimeout> | null = null
     let readingFrame: number | null = null
     let samplingFailed = false
     let measuring = false
     let selectionStart: OpenSeadragon.Point | null = null
     let selection: { start: OpenSeadragon.Point; end: OpenSeadragon.Point } | null = null
     let selectionDragged = false
+    let regionStart: OpenSeadragon.Point | null = null
+    let regionEdge: [OpenSeadragon.Point, OpenSeadragon.Point] | null = null
+    let drawingEdge: OpenSeadragon.Point | null = null
+    let regionDraft: ScanRegion | null = null
+    let regionDragged = false
+    let hoveredRegionId: string | null = null
+    let hoverPosition: { x: number; y: number } | null = null
+    let navigationFocused = true
+    let navigationTransition = false
+    let pendingNavigation: {
+      id: string
+      position: OpenSeadragon.Point
+      center: OpenSeadragon.Point
+      zoom: number
+      rotation: number
+    } | null = null
+    const activeRegionId = () => pendingNavigation?.id ?? navigationRef.current?.activeId
+    let activeEditorId = editorRef.current?.activeId
     const selectionBox = document.createElement('div')
     selectionBox.className = 'viewer-measurement-box'
     selectionBox.setAttribute('aria-hidden', 'true')
+    const regionLayer = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    regionLayer.classList.add('viewer-regions')
+    element.appendChild(regionLayer)
+    const gridLayers = ['background', 'overlay'].map((layer) => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+      svg.classList.add('viewer-grid', `viewer-grid--${layer}`)
+      svg.setAttribute('aria-hidden', 'true')
+      svg.appendChild(path)
+      element.appendChild(svg)
+      return svg
+    })
     const frame = element.closest<HTMLElement>('.site-frame')
     const viewerContainer = element.closest<HTMLElement>('.deep-zoom-viewer')
-    const readings = footer
-      ? Array.from(footer.querySelectorAll<HTMLElement>('.viewer-zoom, .viewer-grid-size'))
+    const readingArea = footer ?? (showOverlayReadings ? element.closest<HTMLElement>('.viewer-stage') : null)
+    const readings = readingArea
+      ? Array.from(readingArea.querySelectorAll<HTMLElement>('.viewer-zoom, .viewer-grid-size'))
       : []
     const transitioning = new Set<EventTarget>()
 
@@ -137,15 +227,15 @@ function DeepZoomViewer({
       readingFrame = null
       const canvas = viewer.canvas.querySelector('canvas')
       const context = canvas?.getContext('2d')
-      if (!canvas || !context || !footer || samplingFailed) return
+      if (!canvas || !context || !readingArea || samplingFailed) return
 
       const canvasBounds = canvas.getBoundingClientRect()
-      const footerBounds = footer.getBoundingClientRect()
+      const sampleBottom = footer?.getBoundingClientRect().top ?? canvasBounds.bottom
       const sampleColor = (bounds: DOMRect) => {
         const left = Math.max(bounds.left, canvasBounds.left)
         const right = Math.min(bounds.right, canvasBounds.right)
         const top = Math.max(bounds.top, canvasBounds.top)
-        const bottom = Math.min(bounds.bottom, canvasBounds.bottom, footerBounds.top)
+        const bottom = Math.min(bounds.bottom, canvasBounds.bottom, sampleBottom)
         if (right <= left || bottom <= top) return null
 
         const scaleX = canvas.width / canvasBounds.width
@@ -173,7 +263,7 @@ function DeepZoomViewer({
           const left = Math.max(bounds.left, canvasBounds.left)
           const right = Math.min(bounds.right, canvasBounds.right)
           const top = Math.max(bounds.top, canvasBounds.top)
-          const bottom = Math.min(bounds.bottom, canvasBounds.bottom, footerBounds.top)
+          const bottom = Math.min(bounds.bottom, canvasBounds.bottom, sampleBottom)
           if (
             right <= left || bottom <= top ||
             !document.elementsFromPoint((left + right) / 2, (top + bottom) / 2).includes(viewer.canvas)
@@ -222,8 +312,35 @@ function DeepZoomViewer({
     frame?.addEventListener('transitionrun', handleTransition)
     frame?.addEventListener('transitionend', handleTransition)
     frame?.addEventListener('transitioncancel', handleTransition)
+    if (showOverlayReadings) window.addEventListener('scroll', scheduleReadingColors, true)
     viewer.addHandler('update-viewport', scheduleReadingColors)
     viewer.addHandler('tile-drawn', scheduleReadingColors)
+
+    viewer.addHandler('update-viewport', () => {
+      const image = viewer.world.getItemAt(0)
+      const navigation = navigationRef.current
+      const region = navigation?.regions.find((entry) => entry.id === activeRegionId())?.region
+      const canvas = viewer.canvas.querySelector('canvas')
+      const context = canvas?.getContext('2d')
+      if (!navigationFocused || !image || !region || !canvas || !context || !canvas.clientWidth || !canvas.clientHeight) return
+
+      const corners = regionCorners(region).map((point) => viewer.viewport.pixelFromPoint(
+        image.imageToViewportCoordinates(point.x, point.y, true), true,
+      ))
+      const style = getComputedStyle(element)
+      context.save()
+      context.setTransform(canvas.width / canvas.clientWidth, 0, 0, canvas.height / canvas.clientHeight, 0, 0)
+      context.globalCompositeOperation = 'source-atop'
+      context.globalAlpha = Number.parseFloat(style.getPropertyValue('--viewer-region-dim-opacity'))
+      context.fillStyle = style.getPropertyValue('--color-black').trim()
+      context.beginPath()
+      context.rect(0, 0, canvas.clientWidth, canvas.clientHeight)
+      context.moveTo(corners[0].x, corners[0].y)
+      corners.slice(1).forEach((corner) => context.lineTo(corner.x, corner.y))
+      context.closePath()
+      context.fill('evenodd')
+      context.restore()
+    })
 
     const showPanGrid = () => {
       element.classList.add('viewer-canvas--panning')
@@ -262,13 +379,121 @@ function DeepZoomViewer({
       scheduleReadingColors()
     }
 
+    const updateRegions = () => {
+      const image = viewer.world.getItemAt(0)
+      const editor = editorRef.current
+      const navigation = navigationRef.current
+      if (editor?.activeId !== activeEditorId) {
+        activeEditorId = editor?.activeId
+        drawingEdge = null
+        regionEdge = null
+        regionDraft = null
+        regionStart = null
+      }
+      if (!image || (!editor && !navigation)) {
+        regionLayer.replaceChildren()
+        return
+      }
+      const pixel = (x: number, y: number) => viewer.viewport.pixelFromPoint(
+        image.imageToViewportCoordinates(x, y, true), true,
+      )
+      const polygon = (region: ScanRegion) => regionCorners(region).map((point) => pixel(point.x, point.y))
+      const current = editor ?? navigation
+      if (!current) return
+      if (navigation && hoverPosition && !measuring) {
+        const bounds = viewer.canvas.getBoundingClientRect()
+        const point = image.viewportToImageCoordinates(viewer.viewport.pointFromPixel(
+          new OpenSeadragon.Point(hoverPosition.x - bounds.left, hoverPosition.y - bounds.top), true,
+        ), true)
+        hoveredRegionId = findHoveredRegionId(
+          navigation.regions, navigationFocused ? activeRegionId() ?? navigation.activeId : null, point,
+        )
+      }
+      regionLayer.classList.toggle('viewer-regions--navigation', !!navigation && !editor)
+      regionLayer.classList.toggle('viewer-regions--unfocused', !!navigation && !navigationFocused)
+      const regions = current.regions
+      const existing = new Map(Array.from(regionLayer.querySelectorAll<SVGPolygonElement>('polygon[data-region-id]'))
+        .map((rect) => [rect.dataset.regionId, rect]))
+      for (const entry of regions) {
+        const region = editor && entry.id === editor.activeId && regionDraft ? regionDraft : entry.region
+        let rect = existing.get(entry.id)
+        if (!region) {
+          rect?.remove()
+          continue
+        }
+        if (!rect) {
+          rect = document.createElementNS('http://www.w3.org/2000/svg', 'polygon')
+          rect.dataset.regionId = entry.id
+          regionLayer.appendChild(rect)
+        }
+        existing.delete(entry.id)
+        rect.setAttribute('points', polygon(region).map((point) => `${point.x},${point.y}`).join(' '))
+        const activeId = editor?.activeId ?? activeRegionId()
+        rect.setAttribute('class', `viewer-regions__box${entry.id === activeId ? ' viewer-regions__box--active' : ''}${navigation && !measuring && entry.id === hoveredRegionId ? ' viewer-regions__box--hovered' : ''}`)
+        if (navigation) {
+          rect.setAttribute('tabindex', '0')
+          rect.setAttribute('role', 'link')
+          rect.setAttribute('aria-label', entry.title)
+          rect.onkeydown = (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              if (navigationTimer !== null) clearTimeout(navigationTimer)
+              navigationTimer = null
+              pendingNavigation = null
+              navigationFocused = true
+              syncNavigationRotation(false, entry.id === navigationRef.current?.activeId)
+              updateRegions()
+              viewer.forceRedraw()
+              if (entry.id !== navigationRef.current?.activeId) navigationRef.current?.onSelect(entry.id)
+            }
+          }
+        }
+      }
+      existing.forEach((rect) => rect.remove())
+      let edge = regionLayer.querySelector<SVGLineElement>('.viewer-regions__edge')
+      if (editor && regionEdge) {
+        if (!edge) {
+          edge = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+          edge.classList.add('viewer-regions__edge')
+          regionLayer.appendChild(edge)
+        }
+        const start = pixel(regionEdge[0].x, regionEdge[0].y)
+        const end = pixel(regionEdge[1].x, regionEdge[1].y)
+        edge.setAttribute('x1', String(start.x))
+        edge.setAttribute('y1', String(start.y))
+        edge.setAttribute('x2', String(end.x))
+        edge.setAttribute('y2', String(end.y))
+      } else {
+        edge?.remove()
+      }
+      let anchor = regionLayer.querySelector<SVGCircleElement>('.viewer-regions__anchor')
+      if (editor && drawingEdge) {
+        if (!anchor) {
+          anchor = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
+          anchor.classList.add('viewer-regions__anchor')
+          anchor.setAttribute('r', '3')
+          regionLayer.appendChild(anchor)
+        }
+        const point = pixel(drawingEdge.x, drawingEdge.y)
+        anchor.setAttribute('cx', String(point.x))
+        anchor.setAttribute('cy', String(point.y))
+      } else {
+        anchor?.remove()
+      }
+      scheduleReadingColors()
+    }
+    refreshRegionsRef.current = () => {
+      updateRegions()
+      viewer.forceRedraw()
+    }
+
     const updateBars = () => {
       const image = viewer.world.getItemAt(0)
       if (!onZoomChange || !barsReady || !image || resizeHomeFrame !== null) return
       const zoom = viewer.viewport.getZoom(true)
       const minimumZoom = viewer.viewport.getMinZoom()
-      const zoomed = zoom > minimumZoom * (1 + Number.EPSILON * 8)
-      if (!zoomed) stopMeasuring()
+      const zoomed = zoom > getOpeningZoom(image) * (1 + Number.EPSILON * 8)
+      if (zoom <= minimumZoom * (1 + Number.EPSILON * 8)) stopMeasuring()
       const footerHeight = footer?.getBoundingClientRect().height ?? 0
       const motion: ViewerMotion = {
         zoomed,
@@ -325,10 +550,8 @@ function DeepZoomViewer({
         return
       }
 
-      if (
-        performance.now() < panBlockedUntil ||
-        viewer.viewport.getZoom() <= viewer.viewport.getMinZoom()
-      ) {
+      const atMinimum = viewer.viewport.getZoom() <= viewer.viewport.getMinZoom()
+      if (performance.now() < panBlockedUntil || (atMinimum && !panAtMinimum)) {
         return
       }
 
@@ -346,7 +569,7 @@ function DeepZoomViewer({
             : 1
       const delta = new OpenSeadragon.Point(
         deltaX * horizontalScale,
-        deltaY * verticalScale,
+        atMinimum ? 0 : deltaY * verticalScale,
       )
       if (delta.x !== 0 || delta.y !== 0) showPanGrid()
       viewer.viewport.panBy(
@@ -386,23 +609,57 @@ function DeepZoomViewer({
     viewer.canvas.addEventListener('gestureend', handleGestureEnd)
 
     let centeringAtMinimum = false
+    let positioningSelection = false
+    const openingRegion = (image: OpenSeadragon.TiledImage) => {
+      const navigation = onZoomChange ? navigationRef.current : undefined
+      const region = navigation?.regions.find((entry) => entry.id === activeRegionId())?.region
+      const size = image.getContentSize()
+      return region ?? { x: 0, y: 0, width: size.x, height: size.y }
+    }
+
+    const openingCenter = (image: OpenSeadragon.TiledImage) => {
+      const region = openingRegion(image)
+      const corners = regionCorners(region)
+      return image.imageToViewportCoordinates((corners[0].x + corners[2].x) / 2, (corners[0].y + corners[2].y) / 2)
+    }
+
+    const sourceCenter = (image: OpenSeadragon.TiledImage) => {
+      const size = image.getContentSize()
+      return image.imageToViewportCoordinates(size.x / 2, size.y / 2)
+    }
+
     viewer.addHandler('zoom', (event) => {
       const minimumZoom = viewer.viewport.getMinZoom()
       if (
         !centeringAtMinimum &&
+        !positioningSelection &&
         viewer.world.getItemCount() > 0 &&
         event.zoom <= minimumZoom
       ) {
         centeringAtMinimum = true
         viewer.viewport.zoomTo(minimumZoom, undefined, event.immediately)
         viewer.viewport.panTo(
-          viewer.world.getHomeBounds().getCenter(),
+          sourceCenter(viewer.world.getItemAt(0)),
           event.immediately,
         )
         centeringAtMinimum = false
       }
     })
     viewer.addHandler('canvas-drag', (event) => {
+      const editor = editorRef.current
+      if (editor && !editor.disabled && regionStart && regionEdge && event.pointerType !== 'touch') {
+        event.preventDefaultAction = true
+        regionDragged = true
+        const image = viewer.world.getItemAt(0)
+        if (!image) return
+        const point = image.viewportToImageCoordinates(viewer.viewport.pointFromPixel(event.position, true), true)
+        const draft = regionFromEdge(regionEdge[0], regionEdge[1], point)
+        const size = image.getContentSize()
+        regionDraft = draft && regionCorners(draft).every((corner) =>
+          corner.x >= 0 && corner.y >= 0 && corner.x <= size.x && corner.y <= size.y) ? draft : null
+        updateRegions()
+        return
+      }
       if (measuring) selectionDragged = true
       if (measuring && event.pointerType !== 'touch') {
         event.preventDefaultAction = true
@@ -422,22 +679,47 @@ function DeepZoomViewer({
         updateSelection()
         const pixelsPerInch = getPixelsPerInch(image)
         onMeasureChange?.(true, pixelsPerInch === null ? 'unavailable' : {
-          width: Math.abs(end.x - selectionStart.x) / pixelsPerInch,
-          height: Math.abs(end.y - selectionStart.y) / pixelsPerInch,
+          width: Math.abs((end.x - selectionStart.x) * Math.cos(viewer.viewport.getRotation(true) * Math.PI / 180) -
+            (end.y - selectionStart.y) * Math.sin(viewer.viewport.getRotation(true) * Math.PI / 180)) / pixelsPerInch,
+          height: Math.abs((end.x - selectionStart.x) * Math.sin(viewer.viewport.getRotation(true) * Math.PI / 180) +
+            (end.y - selectionStart.y) * Math.cos(viewer.viewport.getRotation(true) * Math.PI / 180)) / pixelsPerInch,
         })
-      } else if (viewer.viewport.getZoom() <= viewer.viewport.getMinZoom()) {
+      } else if (viewer.viewport.getZoom() <= viewer.viewport.getMinZoom() && !panAtMinimum) {
         event.preventDefaultAction = true
       } else if (gridBoundaryReady) {
         event.preventDefaultAction = true
         showPanGrid()
+        const atMinimum = viewer.viewport.getZoom() <= viewer.viewport.getMinZoom()
         viewer.viewport.panBy(
-          viewer.viewport.deltaPointsFromPixels(event.delta.negate(), true),
+          viewer.viewport.deltaPointsFromPixels(
+            atMinimum ? new OpenSeadragon.Point(-event.delta.x, 0) : event.delta.negate(),
+            true,
+          ),
           true,
         )
         viewer.viewport.applyConstraints(true)
       }
     })
     viewer.addHandler('canvas-press', (event) => {
+      const editor = editorRef.current
+      if (editor && !editor.disabled && event.pointerType !== 'touch') {
+        regionDragged = false
+        const image = viewer.world.getItemAt(0)
+        if (!image || !regionEdge) return
+        const start = viewer.viewport.pixelFromPoint(image.imageToViewportCoordinates(regionEdge[0], true), true)
+        const end = viewer.viewport.pixelFromPoint(image.imageToViewportCoordinates(regionEdge[1], true), true)
+        const dx = end.x - start.x
+        const dy = end.y - start.y
+        const lengthSquared = dx * dx + dy * dy
+        const position = event.position
+        const fraction = Math.max(0, Math.min(1, ((position.x - start.x) * dx + (position.y - start.y) * dy) / lengthSquared))
+        if (Math.hypot(position.x - start.x - fraction * dx, position.y - start.y - fraction * dy) > 12) return
+        const point = image.viewportToImageCoordinates(viewer.viewport.pointFromPixel(event.position, true), true)
+        regionStart = point
+        regionDraft = null
+        regionDragged = false
+        return
+      }
       if (measuring) selectionDragged = false
       if (!measuring || event.pointerType === 'touch') return
       const image = viewer.world.getItemAt(0)
@@ -452,9 +734,85 @@ function DeepZoomViewer({
         : null
     })
     viewer.addHandler('canvas-release', () => {
+      if (regionStart && regionDraft && regionDragged) {
+        const editor = editorRef.current
+        if (editor && !editor.disabled) {
+          editor.onChange(editor.activeId, regionDraft)
+          regionEdge = null
+          drawingEdge = null
+          setError(null)
+        }
+      } else if (regionStart && regionDragged) {
+        setError('Select an area at least one pixel wide and high, with all corners inside the source.')
+      }
+      regionStart = null
+      regionDraft = null
+      updateRegions()
       selectionStart = null
     })
-    viewer.addHandler('canvas-click', () => {
+    viewer.addHandler('canvas-click', (event) => {
+      const editor = editorRef.current
+      if (editor && !editor.disabled && event.quick && !regionDragged) {
+        const image = viewer.world.getItemAt(0)
+        if (!image) return
+        const point = image.viewportToImageCoordinates(viewer.viewport.pointFromPixel(event.position, true), true)
+        const size = image.getContentSize()
+        if (point.x < 0 || point.y < 0 || point.x > size.x || point.y > size.y) return
+        if (!drawingEdge || regionEdge) {
+          drawingEdge = point
+          regionEdge = null
+        } else if (Math.hypot(point.x - drawingEdge.x, point.y - drawingEdge.y) >= 1) {
+          regionEdge = [drawingEdge, point]
+          setError(null)
+        } else {
+          setError('Choose two different points for the first edge.')
+        }
+        updateRegions()
+        return
+      }
+      const navigation = navigationRef.current
+      if (navigation && !measuring && event.quick) {
+        const image = viewer.world.getItemAt(0)
+        if (!image) return
+        const point = image.viewportToImageCoordinates(viewer.viewport.pointFromPixel(event.position, true), true)
+        const matches = navigation.regions.filter(({ region }) => region && regionContains(region, point))
+        if (matches.length === 0) {
+          if (navigationFocused) {
+            navigationFocused = false
+            updateRegions()
+            viewer.forceRedraw()
+          }
+          return
+        }
+        if (pendingNavigation && navigationTimer !== null &&
+          event.position.distanceTo(pendingNavigation.position) <= 20) return
+        navigationFocused = true
+        viewer.forceRedraw()
+        const activeId = activeRegionId()
+        const currentIndex = matches.findIndex((entry) => entry.id === activeId)
+        const nextId = matches.length > 1 ? matches[(currentIndex + 1) % matches.length].id : matches[0].id
+        if (navigationTimer !== null) clearTimeout(navigationTimer)
+        pendingNavigation = {
+          id: nextId,
+          position: event.position,
+          center: pendingNavigation?.center ?? viewer.viewport.getCenter(true),
+          zoom: pendingNavigation?.zoom ?? viewer.viewport.getZoom(true),
+          rotation: pendingNavigation?.rotation ?? viewer.viewport.getRotation(true),
+        }
+        syncNavigationRotation(false, true)
+        updateRegions()
+        viewer.forceRedraw()
+        // Start moving immediately while allowing a double-click to enter Measure Mode.
+        navigationTimer = setTimeout(() => {
+          navigationTimer = null
+          if (pendingNavigation && pendingNavigation.id !== navigationRef.current?.activeId) {
+            navigationRef.current?.onSelect(pendingNavigation.id)
+          } else {
+            pendingNavigation = null
+          }
+        }, 300)
+        return
+      }
       if (!measuring || !selection || selectionDragged) return
       selection = null
       selectionBox.remove()
@@ -462,6 +820,23 @@ function DeepZoomViewer({
     })
     viewer.addHandler('canvas-double-click', (event) => {
       if (!onMeasureChange) return
+      if (navigationTimer !== null && pendingNavigation) {
+        clearTimeout(navigationTimer)
+        navigationTimer = null
+        const original = pendingNavigation
+        pendingNavigation = null
+        activeNavigationId = navigationRef.current?.activeId
+        navigationTransition = false
+        gridBoundaryReady = false
+        boundaryRevision++
+        viewer.viewport.setRotation(original.rotation, true)
+        viewer.viewport.zoomTo(original.zoom, undefined, true)
+        viewer.viewport.panTo(original.center, true)
+        const image = viewer.world.getItemAt(0)
+        if (image && getPixelsPerInch(image) !== null) updateGridBoundary(image, viewer.viewport.getBounds(true))
+        updateRegions()
+        viewer.forceRedraw()
+      }
       const image = viewer.world.getItemAt(0)
       if (!image) return
       const point = image.viewportToImageCoordinates(
@@ -477,6 +852,8 @@ function DeepZoomViewer({
         viewer.viewport.getZoom(true) > viewer.viewport.getMinZoom() * (1 + Number.EPSILON * 8)
       ) {
         measuring = true
+        hoveredRegionId = null
+        updateRegions()
         element.classList.add('viewer-canvas--measuring')
         onMeasureChange(true, null)
       }
@@ -514,11 +891,132 @@ function DeepZoomViewer({
     })
     const getPixelsPerInch = (image: OpenSeadragon.TiledImage) => {
       const size = image.getContentSize()
-      return widthInches && Number.isFinite(widthInches) && widthInches > 0
+      return sourcePixelsPerInch && Number.isFinite(sourcePixelsPerInch) && sourcePixelsPerInch > 0
+        ? sourcePixelsPerInch
+        : widthInches && Number.isFinite(widthInches) && widthInches > 0
         ? size.x / widthInches
         : heightInches && Number.isFinite(heightInches) && heightInches > 0
           ? size.y / heightInches
           : null
+    }
+
+    const getOpeningZoom = (image: OpenSeadragon.TiledImage) => {
+      const pixelsPerInch = getPixelsPerInch(image)
+      const size = image.getContentSize()
+      const container = viewer.viewport.getContainerSize()
+      const region = openingRegion(image)
+      const opening = getOpeningView({
+        source: { width: size.x, height: size.y },
+        region,
+        viewport: { width: container.x, height: container.y - topInset - bottomInset },
+        pixelsPerInch,
+        isItemViewer: !!onZoomChange,
+      })
+      return image.imageToViewportZoom(opening.imageZoom)
+    }
+
+    const getMinimumZoom = (image: OpenSeadragon.TiledImage, rotation: number) => {
+      const size = image.getContentSize()
+      const container = viewer.viewport.getContainerSize()
+      const angle = rotation * Math.PI / 180
+      const width = Math.abs(size.x * Math.cos(angle)) + Math.abs(size.y * Math.sin(angle))
+      const height = Math.abs(size.x * Math.sin(angle)) + Math.abs(size.y * Math.cos(angle))
+      const fit = Math.min(container.x / width, Math.max(1, container.y - topInset - bottomInset) / height)
+      return Math.min(getOpeningZoom(image), image.imageToViewportZoom(fit))
+    }
+
+    let activeNavigationId: string | undefined
+    const syncNavigationRotation = (immediately = false, force = false) => {
+      const image = viewer.world.getItemAt(0)
+      const navigation = navigationRef.current
+      if (!force && pendingNavigation && navigationTimer === null && pendingNavigation.id === navigation?.activeId) pendingNavigation = null
+      const activeId = activeRegionId()
+      if (!image || !navigation || (!immediately && !force && activeNavigationId === activeId)) return
+      const region = navigation.regions.find((entry) => entry.id === activeId)?.region
+      const target = -(region?.angle ?? 0)
+      const current = viewer.viewport.getRotation(true)
+      const shortest = current + ((target - current + 540) % 360) - 180
+      activeNavigationId = activeId
+      const wasUnfocused = !navigationFocused
+      navigationFocused = true
+      if (wasUnfocused) updateRegions()
+      const instant = immediately || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const openingZoom = getOpeningZoom(image)
+      const center = openingCenter(image)
+      const currentCenter = viewer.viewport.getCenter(true)
+      const moving = Math.abs(shortest - current) > 1e-8 ||
+        Math.abs(openingZoom - viewer.viewport.getZoom(true)) > 1e-8 ||
+        Math.hypot(center.x - currentCenter.x, center.y - currentCenter.y) > 1e-8
+      Object.assign(viewer.viewport, {
+        minZoomLevel: getMinimumZoom(image, target),
+        defaultZoomLevel: openingZoom,
+      })
+      if (!immediately) {
+        gridBoundaryReady = false
+        boundaryRevision++
+      }
+      positioningSelection = true
+      viewer.viewport.setRotation(shortest, instant)
+      if (!immediately) {
+        navigationTransition = !instant && moving
+        viewer.viewport.zoomTo(openingZoom, undefined, instant)
+        viewer.viewport.panTo(center, instant)
+      }
+      positioningSelection = false
+      if (!immediately && !navigationTransition) {
+        if (getPixelsPerInch(image) !== null) {
+          updateGridBoundary(image, viewer.viewport.getBounds(true))
+        } else {
+          viewer.viewport.applyConstraints(true)
+        }
+      }
+    }
+    refreshRotationRef.current = () => syncNavigationRotation()
+
+    const updateGridBoundary = (image: OpenSeadragon.TiledImage, bounds: OpenSeadragon.Rect) => {
+      gridBoundaryReady = false
+      const revision = ++boundaryRevision
+      const imageSize = image.getContentSize()
+      const imageWidth = imageSize.x
+      // Viewport bounds can be rotated; the boundary tile must enclose their axis-aligned box.
+      const box = bounds.getBoundingBox()
+      const left = Math.min(box.x, 0)
+      const top = Math.min(box.y, 0)
+      const right = Math.max(box.x + box.width, 1)
+      const bottom = Math.max(box.y + box.height, imageSize.y / imageWidth)
+      viewer.addTiledImage({
+        tileSource: new OpenSeadragon.TileSource({
+          width: (right - left) * imageWidth,
+          height: (bottom - top) * imageWidth,
+          tileSize: 256,
+        }),
+        x: left,
+        y: top,
+        width: right - left,
+        opacity: 0,
+        preload: false,
+        success: (event) => {
+          if (destroyed) return
+          if (!('item' in event) || !(event.item instanceof OpenSeadragon.TiledImage)) {
+            setError('The grid boundaries could not be initialized.')
+            return
+          }
+          const item = event.item
+          if (revision !== boundaryRevision) {
+            viewer.world.removeItem(item)
+            return
+          }
+          if (gridBoundary) viewer.world.removeItem(gridBoundary)
+          gridBoundary = item
+          gridBoundaryReady = true
+          viewer.viewport.applyConstraints(true)
+        },
+        error: () => {
+          if (!destroyed && revision === boundaryRevision) {
+            setError('The grid boundaries could not be initialized.')
+          }
+        },
+      })
     }
 
     const updateGrid = () => {
@@ -540,15 +1038,18 @@ function DeepZoomViewer({
         })
       }
 
-      const origin = viewer.viewport.pixelFromPoint(
-        image.imageToViewportCoordinates(0, 0),
-        true,
-      )
+      const sourceSize = image.getContentSize()
+      const originCoordinates = sourcePixelsPerInch
+        ? image.imageToViewportCoordinates(sourceSize.x / 2, sourceSize.y / 2)
+        : image.imageToViewportCoordinates(0, 0)
+      const origin = viewer.viewport.pixelFromPoint(originCoordinates, true)
       const nextInch = viewer.viewport.pixelFromPoint(
-        image.imageToViewportCoordinates(pixelsPerInch, 0),
+        sourcePixelsPerInch
+          ? originCoordinates.plus(new OpenSeadragon.Point(pixelsPerInch / sourceSize.x, 0))
+          : image.imageToViewportCoordinates(pixelsPerInch, 0),
         true,
       )
-      const inchSize = nextInch.x - origin.x
+      const inchSize = Math.hypot(nextInch.x - origin.x, nextInch.y - origin.y)
       const trueSizeZoom = image.imageToViewportZoom(CSS_PIXELS_PER_INCH / pixelsPerInch)
       const physicalZoom =
         viewer.viewport.getZoom(true) / trueSizeZoom + Number.EPSILON * 8
@@ -562,54 +1063,66 @@ function DeepZoomViewer({
           subdivision === 4 ? '0.25 in' : subdivision === 2 ? '0.5 in' : '1.0 in'
         onMetricsChange?.(zoomPercent, gridSquareSize)
       }
-      element.style.setProperty('--viewer-grid-size', `${inchSize / subdivision}px`)
-      element.style.setProperty('--viewer-grid-x', `${origin.x}px`)
-      element.style.setProperty('--viewer-grid-y', `${origin.y}px`)
-      element.classList.add('viewer-canvas--grid')
+      const density = window.devicePixelRatio || 1
+      const spacing = Math.max(1 / density, inchSize / subdivision)
+      const width = element.clientWidth
+      const height = element.clientHeight
+      const vertical = gridLinePositions(origin.x, spacing, width, density).map((x) => `M${x} 0V${height}`)
+      const horizontal = gridLinePositions(origin.y, spacing, height, density).map((y) => `M0 ${y}H${width}`)
+      const path = [...vertical, ...horizontal].join('')
+      gridLayers.forEach((layer) => layer.firstElementChild?.setAttribute('d', path))
+    }
+
+    refreshSourceRotationRef.current = () => {
+      const image = viewer.world.getItemAt(0)
+      const rotation = sourceRotationRef.current
+      if (!image || rotation === undefined) return
+      const atMinimum = viewer.viewport.getZoom(true) <= viewer.viewport.getMinZoom() * (1 + Number.EPSILON * 8)
+      image.setRotation(rotation, true)
+      const minimumZoom = getMinimumZoom(image, rotation)
+      Object.assign(viewer.viewport, { minZoomLevel: minimumZoom })
+      if (atMinimum) {
+        viewer.viewport.zoomTo(minimumZoom, undefined, true)
+        viewer.viewport.panTo(sourceCenter(image), true)
+      }
+      viewer.viewport.applyConstraints(true)
+      updateGrid()
+      scheduleReadingColors()
     }
 
     viewer.addHandler('open', () => {
       const tiledImage = viewer.world.getItemAt(0)
       const pixelsPerInch = getPixelsPerInch(tiledImage) ?? DEFAULT_IMAGE_DPI
-      const trueSizeZoom = tiledImage.imageToViewportZoom(CSS_PIXELS_PER_INCH / pixelsPerInch)
-      const openingZoom = Math.min(
-        viewer.viewport.getHomeZoom(),
-        trueSizeZoom,
-      )
+      syncNavigationRotation(true)
+      if (sourceRotationRef.current !== undefined) tiledImage.setRotation(sourceRotationRef.current, true)
+      const minimumZoom = getMinimumZoom(tiledImage, sourceRotationRef.current ?? viewer.viewport.getRotation(true))
+      const openingZoom = sourceRotationRef.current !== undefined
+        ? minimumZoom
+        : getOpeningZoom(tiledImage)
       const maximumZoom = tiledImage.imageToViewportZoom(288 / pixelsPerInch)
+      panAtMinimum = false
 
       Object.assign(viewer.viewport, {
         defaultZoomLevel: openingZoom,
-        minZoomLevel: openingZoom,
+        minZoomLevel: minimumZoom,
         maxZoomLevel: maximumZoom,
       })
-      viewer.viewport.goHome(true)
-      viewer.viewport.applyConstraints(true)
+      viewer.viewport.zoomTo(openingZoom, undefined, true)
+      viewer.viewport.panTo(
+        onZoomChange ? openingCenter(tiledImage) : viewer.world.getHomeBounds().getCenter(),
+        true,
+      )
       barsReady = true
       updateBars()
       setError(null)
       if (getPixelsPerInch(tiledImage) !== null) {
-        const gridBounds = viewer.viewport.getBounds(true)
-        const imageWidth = tiledImage.getContentSize().x
         // An invisible world layer lets OpenSeadragon constrain every gesture to the opening grid.
-        viewer.addTiledImage({
-          tileSource: new OpenSeadragon.TileSource({
-            width: gridBounds.width * imageWidth,
-            height: gridBounds.height * imageWidth,
-            tileSize: 256,
-          }),
-          x: gridBounds.x,
-          y: gridBounds.y,
-          width: gridBounds.width,
-          opacity: 0,
-          preload: false,
-          success: () => {
-            gridBoundaryReady = true
-          },
-          error: () => setError('The grid boundaries could not be initialized.'),
-        })
+        updateGridBoundary(tiledImage, viewer.viewport.getBounds(true))
+      } else {
+        viewer.viewport.applyConstraints(true)
       }
       updateGrid()
+      updateRegions()
     })
     viewer.addHandler('viewport-change', () => {
       if (gridBoundaryReady) {
@@ -625,38 +1138,64 @@ function DeepZoomViewer({
       updateBars()
       updateGrid()
       updateSelection()
+      updateRegions()
+    })
+    viewer.addHandler('animation-finish', () => {
+      // The final spring value can arrive without a viewport-change event.
+      updateGrid()
+      updateBars()
+      updateSelection()
+      updateRegions()
+      if (!navigationTransition) return
+      navigationTransition = false
+      const image = viewer.world.getItemAt(0)
+      if (!image) return
+      if (getPixelsPerInch(image) !== null) {
+        updateGridBoundary(image, viewer.viewport.getBounds(true))
+      } else {
+        viewer.viewport.applyConstraints(true)
+      }
     })
     viewer.addHandler('resize', () => {
-      if (!onZoomChange || !barsReady) return
+      if ((!onZoomChange && sourcePixelsPerInch === undefined) || !barsReady) return
       const wasAtMinimum =
         resizeHomeFrame !== null ||
         viewer.viewport.getZoom(true) <= viewer.viewport.getMinZoom() * (1 + Number.EPSILON * 8)
       const image = viewer.world.getItemAt(0)
-      const size = image.getContentSize()
       const pixelsPerInch = getPixelsPerInch(image) ?? DEFAULT_IMAGE_DPI
-      const container = viewer.viewport.getContainerSize()
-      const openingImageZoom = Math.min(
-        container.x / size.x,
-        Math.max(1, container.y - topInset - bottomInset) / size.y,
-        CSS_PIXELS_PER_INCH / pixelsPerInch,
-      )
-      const openingZoom = image.imageToViewportZoom(openingImageZoom)
+      const openingZoom = getOpeningZoom(image)
+      const minimumZoom = getMinimumZoom(image, sourceRotationRef.current ?? viewer.viewport.getRotation(true))
       Object.assign(viewer.viewport, {
         defaultZoomLevel: openingZoom,
-        minZoomLevel: openingZoom,
+        minZoomLevel: minimumZoom,
         maxZoomLevel: image.imageToViewportZoom(288 / pixelsPerInch),
       })
       if (resizeHomeFrame !== null) cancelAnimationFrame(resizeHomeFrame)
       if (wasAtMinimum) {
+        gridBoundaryReady = false
+        boundaryRevision++
         resizeHomeFrame = requestAnimationFrame(() => {
           resizeHomeFrame = null
-          viewer.viewport.goHome(true)
-          viewer.viewport.applyConstraints(true)
+          viewer.viewport.zoomTo(minimumZoom, undefined, true)
+          viewer.viewport.panTo(sourceCenter(image), true)
+          if (getPixelsPerInch(image) !== null) {
+            updateGridBoundary(image, viewer.viewport.getBounds(true))
+          } else {
+            viewer.viewport.applyConstraints(true)
+          }
           updateBars()
           updateGrid()
         })
       } else {
         resizeHomeFrame = null
+        if (getPixelsPerInch(image) !== null) {
+          const center = openingCenter(image)
+          const width = 1 / openingZoom
+          const height = width / viewer.viewport.getAspectRatio()
+          updateGridBoundary(image, new OpenSeadragon.Rect(
+            center.x - width / 2, center.y - height / 2, width, height,
+          ))
+        }
       }
     })
     const handleResize = () => {
@@ -674,40 +1213,129 @@ function DeepZoomViewer({
       scheduleReadingColors()
     }
     window.addEventListener('resize', handleResize)
+    const handleRegionHover = (event: PointerEvent) => {
+      const navigation = navigationRef.current
+      const image = viewer.world.getItemAt(0)
+      if (!navigation || !image || measuring || event.pointerType === 'touch') return
+      hoverPosition = { x: event.clientX, y: event.clientY }
+      const bounds = viewer.canvas.getBoundingClientRect()
+      const point = image.viewportToImageCoordinates(
+        viewer.viewport.pointFromPixel(new OpenSeadragon.Point(event.clientX - bounds.left, event.clientY - bounds.top), true),
+        true,
+      )
+      const hovered = findHoveredRegionId(
+        navigation.regions, navigationFocused ? activeRegionId() ?? navigation.activeId : null, point,
+      )
+      if (hovered !== hoveredRegionId) {
+        hoveredRegionId = hovered
+        updateRegions()
+      }
+    }
+    const clearRegionHover = () => {
+      hoverPosition = null
+      if (hoveredRegionId !== null) {
+        hoveredRegionId = null
+        updateRegions()
+      }
+    }
+    viewer.canvas.addEventListener('pointermove', handleRegionHover)
+    viewer.canvas.addEventListener('pointerleave', clearRegionHover)
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (!navigationRef.current || !navigationFocused || measuring || !(event.target instanceof Node) || element.contains(event.target)) return
+      navigationFocused = false
+      updateRegions()
+      viewer.forceRedraw()
+    }
+    document.addEventListener('click', handleOutsideClick)
+    const handleRegionKey = (event: KeyboardEvent) => {
+      const editor = editorRef.current
+      const image = viewer.world.getItemAt(0)
+      if (!editor || editor.disabled || !image) return
+      if (event.key === 'Escape') {
+        drawingEdge = null
+        regionEdge = null
+        regionDraft = null
+        setError(null)
+        updateRegions()
+        return
+      }
+      const current = editor.regions.find((entry) => entry.id === editor.activeId)?.region
+      const size = image.getContentSize()
+      if (!current && event.key === 'Enter') {
+        event.preventDefault()
+        editor.onChange(editor.activeId, { x: Math.floor(size.x / 2), y: Math.floor(size.y / 2), width: 1, height: 1 })
+        return
+      }
+      if (!current || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return
+      event.preventDefault()
+      const dx = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
+      const dy = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
+      const step = event.altKey ? 100 : 10
+      const region = event.ctrlKey
+        ? { ...current, angle: (current.angle ?? 0) + (dx || dy) }
+        : event.shiftKey
+        ? { ...current, width: Math.max(1, Math.min(size.x - current.x, current.width + dx * step)), height: Math.max(1, Math.min(size.y - current.y, current.height + dy * step)) }
+        : { ...current, x: Math.max(0, Math.min(size.x - current.width, current.x + dx * step)), y: Math.max(0, Math.min(size.y - current.height, current.y + dy * step)) }
+      if (regionCorners(region).every((corner) =>
+        corner.x >= -1e-7 && corner.y >= -1e-7 && corner.x <= size.x + 1e-7 && corner.y <= size.y + 1e-7)) {
+        editor.onChange(editor.activeId, region)
+      }
+    }
+    element.addEventListener('keydown', handleRegionKey)
 
     return () => {
+      destroyed = true
       if (panTimer !== null) clearTimeout(panTimer)
+      if (navigationTimer !== null) clearTimeout(navigationTimer)
       if (resizeHomeFrame !== null) cancelAnimationFrame(resizeHomeFrame)
       if (readingFrame !== null) cancelAnimationFrame(readingFrame)
       frame?.removeEventListener('transitionrun', handleTransition)
       frame?.removeEventListener('transitionend', handleTransition)
       frame?.removeEventListener('transitioncancel', handleTransition)
+      if (showOverlayReadings) window.removeEventListener('scroll', scheduleReadingColors, true)
       readings.forEach((reading) => reading.style.removeProperty('color'))
       window.removeEventListener('resize', handleResize)
+      element.removeEventListener('keydown', handleRegionKey)
       viewer.canvas.removeEventListener('wheel', handleWheel)
       viewer.canvas.removeEventListener('gesturestart', handleGestureStart)
       viewer.canvas.removeEventListener('gesturechange', handleGestureChange)
       viewer.canvas.removeEventListener('gestureend', handleGestureEnd)
-      element.classList.remove('viewer-canvas--grid', 'viewer-canvas--panning')
+      viewer.canvas.removeEventListener('pointermove', handleRegionHover)
+      viewer.canvas.removeEventListener('pointerleave', clearRegionHover)
+      document.removeEventListener('click', handleOutsideClick)
+      element.classList.remove('viewer-canvas--panning')
       element.classList.remove('viewer-canvas--measuring')
       selectionBox.remove()
-      element.style.removeProperty('--viewer-grid-size')
-      element.style.removeProperty('--viewer-grid-x')
-      element.style.removeProperty('--viewer-grid-y')
+      regionLayer.remove()
+      gridLayers.forEach((layer) => layer.remove())
+      refreshRegionsRef.current = null
+      refreshRotationRef.current = null
+      refreshSourceRotationRef.current = null
       viewer.destroy()
       viewerRef.current = null
     }
-  }, [imagePath, tileSource, tileConfig, widthInches, heightInches, onMetricsChange, onZoomChange, onMeasureChange])
+  }, [imagePath, tileSource, tileConfig, tileVersion, widthInches, heightInches, sourcePixelsPerInch, onMetricsChange, onZoomChange, onMeasureChange, showOverlayReadings])
 
   return (
     <div className="deep-zoom-viewer">
       <div className="viewer-stage">
         <div
-          aria-label={`${title} scan`}
-          className="viewer-canvas"
+          aria-label={regionEditor ? `${title} scan. Click two points, then drag the line to select an area. Press Enter to create a box, arrow keys to move it, Shift with arrow keys to resize, Control with arrow keys to rotate, or Escape to cancel.` : `${title} scan`}
+          className={`viewer-canvas${sourceRotation !== undefined ? ' viewer-canvas--source' : ''}`}
           ref={containerRef}
-          role="img"
+          role={regionEditor || regionNavigation ? 'group' : 'img'}
+          tabIndex={regionEditor ? 0 : undefined}
         />
+        {overlayReadings && (
+          <div className="viewer-overlay-readings">
+            <span className="viewer-zoom" aria-label={`Zoom: ${overlayReadings.zoomText === '—' ? 'unavailable' : overlayReadings.zoomText}`}>
+              {overlayReadings.zoomText}
+            </span>
+            <span className="viewer-grid-size" aria-label={`Grid square size: ${overlayReadings.gridText === '—' ? 'unavailable' : overlayReadings.gridText}`}>
+              {overlayReadings.gridText}
+            </span>
+          </div>
+        )}
       </div>
       {error && (
         <p className="viewer-error" role="alert">

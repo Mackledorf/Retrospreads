@@ -3,8 +3,8 @@
 ## Project
 Web archive for digitized media: scanned prints, with metadata, browsing, search, a viewer, and an onboarding flow for adding items. The user is new to web development, so keep the structure conventional and the code readable.
 
-### Ignore Mobile Compatability
-Retrospreads is being built for web screens only. Mobile verification is not required.
+### Desktop browsers
+Retrospreads is being built for desktop and laptop web browsers only. Mobile verification is not required.
 
 ## Stack
 Vite + React + TypeScript. Plain CSS with CSS variables (no CSS framework unless I request one). npm. Do not add new dependencies without asking.
@@ -38,6 +38,7 @@ Sections marked "Status: planned" are for reference only. Build only the section
 - Keep at most one integrated browser window open at any time. Reuse the existing one by refreshing or navigating it.
 - Close any extra browser window or tab before opening a new one.
 - Open the browser only when a visual check is needed, not after every edit.
+- Always test in the integrated browser at a laptop-sized viewport of 1366 × 768 pixels.
 
 ## Asking me questions
 - I am not a web developer. When you need a decision, explain the options as you would to a non-developer.

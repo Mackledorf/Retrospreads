@@ -2,25 +2,33 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
 import shutil
+import tempfile
+import unicodedata
 import uuid
 from email import policy
 from email.parser import BytesParser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import BytesIO
-from math import ceil
+from math import ceil, cos, floor, isfinite, radians, sin
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
+from urllib.error import HTTPError, URLError
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from PIL import Image, UnidentifiedImageError
+
+from scripts import arena
 
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 ITEMS_PATH = ROOT_DIR / "public" / "items.json"
 OUTPUT_DIR = ROOT_DIR / "public" / "onboarded-items"
+THUMBNAILS_DIR = ROOT_DIR / "public" / "scan-thumbnails"
 SHEET_INCHES = (11, 17)
 SOURCE_DPI = 400
 TILE_DPI_LEVELS = (200, 400)
@@ -28,6 +36,7 @@ TILE_SIZE = (2550, 1650)
 TILE_QUALITY = 85
 THUMBNAIL_MAX_SIDES = (1024, 3072)
 LOGGER = logging.getLogger("onboarder")
+PREVIEW_IMAGES: dict[str, Image.Image] = {}
 
 
 class ProcessingError(Exception):
@@ -38,40 +47,65 @@ def normalize_metadata(value: object) -> dict[str, object]:
     if not isinstance(value, dict):
         raise ProcessingError("Item details are missing or invalid.")
 
-    title = value.get("title")
+    if "spreads" in value:
+        title = value.get("sourceTitle")
+        source_brand = value.get("sourceBrand", "")
+        source_year = value.get("sourceYear", "")
+        source_type = value.get("sourceType", "")
+        spreads = value.get("spreads")
+        rotation = value.get("rotation", 0)
+        if isinstance(rotation, bool) or not isinstance(rotation, (int, float)) or not isfinite(rotation):
+            raise ProcessingError("Enter a valid rotation in degrees.")
+        if not isinstance(title, str) or not title.strip():
+            raise ProcessingError("Enter a source title.")
+        if not isinstance(source_brand, str) or not isinstance(source_year, str) or not isinstance(source_type, str):
+            raise ProcessingError("The source details are invalid.")
+        source_brand, source_year, source_type = source_brand.strip(), source_year.strip(), source_type.strip()
+        if source_year and not re.fullmatch(r"[0-9]{4}", source_year):
+            raise ProcessingError("Enter a four-digit source year.")
+        if "," in source_type:
+            raise ProcessingError("Enter one source type without commas.")
+        if not isinstance(spreads, list) or not spreads:
+            raise ProcessingError("Enter at least one spread.")
+        if any(not isinstance(spread, dict) or "spreads" in spread for spread in spreads):
+            raise ProcessingError("The spread details are invalid.")
+        normalized = [normalize_metadata(spread) for spread in spreads]
+        for spread in normalized:
+            if spread["date"] and not re.fullmatch(r"[0-9]{4}", str(spread["date"])):
+                raise ProcessingError("Enter a four-digit year for every spread.")
+            if not spread["type"]:
+                raise ProcessingError("Enter a type for every spread.")
+            spread["date"] = source_year
+        return {
+            "sourceTitle": title.strip(), "sourceBrand": source_brand, "sourceYear": source_year,
+            "sourceType": source_type, "spreads": normalized, "sourceDpi": SOURCE_DPI, "rotation": rotation % 360,
+        }
+
+    topic = value.get("topic")
+    brand = value.get("brand")
     date = value.get("date", "")
     description = value.get("description", "")
     print_type = value.get("type", "")
-    tags = value.get("tags", [])
     source_dpi = value.get("sourceDpi", SOURCE_DPI)
-    if not isinstance(title, str) or not title.strip():
-        raise ProcessingError("Enter a title.")
+    if not isinstance(topic, str) or not topic.strip():
+        raise ProcessingError("Enter a topic.")
+    if not isinstance(brand, str) or not brand.strip():
+        raise ProcessingError("Enter a brand.")
     if not isinstance(date, str) or not isinstance(description, str):
         raise ProcessingError("Date and description must be text.")
     if not isinstance(print_type, str):
         raise ProcessingError("Type must be text.")
     if "," in print_type:
         raise ProcessingError("Enter one type without commas.")
-    if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
-        raise ProcessingError("Tags must be a list of words.")
     if type(source_dpi) is not int or source_dpi != SOURCE_DPI:
         raise ProcessingError("Scans must be 400 DPI.")
 
-    clean_tags: list[str] = []
-    seen_tags: set[str] = set()
-    for tag in tags:
-        clean_tag = tag.strip()
-        normalized_tag = clean_tag.casefold()
-        if clean_tag and normalized_tag not in seen_tags:
-            clean_tags.append(clean_tag)
-            seen_tags.add(normalized_tag)
-
     return {
-        "title": title.strip(),
+        "topic": topic.strip(),
+        "brand": brand.strip(),
         "date": date.strip(),
         "description": description.strip(),
         "type": print_type.strip(),
-        "tags": clean_tags,
         "sourceDpi": source_dpi,
     }
 
@@ -235,17 +269,328 @@ def write_json_atomically(path: Path, value: object) -> None:
         )
         temporary_path.replace(path)
     finally:
-        temporary_path.unlink(missing_ok=True)
+        try:
+            temporary_path.unlink(missing_ok=True)
+        except OSError:
+            LOGGER.exception("Could not remove temporary archive file %s", temporary_path)
 
 
 def read_items() -> list[dict[str, object]]:
+    recover_source_edit()
     try:
         items = json.loads(ITEMS_PATH.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
         raise ProcessingError("The archive data file could not be read.") from error
     if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
         raise ProcessingError("The archive data file is invalid.")
+    for item in items:
+        if "title" in item:
+            if "topic" in item and item["topic"] != item["title"]:
+                raise ProcessingError("A scan has conflicting topic data.")
+            item["topic"] = item.pop("title")
+        if "tags" in item:
+            tags = item.pop("tags")
+            if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
+                raise ProcessingError("A scan has invalid old tags.")
+            if len(tags) > 1:
+                raise ProcessingError("A scan has multiple old tags; choose one brand before continuing.")
+            brand = tags[0] if tags else ""
+            if "brand" in item and item["brand"] != brand:
+                raise ProcessingError("A scan has conflicting brand data.")
+            item["brand"] = brand
     return items
+
+
+def recover_source_edit() -> None:
+    journal_path = OUTPUT_DIR / "source-edit.json"
+    if not journal_path.exists():
+        return
+    try:
+        journal = json.loads(journal_path.read_text(encoding="utf-8"))
+        raw_items = ITEMS_PATH.read_bytes()
+        current_items = json.loads(raw_items)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ProcessingError("The pending source edit could not be read.") from error
+    if (not isinstance(journal, dict) or not isinstance(journal.get("items"), list) or
+            not isinstance(journal.get("renames"), list) or not isinstance(journal.get("oldThumbnails"), list) or
+            not isinstance(journal.get("originalHash"), str)):
+        raise ProcessingError("The pending source edit is invalid.")
+    if (hashlib.sha256(raw_items).hexdigest() != journal["originalHash"] and
+            current_items != journal["items"]):
+        raise ProcessingError("The archive changed during a pending source edit. Check the archive and Are.na before continuing.")
+    try:
+        if journal["renames"]:
+            token = arena.access_token()
+            for rename in journal["renames"]:
+                if (not isinstance(rename, dict) or
+                        not isinstance(rename.get("sourceId"), str) or
+                        not re.fullmatch(r"[0-9a-f]{32}", rename["sourceId"]) or
+                        type(rename.get("channelId")) is not int or rename["channelId"] <= 0 or
+                        not isinstance(rename.get("oldTitle"), str) or
+                        not isinstance(rename.get("title"), str) or not rename["title"]):
+                    raise ProcessingError("The pending source edit is invalid.")
+                path = f"channels/{rename['channelId']}"
+                channel = arena.request_json("GET", path, token)
+                metadata = channel.get("metadata")
+                if not isinstance(metadata, dict) or metadata.get("retrospreads_id") != rename["sourceId"]:
+                    raise ProcessingError("The Are.na channel does not match this source.")
+                if channel.get("title") not in (rename["oldTitle"], rename["title"]):
+                    raise ProcessingError("The Are.na channel title changed. Check Are.na before retrying.")
+                if channel["title"] != rename["title"]:
+                    result = arena.request_json("PUT", path, token, {"title": rename["title"]})
+                    if result.get("title") != rename["title"]:
+                        raise ProcessingError("Are.na returned an invalid source title. Retry to check the change.")
+        latest_items = ITEMS_PATH.read_bytes()
+        try:
+            latest_data = json.loads(latest_items)
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise ProcessingError("The archive changed during a pending source edit. Check the archive and Are.na before continuing.") from error
+        if (hashlib.sha256(latest_items).hexdigest() != journal["originalHash"] and
+                latest_data != journal["items"]):
+            raise ProcessingError("The archive changed during a pending source edit. Check the archive and Are.na before continuing.")
+        if latest_data != journal["items"]:
+            write_json_atomically(ITEMS_PATH, journal["items"])
+        for entry in journal["oldThumbnails"]:
+            if not isinstance(entry, dict) or not isinstance(entry.get("id"), str) or not isinstance(entry.get("paths"), list):
+                raise ProcessingError("The pending source edit is invalid.")
+            remove_old_thumbnails(entry["id"], entry["paths"])
+        journal_path.unlink()
+    except arena.ArenaError as error:
+        raise ProcessingError(f"Source editing may be incomplete. Retry to finish it. {error}") from error
+    except OSError as error:
+        raise ProcessingError("Source editing may be incomplete. Retry to finish it.") from error
+
+
+def create_item_slug(title: str, items: list[dict[str, object]]) -> str:
+    normalized = unicodedata.normalize("NFC", title.lower())
+    parts: list[str] = []
+    current: list[str] = []
+    for character in normalized:
+        category = unicodedata.category(character)[0]
+        if category in ("L", "N") or (category == "M" and current):
+            current.append(character)
+        elif category != "M" and current:
+            parts.append("".join(current))
+            current = []
+    if current:
+        parts.append("".join(current))
+    base = "-".join(parts) or "scan"
+    used = set()
+    for item in items:
+        previous = item.get("previousSlugs", [])
+        if not isinstance(previous, list) or not all(isinstance(value, str) and value for value in previous):
+            raise ProcessingError("The saved scan addresses are invalid.")
+        used.update(value for value in (item.get("id"), item.get("slug"), *previous) if isinstance(value, str))
+    slug = base
+    suffix = 2
+    while slug in used:
+        slug = f"{base}-{suffix}"
+        suffix += 1
+    return slug
+
+
+def edit_items(changes: object) -> list[dict[str, object]]:
+    if not isinstance(changes, list) or not changes:
+        raise ProcessingError("Choose at least one scan to edit.")
+    recover_source_edit()
+    try:
+        original_hash = hashlib.sha256(ITEMS_PATH.read_bytes()).hexdigest()
+    except OSError as error:
+        raise ProcessingError("The archive data file could not be read.") from error
+    items = read_items()
+    try:
+        if hashlib.sha256(ITEMS_PATH.read_bytes()).hexdigest() != original_hash:
+            raise ProcessingError("The archive changed while preparing the edit. Retry the edit.")
+    except OSError as error:
+        raise ProcessingError("The archive data file could not be read.") from error
+    edited = []
+    area_changes = []
+    seen = set()
+    seen_sources = set()
+    renames = []
+    for change in changes:
+        if not isinstance(change, dict) or "sourceId" not in change:
+            continue
+        if set(change) - {"sourceId", "title", "brand", "year", "type"}:
+            raise ProcessingError("The source changes are invalid.")
+        source_id = change["sourceId"]
+        if not isinstance(source_id, str) or not re.fullmatch(r"[0-9a-f]{32}", source_id) or source_id in seen_sources:
+            raise ProcessingError("The source changes are invalid.")
+        seen_sources.add(source_id)
+        siblings = [item for item in items if isinstance(item.get("source"), dict) and item["source"].get("id") == source_id]
+        if not siblings:
+            raise ProcessingError("A source could not be found.")
+        source = siblings[0]["source"]
+        updates = {}
+        for field in ("title", "brand", "year", "type"):
+            if field not in change:
+                continue
+            value = change[field]
+            if not isinstance(value, str):
+                raise ProcessingError("The source details are invalid.")
+            value = value.strip()
+            if field == "title" and not value:
+                raise ProcessingError("Enter a source title.")
+            if field == "year" and value and not re.fullmatch(r"[0-9]{4}", value):
+                raise ProcessingError("Enter a four-digit source year.")
+            if field == "type" and "," in value:
+                raise ProcessingError("Enter one source type without commas.")
+            updates[field] = value
+        if "title" in updates and updates["title"] != source.get("title"):
+            channel_id = siblings[0].get("arenaChannelId")
+            if type(channel_id) is not int or channel_id <= 0 or not isinstance(source.get("title"), str):
+                raise ProcessingError("The source's Are.na channel is invalid.")
+            if any(item.get("arenaChannelId") != channel_id for item in siblings):
+                raise ProcessingError("The source's Are.na channels do not match.")
+            renames.append({"sourceId": source_id, "channelId": channel_id, "oldTitle": source["title"], "title": updates["title"]})
+        for item in siblings:
+            item["source"] = {**item["source"], **updates}
+            if "year" in updates:
+                date = item.get("date", "")
+                year = updates["year"]
+                match = re.search(r"\b[0-9]{4}\b", date) if isinstance(date, str) else None
+                if not year or not match or match.group() != year:
+                    item["date"] = year
+            edited.append(item)
+    for change in changes:
+        if isinstance(change, dict) and "sourceId" in change:
+            continue
+        if not isinstance(change, dict) or set(change) - {"id", "topic", "brand", "year", "type", "region"}:
+            raise ProcessingError("The scan changes are invalid.")
+        item_id = change.get("id")
+        if not isinstance(item_id, str) or item_id in seen:
+            raise ProcessingError("The scan changes are invalid.")
+        seen.add(item_id)
+        item = next((entry for entry in items if entry.get("id") == item_id), None)
+        if item is None:
+            raise ProcessingError("A scan could not be found.")
+        if "region" in change:
+            config = item.get("tileConfig")
+            source = item.get("source")
+            if (not re.fullmatch(r"[0-9a-f]{32}", item_id) or not isinstance(config, dict) or
+                    type(config.get("width")) is not int or type(config.get("height")) is not int):
+                raise ProcessingError("This scan's source tiles are unavailable for editing.")
+            if source is None:
+                date = change.get("year", item.get("date", ""))
+                match = re.search(r"\b[0-9]{4}\b", date) if isinstance(date, str) else None
+                source = {
+                    "id": item_id, "title": item.get("topic"),
+                    "year": match.group() if match else "",
+                    "widthInches": item.get("widthInches"), "heightInches": item.get("heightInches"),
+                }
+                if not match:
+                    item["date"] = ""
+            if (not isinstance(source, dict) or not isinstance(source.get("widthInches"), (int, float)) or
+                    not isinstance(source.get("heightInches"), (int, float)) or
+                    not isfinite(source["widthInches"]) or not isfinite(source["heightInches"]) or
+                    source["widthInches"] <= 0 or source["heightInches"] <= 0):
+                raise ProcessingError("This scan's source dimensions are unavailable for editing.")
+            region = validate_region(change["region"], config["width"], config["height"])
+            old_variants = item.get("thumbnailVariants", [])
+            old_paths = [entry.get("src") for entry in old_variants if isinstance(entry, dict)] if isinstance(old_variants, list) else []
+            old_paths.append(item.get("imagePath"))
+            area_changes.append((item, {**source, "region": region}, config, old_paths))
+        if "topic" in change:
+            topic = change["topic"]
+            if not isinstance(topic, str) or not topic.strip():
+                raise ProcessingError("Enter a topic for each scan.")
+            topic = topic.strip()
+            if topic != item.get("topic"):
+                previous = item.get("previousSlugs", [])
+                if not isinstance(previous, list) or not all(isinstance(value, str) and value for value in previous):
+                    raise ProcessingError("The saved scan addresses are invalid.")
+                old_slug = item.get("slug")
+                new_slug = create_item_slug(topic, [entry for entry in items if entry is not item])
+                previous = [value for value in previous if value != new_slug]
+                if isinstance(old_slug, str) and old_slug != new_slug and old_slug not in previous:
+                    previous.append(old_slug)
+                item["topic"] = topic
+                item["slug"] = new_slug
+                item["previousSlugs"] = previous
+        if "year" in change:
+            if item.get("source") is not None:
+                raise ProcessingError("Change the source year instead of the spread year.")
+            year = change["year"]
+            if not isinstance(year, str) or not re.fullmatch(r"[0-9]{4}", year):
+                raise ProcessingError("Enter a four-digit year.")
+            item["date"] = year
+        if "type" in change:
+            print_type = change["type"]
+            if not isinstance(print_type, str) or "," in print_type:
+                raise ProcessingError("Enter one type without commas.")
+            item["type"] = print_type.strip()
+        if "brand" in change:
+            brand = change["brand"]
+            if not isinstance(brand, str):
+                raise ProcessingError("The scan brand is invalid.")
+            item["brand"] = brand.strip()
+        if item not in edited:
+            edited.append(item)
+    staged = []
+    try:
+        for item, source, config, _ in area_changes:
+            thumbnail_dir = THUMBNAILS_DIR / item["id"] / uuid.uuid4().hex
+            thumbnail_dir.mkdir(parents=True, exist_ok=False)
+            staged.append(thumbnail_dir)
+            with crop_published_region(config, source["region"]) as cropped:
+                variants = write_explorer_thumbnails(
+                    cropped, thumbnail_dir, f"/scan-thumbnails/{item['id']}/{thumbnail_dir.name}"
+                )
+            item["source"] = source
+            item["widthInches"] = source["region"]["width"] * source["widthInches"] / config["width"]
+            item["heightInches"] = source["region"]["height"] * source["heightInches"] / config["height"]
+            item["thumbnailVariants"] = variants
+            item["imagePath"] = variants[0]["src"]
+        if renames:
+            OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+            write_json_atomically(OUTPUT_DIR / "source-edit.json", {
+                "originalHash": original_hash,
+                "items": items,
+                "renames": renames,
+                "oldThumbnails": [{"id": item["id"], "paths": old_paths} for item, _, _, old_paths in area_changes],
+            })
+            recover_source_edit()
+        else:
+            write_json_atomically(ITEMS_PATH, items)
+    except (OSError, ProcessingError):
+        if not (OUTPUT_DIR / "source-edit.json").exists():
+            for directory in staged:
+                try:
+                    shutil.rmtree(directory)
+                except OSError:
+                    LOGGER.exception("Could not remove staged thumbnails at %s", directory)
+        raise
+    if not renames:
+        for item, _, _, old_paths in area_changes:
+            remove_old_thumbnails(item["id"], old_paths)
+    return edited
+
+
+def remove_old_thumbnails(item_id: str, paths: list[object]) -> None:
+    root = THUMBNAILS_DIR / item_id
+    prefix = f"/scan-thumbnails/{item_id}/"
+    directories = set()
+    for path in paths:
+        if not isinstance(path, str) or not path.startswith(prefix):
+            continue
+        relative = path.removeprefix(prefix)
+        if not re.fullmatch(r"(?:[0-9a-f]{32}/)?thumbnail-(?:1024|3072)\.webp", relative):
+            continue
+        candidate = root / relative
+        try:
+            if not candidate.resolve().is_relative_to(root.resolve()):
+                continue
+            candidate.unlink(missing_ok=True)
+            if candidate.parent != root:
+                directories.add(candidate.parent)
+        except OSError:
+            LOGGER.exception("Could not remove an old thumbnail at %s", candidate)
+    for directory in directories:
+        try:
+            if directory.is_dir() and not any(directory.iterdir()):
+                directory.rmdir()
+        except OSError:
+            LOGGER.exception("Could not remove an old thumbnail directory at %s", directory)
 
 
 def get_preview_directory(preview_id: str) -> Path:
@@ -272,6 +617,14 @@ def create_preview(upload: bytes, metadata: dict[str, object]) -> dict[str, obje
     if type(source_dpi) is not int or source_dpi != SOURCE_DPI:
         raise ProcessingError("Scans must be 400 DPI.")
     image = crop_transparent_scan(upload, source_dpi)
+    rotation = metadata.get("rotation", 0)
+    if isinstance(rotation, bool) or not isinstance(rotation, (int, float)) or not isfinite(rotation):
+        image.close()
+        raise ProcessingError("Enter a valid rotation in degrees.")
+    if rotation % 360:
+        rotated = image.rotate(-(rotation % 360), resample=Image.Resampling.BICUBIC, expand=True)
+        image.close()
+        image = rotated
     preview_id = uuid.uuid4().hex
     preview_dir = get_preview_directory(preview_id)
     width, height = image.size
@@ -282,12 +635,17 @@ def create_preview(upload: bytes, metadata: dict[str, object]) -> dict[str, obje
 
     try:
         preview_dir.mkdir(parents=True, exist_ok=False)
-        image.save(preview_dir / "source.png", format="PNG", dpi=(source_dpi, source_dpi))
+        PREVIEW_IMAGES[preview_id] = image
+        spread_metadata = (
+            {"topic": metadata["sourceTitle"], "brand": metadata["sourceBrand"], "date": metadata["sourceYear"],
+             "description": "", "type": metadata["sourceType"]}
+            if "spreads" in metadata else
+            {key: value for key, value in metadata.items() if key != "sourceDpi"}
+        )
         item: dict[str, object] = {
             "id": preview_id,
-            **{key: value for key, value in metadata.items() if key != "sourceDpi"},
+            **spread_metadata,
             "imagePath": f"{public_dir}/thumbnail-1024.webp",
-            "archiveSourcePath": f"{public_dir}/source.png",
             "tileConfig": {
                 "width": level_width,
                 "height": level_height,
@@ -305,11 +663,15 @@ def create_preview(upload: bytes, metadata: dict[str, object]) -> dict[str, obje
             "cropHeight": height,
             "tileLevelCount": len(TILE_DPI_LEVELS),
         }
-        write_json_atomically(
-            preview_dir / "preview.json",
-            {"status": "cropped", "item": item, "sourceDpi": source_dpi},
-        )
+        manifest: dict[str, object] = {"status": "cropped", "item": item, "sourceDpi": source_dpi}
+        if "spreads" in metadata:
+            manifest["spreads"] = [
+                {"id": uuid.uuid4().hex, **{key: value for key, value in spread.items() if key != "sourceDpi"}}
+                for spread in metadata["spreads"]
+            ]
+        write_json_atomically(preview_dir / "preview.json", manifest)
     except OSError:
+        PREVIEW_IMAGES.pop(preview_id, None)
         if preview_dir.exists():
             shutil.rmtree(preview_dir)
         raise
@@ -340,37 +702,402 @@ def create_preview_tiles(preview_id: str) -> dict[str, object]:
     if tile_dir.exists():
         shutil.rmtree(tile_dir)
 
-    with Image.open(preview_dir / "source.png") as source:
-        image = source.convert("RGBA")
+    image = PREVIEW_IMAGES.get(preview_id)
+    if image is None:
+        raise ProcessingError("The preview expired. Discard it and process the scan again.")
     write_tile_levels(image, tile_dir, source_dpi)
     item["thumbnailVariants"] = write_explorer_thumbnails(
         image, preview_dir, f"/onboarded-items/{preview_id}"
     )
     manifest["status"] = "ready"
     write_json_atomically(preview_dir / "preview.json", manifest)
+    if "spreads" not in manifest:
+        PREVIEW_IMAGES.pop(preview_id, None)
 
     return {"item": item}
 
 
-def save_preview(preview_id: str) -> None:
+def rotate_preview(preview_id: str, degrees: object) -> dict[str, object]:
+    if (isinstance(degrees, bool) or not isinstance(degrees, (int, float)) or
+            (isinstance(degrees, float) and not isfinite(degrees))):
+        raise ProcessingError("Enter a valid rotation in degrees.")
     preview_dir = get_preview_directory(preview_id)
+    manifest = read_preview(preview_dir)
+    item = manifest.get("item")
+    if (manifest.get("status") not in ("ready", "rotating") or
+            not isinstance(item, dict) or not isinstance(item.get("tileConfig"), dict) or
+            "spreads" not in manifest or "regions" in manifest or manifest.get("arena")):
+        raise ProcessingError("This preview cannot be rotated.")
+    image = PREVIEW_IMAGES.get(preview_id)
+    if image is None:
+        raise ProcessingError("The preview expired. Discard it and process the scan again.")
+    source_dpi = manifest.get("sourceDpi")
+    if type(source_dpi) is not int or source_dpi != SOURCE_DPI:
+        raise ProcessingError("The preview DPI is invalid.")
+
+    manifest["status"] = "rotating"
+    write_json_atomically(preview_dir / "preview.json", manifest)
+    staging = preview_dir / "rotation-staging"
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir()
+    with image.rotate(-(degrees % 360), resample=Image.Resampling.BICUBIC, expand=True) as rotated:
+        write_tile_levels(rotated, staging / "tiles", source_dpi)
+        variants = write_explorer_thumbnails(rotated, staging, f"/onboarded-items/{preview_id}")
+        width, height = rotated.size
+
+    tile_dir = preview_dir / "tiles"
+    if tile_dir.exists():
+        shutil.rmtree(tile_dir)
+    (staging / "tiles").rename(tile_dir)
+    for variant in variants:
+        name = Path(str(variant["src"])).name
+        (staging / name).replace(preview_dir / name)
+    staging.rmdir()
+    item["tileConfig"]["width"] = width
+    item["tileConfig"]["height"] = height
+    item["widthInches"] = width / source_dpi
+    item["heightInches"] = height / source_dpi
+    item["cropWidth"] = width
+    item["cropHeight"] = height
+    item["thumbnailVariants"] = variants
+    manifest["status"] = "ready"
+    write_json_atomically(preview_dir / "preview.json", manifest)
+    return {"item": item}
+
+
+def region_corners(region: dict[str, float]) -> list[tuple[float, float]]:
+    x, y, width, height = (region[key] for key in ("x", "y", "width", "height"))
+    angle = radians(region.get("angle", 0))
+    dx, dy = cos(angle), sin(angle)
+    return [(x, y), (x + width * dx, y + width * dy),
+            (x + width * dx - height * dy, y + width * dy + height * dx),
+            (x - height * dy, y + height * dx)]
+
+
+def validate_region(region: object, width: int, height: int) -> dict[str, float]:
+    if not isinstance(region, dict) or set(region) not in (
+            {"x", "y", "width", "height"}, {"x", "y", "width", "height", "angle"}):
+        raise ProcessingError("A spread area is invalid.")
+    if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value)
+           for value in region.values()) or region["width"] < 1 or region["height"] < 1:
+        raise ProcessingError("A spread area is invalid.")
+    if any(x < -1e-7 or y < -1e-7 or x > width + 1e-7 or y > height + 1e-7
+           for x, y in region_corners(region)):
+        raise ProcessingError("A spread area is outside the source.")
+    return region
+
+
+def crop_preview_region(preview_dir: Path, region: dict[str, float]) -> Image.Image:
+    corners = region_corners(region)
+    left = max(0, floor(min(point[0] for point in corners) + 1e-7))
+    top = max(0, floor(min(point[1] for point in corners) + 1e-7))
+    right = ceil(max(point[0] for point in corners) - 1e-7)
+    bottom = ceil(max(point[1] for point in corners) - 1e-7)
+    result = Image.new("RGBA", (right - left, bottom - top))
+    tile_width, tile_height = TILE_SIZE
+    for tile_y in range(top // tile_height, (bottom - 1) // tile_height + 1):
+        for tile_x in range(left // tile_width, (right - 1) // tile_width + 1):
+            tile_left, tile_top = tile_x * tile_width, tile_y * tile_height
+            part_left, part_top = max(left, tile_left), max(top, tile_top)
+            part_right, part_bottom = min(right, tile_left + tile_width), min(bottom, tile_top + tile_height)
+            with Image.open(preview_dir / "tiles" / "1" / f"{tile_x}_{tile_y}.webp") as tile:
+                part = tile.crop((part_left - tile_left, part_top - tile_top, part_right - tile_left, part_bottom - tile_top))
+                result.paste(part, (part_left - left, part_top - top))
+    output_width, output_height = max(1, round(region["width"])), max(1, round(region["height"]))
+    angle = radians(region.get("angle", 0))
+    dx, dy = cos(angle), sin(angle)
+    scale_x, scale_y = region["width"] / output_width, region["height"] / output_height
+    transformed = result.transform(
+        (output_width, output_height), Image.Transform.AFFINE,
+        (dx * scale_x, -dy * scale_y, region["x"] - left,
+         dy * scale_x, dx * scale_y, region["y"] - top),
+        resample=Image.Resampling.BICUBIC,
+    )
+    result.close()
+    return transformed
+
+
+class NoTileRedirects(HTTPRedirectHandler):
+    def redirect_request(self, request, file_pointer, code, message, headers, new_url):
+        return None
+
+
+def crop_published_region(config: dict[str, object], region: dict[str, float]) -> Image.Image:
+    urls = config.get("tileUrls")
+    width, height = config.get("width"), config.get("height")
+    if (not isinstance(urls, dict) or type(width) is not int or type(height) is not int or
+            config.get("tileWidth") != TILE_SIZE[0] or config.get("tileHeight") != TILE_SIZE[1] or
+            config.get("maxLevel") != 1):
+        raise ProcessingError("This scan's source tiles are unavailable for editing.")
+    corners = region_corners(region)
+    left = max(0, floor(min(point[0] for point in corners) + 1e-7))
+    top = max(0, floor(min(point[1] for point in corners) + 1e-7))
+    right = ceil(max(point[0] for point in corners) - 1e-7)
+    bottom = ceil(max(point[1] for point in corners) - 1e-7)
+    opener = build_opener(NoTileRedirects())
+    with tempfile.TemporaryDirectory(prefix="retrospreads-edit-") as directory:
+        preview_dir = Path(directory)
+        tile_dir = preview_dir / "tiles" / "1"
+        tile_dir.mkdir(parents=True)
+        for tile_y in range(top // TILE_SIZE[1], (bottom - 1) // TILE_SIZE[1] + 1):
+            for tile_x in range(left // TILE_SIZE[0], (right - 1) // TILE_SIZE[0] + 1):
+                url = urls.get(f"1/{tile_x}_{tile_y}")
+                parsed = urlparse(url) if isinstance(url, str) else None
+                if (not parsed or parsed.scheme != "https" or parsed.hostname != "d2w9rnfcy7mm78.cloudfront.net" or
+                        parsed.port not in (None, 443) or parsed.username or parsed.password):
+                    raise ProcessingError("This scan has an invalid source tile address.")
+                try:
+                    with opener.open(Request(url, headers={"Origin": "http://127.0.0.1:5173"}), timeout=60) as response:
+                        data = response.read(32 * 1024 * 1024 + 1)
+                    if len(data) > 32 * 1024 * 1024:
+                        raise ProcessingError("A source tile is too large to edit.")
+                    with Image.open(BytesIO(data)) as tile:
+                        expected = (min(TILE_SIZE[0], width - tile_x * TILE_SIZE[0]),
+                                    min(TILE_SIZE[1], height - tile_y * TILE_SIZE[1]))
+                        if tile.format != "WEBP" or tile.size != expected:
+                            raise ProcessingError("A source tile is invalid.")
+                        tile.verify()
+                    (tile_dir / f"{tile_x}_{tile_y}.webp").write_bytes(data)
+                except (HTTPError, URLError, TimeoutError, OSError, UnidentifiedImageError) as error:
+                    raise ProcessingError("Could not retrieve the scan's source tiles for editing.") from error
+        return crop_preview_region(preview_dir, region)
+
+
+def save_source_preview(preview_id: str, regions: object) -> list[dict[str, object]]:
+    preview_dir = get_preview_directory(preview_id)
+    items = read_items()
+    existing = [item for item in items if isinstance(item.get("source"), dict) and item["source"].get("id") == preview_id]
+    if existing:
+        if preview_dir.exists():
+            shutil.rmtree(preview_dir)
+        PREVIEW_IMAGES.pop(preview_id, None)
+        return existing
+    manifest = read_preview(preview_dir)
+    source = manifest.get("item")
+    spreads = manifest.get("spreads")
+    if manifest.get("status") != "ready" or not isinstance(source, dict) or not isinstance(spreads, list) or not spreads:
+        raise ProcessingError("Process the source before saving it.")
+    config = source.get("tileConfig")
+    if not isinstance(config, dict) or type(config.get("width")) is not int or type(config.get("height")) is not int:
+        raise ProcessingError("The source dimensions are invalid.")
+    if not isinstance(regions, list) or len(regions) != len(spreads):
+        raise ProcessingError("Select an area for every spread.")
+    for region in regions:
+        validate_region(region, config["width"], config["height"])
+    if "regions" in manifest and manifest["regions"] != regions:
+        raise ProcessingError("The saved areas cannot be changed after publishing starts.")
+    if "regions" not in manifest:
+        manifest["regions"] = regions
+        reserved = list(items)
+        for spread in spreads:
+            if not isinstance(spread, dict) or not isinstance(spread.get("topic"), str):
+                raise ProcessingError("The spread details are invalid.")
+            spread["slug"] = create_item_slug(spread["topic"], reserved)
+            reserved.append(spread)
+        write_json_atomically(preview_dir / "preview.json", manifest)
+    progress = manifest.setdefault("arena", {})
+    if not isinstance(progress, dict):
+        raise ProcessingError("The saved Are.na progress is invalid.")
+    try:
+        published = arena.publish_item(source, preview_dir, progress, lambda: write_json_atomically(preview_dir / "preview.json", manifest))
+    except arena.ArenaError as error:
+        raise ProcessingError(str(error)) from error
+    saved_items = []
+    for spread, region in zip(spreads, regions):
+        spread_id = spread["id"]
+        if not isinstance(spread_id, str) or not re.fullmatch(r"[0-9a-f]{32}", spread_id):
+            raise ProcessingError("The spread ID is invalid.")
+        thumbnail_dir = THUMBNAILS_DIR / spread_id
+        thumbnail_dir.mkdir(parents=True, exist_ok=True)
+        with crop_preview_region(preview_dir, region) as cropped:
+            variants = write_explorer_thumbnails(cropped, thumbnail_dir, f"/scan-thumbnails/{spread_id}")
+        saved_items.append({
+            **spread,
+            "date": source.get("date", ""),
+            "imagePath": variants[0]["src"],
+            "thumbnailVariants": variants,
+            "tileConfig": published["tileConfig"],
+            "arenaChannelId": published["arenaChannelId"],
+            "widthInches": region["width"] / SOURCE_DPI,
+            "heightInches": region["height"] / SOURCE_DPI,
+            "source": {
+                "id": preview_id, "title": source["topic"],
+                "brand": source.get("brand", ""), "year": source.get("date", ""), "type": source.get("type", ""),
+                "widthInches": source["widthInches"], "heightInches": source["heightInches"],
+                "region": region,
+            },
+        })
+    items = read_items()
+    if any(
+        entry.get("slug") == spread["slug"] or entry.get("id") == spread["slug"] or
+        spread["slug"] in entry.get("previousSlugs", [])
+        for entry in items for spread in saved_items
+    ):
+        raise ProcessingError("A spread address was taken during saving. Check the incomplete Are.na source before discarding.")
+    write_json_atomically(ITEMS_PATH, items + saved_items)
+    shutil.rmtree(preview_dir)
+    PREVIEW_IMAGES.pop(preview_id, None)
+    return saved_items
+
+
+def save_preview(preview_id: str) -> dict[str, object]:
+    preview_dir = get_preview_directory(preview_id)
+    items = read_items()
+    existing_item = next((existing for existing in items if existing.get("id") == preview_id), None)
+    if existing_item is not None:
+        try:
+            if preview_dir.exists():
+                shutil.rmtree(preview_dir)
+        except OSError as error:
+            raise ProcessingError("The scan was saved, but its local preview could not be removed. Retry Save.") from error
+        return existing_item
+
     manifest = read_preview(preview_dir)
     item = manifest.get("item")
     if manifest.get("status") != "ready" or not isinstance(item, dict):
         raise ProcessingError("Process the scan before saving it.")
 
+    topic = item.get("topic")
+    if not isinstance(topic, str) or not topic.strip():
+        raise ProcessingError("The preview topic is invalid.")
+    if "slug" not in item:
+        item["slug"] = create_item_slug(topic, items)
+        write_json_atomically(preview_dir / "preview.json", manifest)
+    elif any(existing.get("slug") == item["slug"] or existing.get("id") == item["slug"] for existing in items):
+        raise ProcessingError("The scan address is already in use. Discard this preview and process it again.")
+    progress = manifest.setdefault("arena", {})
+    if not isinstance(progress, dict):
+        raise ProcessingError("The saved Are.na progress is invalid.")
+    try:
+        saved = arena.publish_item(
+            item,
+            preview_dir,
+            progress,
+            lambda: write_json_atomically(preview_dir / "preview.json", manifest),
+        )
+    except arena.ArenaError as error:
+        raise ProcessingError(str(error)) from error
+    variants = saved.get("thumbnailVariants")
+    if not isinstance(variants, list) or not variants:
+        raise ProcessingError("The preview thumbnails are invalid.")
+    thumbnail_dir = THUMBNAILS_DIR / preview_id
+    try:
+        thumbnail_dir.mkdir(parents=True, exist_ok=True)
+        local_variants = []
+        for variant in variants:
+            if not isinstance(variant, dict) or not isinstance(variant.get("src"), str):
+                raise ProcessingError("The preview thumbnails are invalid.")
+            name = Path(variant["src"]).name
+            if not re.fullmatch(r"thumbnail-(1024|3072)\.webp", name):
+                raise ProcessingError("The preview thumbnails are invalid.")
+            shutil.copyfile(preview_dir / name, thumbnail_dir / name)
+            local_variants.append({**variant, "src": f"/scan-thumbnails/{preview_id}/{name}"})
+    except OSError as error:
+        raise ProcessingError("The gallery thumbnails could not be saved.") from error
+    saved["thumbnailVariants"] = local_variants
+    saved["imagePath"] = local_variants[0]["src"]
     items = read_items()
-    if any(existing.get("id") == preview_id for existing in items):
-        raise ProcessingError("This scan has already been saved.")
-
-    items.append(item)
+    existing_item = next((existing for existing in items if existing.get("id") == preview_id), None)
+    if existing_item is not None:
+        return existing_item
+    if any(existing.get("slug") == saved["slug"] or existing.get("id") == saved["slug"] for existing in items):
+        raise ProcessingError("The scan address was taken during saving. Check the incomplete Are.na scan channel before discarding.")
+    items.append(saved)
     try:
         write_json_atomically(ITEMS_PATH, items)
     except OSError as error:
         raise ProcessingError("The item could not be saved.") from error
+    try:
+        shutil.rmtree(preview_dir)
+    except OSError as error:
+        raise ProcessingError("The scan was saved, but its local preview could not be removed. Retry Save.") from error
+    return saved
+
+
+def delete_item(item_id: str) -> None:
+    preview_dir = get_preview_directory(item_id)
+    items = read_items()
+    item = next((entry for entry in items if entry.get("id") == item_id), None)
+    journal_path = OUTPUT_DIR / f"delete-{item_id}.json"
+    if item is None:
+        if journal_path.exists():
+            try:
+                journal = json.loads(journal_path.read_text(encoding="utf-8"))
+                if isinstance(journal, dict) and journal.get("itemId") == item_id:
+                    thumbnail_dir = THUMBNAILS_DIR / item_id
+                    if thumbnail_dir.exists():
+                        shutil.rmtree(thumbnail_dir)
+                    journal_path.unlink()
+                    return
+            except (OSError, json.JSONDecodeError) as error:
+                raise ProcessingError("Deletion could not be completed. Retry to finish removing the scan.") from error
+        raise ProcessingError("The scan could not be found.")
+    source = item.get("source")
+    source_id = source.get("id") if isinstance(source, dict) else item_id
+    if not isinstance(source_id, str) or not re.fullmatch(r"[0-9a-f]{32}", source_id):
+        raise ProcessingError("The scan source is invalid.")
+    try:
+        siblings = [entry for entry in items if entry.get("id") != item_id and
+                    isinstance(entry.get("source"), dict) and entry["source"].get("id") == source_id]
+        if siblings:
+            OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+            write_json_atomically(journal_path, {"itemId": item_id, "shared": True})
+            thumbnail_dir = THUMBNAILS_DIR / item_id
+            if thumbnail_dir.exists():
+                shutil.rmtree(thumbnail_dir)
+            write_json_atomically(ITEMS_PATH, [entry for entry in items if entry.get("id") != item_id])
+            journal_path.unlink()
+            return
+        if journal_path.exists():
+            saved_journal = json.loads(journal_path.read_text(encoding="utf-8"))
+            if isinstance(saved_journal, dict) and saved_journal == {"itemId": item_id, "shared": True}:
+                journal_path.unlink()
+        token = arena.access_token()
+        if journal_path.exists():
+            journal = json.loads(journal_path.read_text(encoding="utf-8"))
+            if not isinstance(journal, dict) or journal.get("itemId") != item_id or type(journal.get("channelId")) is not int:
+                raise ProcessingError("The saved deletion progress is invalid.")
+            channel_id = journal["channelId"]
+            try:
+                arena.check_scan_channel(source_id, channel_id, token)
+            except arena.ArenaError as error:
+                if error.status != 404:
+                    raise
+            else:
+                arena.request_json("DELETE", f"channels/{channel_id}", token)
+        else:
+            channel_id = item.get("arenaChannelId")
+            if channel_id is None:
+                channel_id = arena.find_scan_channel(source_id, token)
+            if type(channel_id) is not int:
+                raise ProcessingError("The saved Are.na channel is invalid.")
+            arena.check_scan_channel(source_id, channel_id, token)
+            OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+            write_json_atomically(journal_path, {"itemId": item_id, "channelId": channel_id})
+            arena.request_json("DELETE", f"channels/{channel_id}", token)
+
+        thumbnail_dir = THUMBNAILS_DIR / item_id
+        if thumbnail_dir.exists():
+            shutil.rmtree(thumbnail_dir)
+        if preview_dir.exists():
+            shutil.rmtree(preview_dir)
+        items = read_items()
+        write_json_atomically(ITEMS_PATH, [entry for entry in items if entry.get("id") != item_id])
+        journal_path.unlink()
+    except arena.ArenaError as error:
+        raise ProcessingError(
+            f"{error} Deletion may be incomplete; retry to check the scan's channel."
+        ) from error
+    except (OSError, json.JSONDecodeError) as error:
+        raise ProcessingError("Deletion could not be completed. Retry to finish removing the scan.") from error
 
 
 class OnboarderHandler(BaseHTTPRequestHandler):
+    def has_local_origin(self) -> bool:
+        origin = urlparse(self.headers.get("Origin", ""))
+        return origin.scheme == "http" and origin.hostname in ("localhost", "127.0.0.1")
+
     def send_json(self, status: int, value: object) -> None:
         body = json.dumps(value, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
@@ -381,13 +1108,30 @@ class OnboarderHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if urlparse(self.path).path == "/api/health":
-            self.send_json(200, {"status": "ready"})
+            self.send_json(200, {"status": "ready", "version": 12})
             return
         self.send_json(404, {"error": "Endpoint not found."})
 
     def do_POST(self) -> None:
+        if not self.has_local_origin():
+            self.send_json(403, {"error": "Only the local upload page can use the image processor."})
+            return
         path = urlparse(self.path).path
         try:
+            if path == "/api/items/edit":
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 1_000_000:
+                    raise ProcessingError("The scan changes are invalid.")
+                try:
+                    body = self.rfile.read(length)
+                    if len(body) != length:
+                        raise ProcessingError("The scan changes did not finish transferring.")
+                    changes = json.loads(body)
+                except (json.JSONDecodeError, UnicodeDecodeError) as error:
+                    raise ProcessingError("The scan changes are invalid.") from error
+                self.send_json(200, {"items": edit_items(changes)})
+                return
+
             if path == "/api/previews/crop":
                 upload, metadata = read_multipart_request(self)
                 self.send_json(201, create_preview(upload, metadata))
@@ -398,10 +1142,44 @@ class OnboarderHandler(BaseHTTPRequestHandler):
                 self.send_json(200, create_preview_tiles(match.group(1)))
                 return
 
+            match = re.fullmatch(r"/api/previews/([0-9a-f]{32})/rotate", path)
+            if match:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 1000:
+                    raise ProcessingError("The rotation is invalid.")
+                try:
+                    body = self.rfile.read(length)
+                    if len(body) != length:
+                        raise ProcessingError("The rotation did not finish transferring.")
+                    payload = json.loads(body)
+                except (json.JSONDecodeError, UnicodeDecodeError) as error:
+                    raise ProcessingError("The rotation is invalid.") from error
+                if not isinstance(payload, dict):
+                    raise ProcessingError("The rotation is invalid.")
+                self.send_json(200, rotate_preview(match.group(1), payload.get("degrees")))
+                return
+
             match = re.fullmatch(r"/api/previews/([0-9a-f]{32})/save", path)
             if match:
-                save_preview(match.group(1))
-                self.send_json(200, {"saved": True})
+                item = save_preview(match.group(1))
+                self.send_json(200, {"saved": True, "item": item})
+                return
+
+            match = re.fullmatch(r"/api/previews/([0-9a-f]{32})/save-source", path)
+            if match:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 1_000_000:
+                    raise ProcessingError("The spread areas are invalid.")
+                try:
+                    body = self.rfile.read(length)
+                    if len(body) != length:
+                        raise ProcessingError("The spread areas did not finish transferring.")
+                    payload = json.loads(body)
+                except (json.JSONDecodeError, UnicodeDecodeError) as error:
+                    raise ProcessingError("The spread areas are invalid.") from error
+                if not isinstance(payload, dict):
+                    raise ProcessingError("The spread areas are invalid.")
+                self.send_json(200, {"saved": True, "items": save_source_preview(match.group(1), payload.get("regions"))})
                 return
 
             self.send_json(404, {"error": "Endpoint not found."})
@@ -412,7 +1190,19 @@ class OnboarderHandler(BaseHTTPRequestHandler):
             self.send_json(500, {"error": f"Processing failed: {error}"})
 
     def do_DELETE(self) -> None:
-        path = urlparse(self.path).path
+        if not self.has_local_origin():
+            self.send_json(403, {"error": "Only the local upload page can use the image processor."})
+            return
+        url = urlparse(self.path)
+        path = url.path
+        item_match = re.fullmatch(r"/api/items/([0-9a-f]{32})", path)
+        if item_match:
+            try:
+                delete_item(item_match.group(1))
+                self.send_json(200, {"deleted": True})
+            except ProcessingError as error:
+                self.send_json(400, {"error": str(error)})
+            return
         match = re.fullmatch(r"/api/previews/([0-9a-f]{32})", path)
         if not match:
             self.send_json(404, {"error": "Preview not found."})
@@ -420,12 +1210,22 @@ class OnboarderHandler(BaseHTTPRequestHandler):
 
         preview_id = match.group(1)
         try:
-            if any(item.get("id") == preview_id for item in read_items()):
+            if any(item.get("id") == preview_id or
+                   (isinstance(item.get("source"), dict) and item["source"].get("id") == preview_id)
+                   for item in read_items()):
                 self.send_json(409, {"error": "A saved item cannot be discarded."})
                 return
             preview_dir = get_preview_directory(preview_id)
             if not preview_dir.is_dir():
                 raise ProcessingError("The preview could not be found.")
+            manifest = read_preview(preview_dir)
+            if manifest.get("arena") and parse_qs(url.query).get("arena_cleanup_confirmed") != ["1"]:
+                self.send_json(409, {
+                    "error": "Check the local archive and remove any incomplete source channel on Are.na before discarding.",
+                    "code": "arena_cleanup_required",
+                })
+                return
+            PREVIEW_IMAGES.pop(preview_id, None)
             shutil.rmtree(preview_dir)
             self.send_json(200, {"discarded": True})
         except ProcessingError as error:

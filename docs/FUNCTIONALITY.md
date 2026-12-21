@@ -1,9 +1,10 @@
 # Functionality
 
 ## Site structure
-Three main areas: Explorer (browse and search), Viewer (view one item), and Onboarder (add items). The site name links to the Explorer at `/spreads`; `/` forwards there. The header menu's Upload link opens the Onboarder at `/upload`. The former `/items/:id` and `/onboard` routes are not retained. There is no About page or route. Page headings remain available to screen readers but are hidden visually.
+Three main areas: Explorer (browse and search), Viewer (view one item), and a local-only Onboarder (add items). The site name links to the Explorer at `/spreads`; `/` forwards there. In local development, the header's Upload link opens the Onboarder at `/upload`. Public builds are browse-only and do not expose the Upload link or route. The former `/items/:id` and `/onboard` routes are not retained. There is no About page or route. Page headings remain available to screen readers but are hidden visually.
 - On the Explorer, item and Upload pages, the header shows `/spreads`, `/spreads/scan-name` or `/upload` to the left of the centered site name. On other subpages, it shows the current page name after the site name.
-- The header menu switches between light and dark modes. Light is the default, and the chosen mode is remembered between visits. The menu remains open after changing appearance and closes when Upload is selected, when clicking outside it, or when Escape is pressed. Explorer selections remain unchanged while their active styling is temporarily hidden.
+- Dark mode is the only active appearance; previously saved light-mode preferences do not change it.
+- A production host must serve the built site and send direct page requests to `index.html`, so refreshing a scan URL opens the Viewer.
 
 ## Explorer
 Status: built. Route: `/spreads`.
@@ -12,54 +13,64 @@ Purpose: browse and search the whole archive.
 ### Views
 - Two views, switchable by a control: gallery (grid of images) and list (one row per item).
 - The chosen view stays when the user searches or scrolls.
-- List view shows each item's title, year, size, type, and tags. The full stored date is unchanged.
+- List view shows each item's Topic, Brand, Year, Type, and Size, in that order. The full stored date is unchanged.
 
 ### Gallery view
-- The user chooses 1, 2, 3 or 4 columns with a control.
-- In two-, three-, and four-column views, each image tile is square. In one-column view, the scan is sized like its opening Viewer view. Images keep their original proportions without cropping.
+- The user chooses up to 2, 4, 6 or 8 images per row with a control. Existing saved size choices remain selected.
+- Images fill rows from left to right and retain their proportions. Distribute equal horizontal space between images and at the edges of the occupied columns, accounting for page margins; leave unused columns empty. Shared-source spread thumbnails show their selected areas.
 - New scans have up to two WebP gallery thumbnails, with maximum sides of 1024 and 3072 pixels. The browser selects a suitable size for the column width and display density; small sources are not enlarged or duplicated. Older scans without these variants retain their existing gallery image.
 - An empty archive shows the empty-results state until scans are onboarded.
 
 ### List view
 - Rows show no thumbnails. The user chooses small, medium, large, or larger row height; text stays the same size.
+- The default order is most recently uploaded first. Selecting a column heading cycles through ascending, descending, and the default order. Sorting covers the entire result set before items are loaded in batches.
+- Selecting a Topic opens its scan. Selecting a Brand, Year, Type, or Size filters that column and adds its value to Search; selecting it again clears that filter. Filters from different columns combine, with one table selection per column.
 
 ### Search
-- One search bar matches items by their tags, including partial matches (for example "fam" matches "family").
+- Plain search text matches Topic, Brand, Year, Type, or Size as a phrase, including partial matches. Commas separate phrases; different-column phrases must all match, while complete values from the same column match either value.
+- A selected table filter restricts results to its column. Typing another complete value from that column includes either value; other typed phrases narrow the results across all columns. Four-digit phrases are recognized as years even if the archive has no scan from that year.
+- Use quotation marks for a phrase containing a comma. A table selection adds quotation marks when needed; two consecutive quotation marks represent a quotation mark inside a quoted phrase.
+- Typing `(year:ascending)` or `(year:descending)` sorts by Year. The same syntax works with Topic, Brand, Type, and Size; column headings and the search text stay synchronized. If multiple sort commands are entered, the last one applies.
+- Typing either parenthesis inserts a matched pair, with the cursor between them. Typing a closing parenthesis immediately before the existing closing parenthesis moves past it instead.
 - Results update the current view. An empty search shows everything.
 
 ### Scrolling
 - No pages and no "items per page". More items load automatically as the user nears the bottom.
-- Items come from `public/items.json` and load in batches. Saved Onboarder items are added to this archive data.
+- Items come from `public/items.json` and load in batches. Locally saved Onboarder items and gallery thumbnails are added to the site. Republish after an upload, edit, or deletion to update the public site.
 
 ### Settings memory
 - The site remembers the chosen view, column count and row size between visits.
+- Upload uses the chosen Explorer row size for saved scans and new spread fields, including in edit and delete modes.
 
-### Tags
-- Every item has an optional single type describing its format and zero or more tags describing its subject. Older items without a type remain valid.
-- Explorer only reads and searches tags. Adding and editing tags belongs to the Onboarder.
+### Metadata
+- Each new item has one Topic, one Brand, and one type; its saved year follows its source and may be blank. Older items without a type or brand remain valid. A Brand can contain a comma.
+- Explorer reads and searches scan metadata. Adding and editing metadata belongs to the Onboarder.
+- Older entries with a title and zero or one tag are read as Topic and Brand. Entries with multiple old tags show an error until one brand is chosen in the archive data; no tags are silently discarded.
 
 ## Viewer
-Status: built. Route: `/spreads/:id`. An unknown id shows the not-found state.
+Status: built. Route: `/spreads/:scan-name`. Topics are saved as URL-safe lowercase addresses; duplicate topics get a number, such as `/spreads/ad-2`. Older ID links and earlier topic-based addresses redirect to the current address. An unknown scan shows the not-found state.
 Purpose: view one scanned item.
 
 ### Layout
-- The scan is the focus and fills the available page width.
-- Below the scan, show zoom percentage, year, size, type, and grid-square size in that order. The title appears in the header instead.
+- The scan is the focus; the Viewer fills the available page width.
+- Below the scan, show zoom percentage, Brand, Year, Type, Size, and grid-square size in that order. The topic remains in the header.
 - The header site name and `/spreads` prefix link to the Explorer, which keeps the user's previous search, view and scroll position.
 - The Viewer keeps a stable canvas extending to all browser edges. Any zoom above the opening view slides the header, footer and viewing-area outline together. The zoom and grid-size readings remain visible and use white over scan areas up to 50% brightness and black over brighter areas where they overlap the scan, otherwise staying gray. Fully zooming out slides both bars back in. Hovering either edge or focusing the header reveals both as overlays. The header always has bottom padding matching its top padding. Touchscreens restore the bars by zooming back out.
 
 ### Fit and zoom
 - Zoom percentages are relative to true physical size. 100% means one inch of the work is 96 screen pixels.
-- Each work opens at the smaller of "fit entirely between the header and footer" and 100%. A large scan opens fitted. A small work opens at true size, centered, and is never enlarged to fill the box.
-- Maximum zoom is 300% for every work. Minimum zoom is the opening zoom.
+- Each spread opens centered and fully visible within the browser width and between the header and footer. If it does not fit at 100%, scale it down to fit. Otherwise choose the largest fitting 50% increment, up to 300%. For shared sources, use the selected spread's area, not the full source, to determine the opening view. Scans without known physical dimensions retain their existing fit.
+- Maximum zoom is 300% for every work. The minimum allows the entire source, including its rotated bounds, to fit between the header and footer and within the screen width.
 - Pinch to zoom. Two-finger trackpad scrolling, mouse-wheel scrolling, and dragging pan the work when zoomed in. Mouse and trackpad double-clicks do not zoom.
 - At maximum zoom, prevent further pinch-in movement and briefly suppress following scroll events so a zoom gesture does not become a pan.
-- Keep the chosen position while zooming. For scans with a grid, limit panning to the viewing area visible at opening; for scans without a grid, limit panning to the image boundaries. At minimum zoom, center the work in the viewing area.
+- Keep the chosen position while zooming. For scans with a grid, use the opening view and source bounds to limit panning; for scans without a grid, limit panning to the image boundaries. At minimum zoom, center the source.
 - A grid behind scans with known physical dimensions moves and scales with the scan. Its squares represent one inch below 100% zoom, half an inch from 100% to below 150%, and a quarter inch from 150% through 300%. While panning, a grid fades in over the scan at 25% opacity and fades out afterward. Images without known dimensions have no grid.
 - Show the current physical zoom as a whole percentage rounded down and the current grid-square size. When physical dimensions are unknown, show “—” for both.
-- The work is never cropped or stretched.
+- The source is never stretched. A focused shared-source spread displays the source around its highlighted area, with the surrounding source dimmed where visible. Clicking outside all spread areas clears the dimming without changing the address or view; an ongoing selection animation continues. Selecting a spread restores focus.
+- Spread areas on the same source are clickable and keyboard accessible. Hovering an area other than the focused spread lightens it, more strongly when no spread is focused; keyboard focus has a visible outline. Clicking repeatedly where areas overlap cycles between them. Selecting a spread centers and straightens it at its opening fit; users can still pan afterward. Animate the transition unless reduced motion is requested, and reuse the source tiles.
 
 ### Measure Mode
+Status: temporarily disabled. The following describes its behavior when enabled.
 - Double-click the scan while zoomed in to enter or exit Measure Mode. Fully zooming out also exits it. The Upload preview is unchanged.
 - Keep the grid overlay visible when the scan has known dimensions. Show a measurement footer instead of the scan details, with width × height and point size between the zoom and grid readings.
 - Drag a box on the scan to measure it. The box stays attached to the scan when panning or zooming and is limited to the scan's edges. Display dimensions in inches rounded to 0.05, and the unrounded height multiplied by 72 as a whole-number point size.
@@ -75,27 +86,45 @@ Purpose: view one scanned item.
 - Tiles are created by the Onboarder's processing pipeline.
 
 ## Onboarder
-Status: built. Route: `/upload`.
-Purpose: add one scan to the archive with minimal manual work.
+Status: built for local development only. Route: `/upload`.
+Purpose: add one source and one or more spreads to the archive.
 
 ### Input
-- The user uploads one PNG at a time at 400 DPI with the background already removed (transparent).
-- Upload opens the file picker and shows the chosen filename; another file can be selected before processing. Process scan remains unavailable until a file, name, year, type, and at least one tag are provided, and both controls remain unavailable while processing or while a preview awaits saving or discarding.
+- The user uploads one PNG at a time at 400 DPI with the background already removed (transparent). The file is the source shared by its spreads.
+- Before processing, show the selected source fitted within the preview and a Rotation (degrees) field that steps by 0.1 degrees. The Viewer zoom and pan gestures work here, with zoom and grid-size readings in the bottom corners. The grid stays aligned to the screen while the scan rotates and changes with zoom using the Viewer's physical grid sizes; positive values turn clockwise.
+- Upload opens the file picker and shows the chosen filename; another file can be selected before processing. An X in the filename field cancels the draft or a safely discardable preview. Header Edit and Delete are unavailable while a file is selected.
+- Enter a Source title in the toolbar before or after selecting a file. Once a file is selected, the first row holds the source's details; its title stays synchronized with the toolbar. Add spread appends one empty spread row per click. Backspace in the empty Topic of any spread row after the first removes that row. Saved scans are visible only while no file is selected.
+- Process scan remains unavailable until a Source title and at least one spread's Topic, Brand, and Type are provided, along with those details for any other spread rows. Source Brand, Year, and Type are optional; a provided source year must be four digits. After processing starts, entry fields and adding or removing rows remain unavailable, including after an error, until the upload is saved or canceled.
 - The scan must cover an 11x17 inch sheet at 400 DPI, in either orientation. Excess is trimmed equally from opposite edges; a scan smaller than the sheet is rejected.
-- The user enters a name, a four-digit year, one type, and at least one tag. Size in inches is calculated from the cropped image at 400 DPI. Existing full dates and descriptions remain intact.
-- Show the calculated size as soon as cropping finishes. Display scan dimensions throughout the site rounded to the nearest 0.05 inch, with two decimal places; retain the calculated dimensions for the Viewer.
+- Each spread has a Topic, one Brand, a Year, and one Type. Its Size is calculated from its selected source area at 400 DPI. New-upload spread years follow the source year during entry and cannot be edited separately; they remain blank if the source year is blank.
+- Show each calculated size as soon as its area is drawn. Display dimensions throughout the site rounded to the nearest 0.05 inch, with two decimal places; retain the calculated dimensions for the Viewer.
 
 ### Processing
 1. Center-crop excess scan area to an 11x17 inch sheet, then detect the area that is not transparent and crop to it. A full-sheet map keeps nearly the whole image. A small sticker becomes a small image.
-2. Cut the cropped image into tiles at 200 DPI and 400 DPI, using the tile size above.
-3. Tiles are WebP with transparency, quality about 85. The cropped 400-DPI PNG is kept separately for archive use only.
+2. Apply the source rotation once, then cut the cropped image into tiles at 200 DPI and 400 DPI, using the tile size above.
+3. Tiles are WebP with transparency, quality about 85. The cropped image is held in memory temporarily; neither the uploaded original nor the cropped PNG is kept as an archive file.
 4. Small works need fewer tiles than large works.
-5. Save tiles in `public/onboarded-items/`, the real size in inches, and the item's information in `public/items.json` so the Explorer and Viewer can use it.
+5. On Save, upload the source tiles once to a Closed child channel named for the Source title in the Retrospreads Are.na channel, with one image block per tile. The channel is publicly viewable, but only collaborators can add content. Generate separate cropped gallery thumbnails from the source tiles and save them in `public/scan-thumbnails/`; save each spread's metadata, source area, and shared tile addresses in `public/items.json`. Local preview files contain only thumbnails, tiles, and metadata; remove them after a successful save.
 
 ### Preview
-- After processing, show the result in the same Viewer used on the item page, so it looks exactly as it will in the archive.
-- The user can then Save to add it to the archive, or Discard to throw it away. Nothing appears in the Explorer until Save.
+- After processing, show the rotated source in the same Viewer used on the item page, with zoom and grid-size readings over the bottom corners of the scan.
+- Select a spread row, click two endpoints to draw the first edge, then drag that edge outward to form the spread area; repeat for every spread, including a single spread. The source row does not need an area. The first edge is the width or height according to its direction. Areas may overlap and can be redrawn before saving. Each area's angle straightens its gallery thumbnail and its Viewer without changing the source tiles. Keyboard users can focus the preview, press Enter to create an area, move it with arrow keys, resize it with Shift and arrow keys, rotate it with Control and arrow keys, and cancel an unfinished selection with Escape.
+- Upload turns green when the preview is ready; it is available after every spread has an area. Choose Upload, then Confirm to add all spreads to the archive. Nothing appears in the Explorer until confirmed.
+- If an Are.na request is interrupted and its outcome is uncertain, keep the preview and check the local archive and Are.na before removing an incomplete source channel. Do not retry an uncertain request automatically.
+
+### Deletion
+- Saved scans appear newest first when no file is selected, grouped beneath their source where available. On the Upload page, the header Delete control enables selection of individual spreads, not source rows; select scans, choose Delete in the toolbar, then choose Confirm. Toggle the header control again to cancel.
+- Confirming removes each selected spread's gallery thumbnails and archive entry. Its shared Are.na source channel is removed only when its last spread is deleted. Older single-scan channels retain their existing deletion behavior. Are.na may retain individual blocks after channel deletion. If deletion is interrupted, retry to check and finish it; errors remain visible.
+- Deleting a channel directly in Are.na does not automatically remove its site listing.
+
+### Editing
+- On the Upload page, Edit makes saved scan topics, brands, and types editable in their rows. Standalone scans also have an editable year; spreads with a source display its year instead. Select a row outside its text fields to open its source and redraw its area; calculated size changes with the area. Choose Save and then Confirm to save all changed rows, or toggle Edit to discard them. Editing an area reuses the saved tiles and regenerates its local thumbnail; it does not change the Are.na channel.
+- Changing a topic changes its address while preserving old addresses as redirects. Changing a year replaces the saved date with that year; full dates remain intact when their year already matches. Clearing a source year permanently clears its spreads' dates. These edits change the local archive, not the Are.na channel.
+- Source title, Brand, Year, and Type are editable. A source's year applies to all its child spreads and cannot be changed individually. Existing sources start with blank Brand, Year, and Type until entered. Source size remains calculated from the scan dimensions and DPI. Saving a changed source title also renames its Are.na channel; if interrupted, retry the edit to finish it.
 
 ### Feedback
-- Show a plain progress state while processing (a few steps, for example "Cropping", "Creating tiles"), and a clear message if it fails.
+- While processing, show the current step (checking the processor, uploading and cropping, or creating tiles and preview images) and elapsed time for that step. Show a clear message if it fails; offer Retry tiles only after tile creation fails.
 - The image-processing helper requires Python 3 and Pillow. Start it from the repository root in a second terminal with `./.venv-viewer/bin/python -m scripts.onboarder_helper`, alongside `npm run dev`. The helper listens locally on `127.0.0.1:8001`.
+- Restart an already running helper after updating the site; the Upload page refuses to process scans with an outdated helper.
+- Put a write-enabled Are.na personal access token in the Git-ignored `.env.local` file as `ARENA_ACCESS_TOKEN=...`. The token stays on the local computer and is not included in the public site. The Retrospreads channel must be public and allow the account to add scans.
+- If the helper restarts, a preview awaiting tile creation expires and the scan must be processed again after reloading the page. Temporary preview files remain on disk.

@@ -3,6 +3,9 @@
 
   --color-white: #fafafa;
   --color-black: #050505;
+  --color-delete: #ff4d4d;
+  --color-upload-ready: #4dff88;
+  --color-spread-selection: #1473e6;
   --color-surface: var(--color-white);
   --color-foreground: var(--color-black);
   --color-gray: #bfbfbf;
@@ -38,6 +41,9 @@
   --viewer-min-height: 24rem;
   --viewer-bars-duration: 200ms;
   --viewer-grid-overlay-opacity: 0.25;
+  --viewer-region-dim-opacity: 0.6;
+  --viewer-region-hover-opacity: 0.12;
+  --viewer-region-unfocused-hover-opacity: 0.3;
 }
 
 :root[data-theme="dark"] {

@@ -27,13 +27,14 @@ function ViewerFooter({ item, zoomText, gridText, measuring = false, measure = n
         </>
       ) : (
         <>
+          <span className="viewer-brand">{item.brand}</span>
           <time dateTime={item.date}>{getItemYear(item.date)}</time>
+          <span className="viewer-type">{item.type ?? ''}</span>
           <span className="viewer-size">
             {item.widthInches !== undefined && item.heightInches !== undefined
               ? formatScanSize(item.widthInches, item.heightInches)
               : '—'}
           </span>
-          <span className="viewer-type">{item.type ?? ''}</span>
         </>
       )}
       <span className="viewer-grid-size" aria-label={`Grid square size: ${gridText === '—' ? 'unavailable' : gridText}`}>

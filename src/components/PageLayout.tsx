@@ -1,49 +1,31 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { Link, matchPath, useLocation } from 'react-router-dom'
+import { Link, useLocation, useMatch } from 'react-router-dom'
+import { findItemByRoute } from '../data/items'
 import type { ArchiveItem } from '../data/items'
-import Button from './Button'
 import type { ViewerMotion } from './DeepZoomViewer'
 
 type PageLayoutProps = {
   children: ReactNode
   items: ArchiveItem[] | null
   viewerMotion: { itemId: string; motion: ViewerMotion } | null
+  deleteMode: boolean
+  editMode: boolean
+  deleteDisabled: boolean
+  onToggleDelete: () => void
+  onToggleEdit: () => void
 }
 
-type Theme = 'light' | 'dark'
-
-const THEME_STORAGE_KEY = 'retrospreads.theme'
-
-function readTheme(): { theme: Theme; error: string | null } {
-  try {
-    const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
-    if (savedTheme === null || savedTheme === 'light' || savedTheme === 'dark') {
-      return { theme: savedTheme ?? 'light', error: null }
-    }
-
-    return { theme: 'light', error: 'Saved appearance preference is invalid.' }
-  } catch {
-    return { theme: 'light', error: 'Appearance preference could not be loaded.' }
-  }
-}
-
-function PageLayout({ children, items, viewerMotion }: PageLayoutProps) {
-  const [initialTheme] = useState(readTheme)
-  const [theme, setTheme] = useState<Theme>(initialTheme.theme)
-  const [themeError, setThemeError] = useState(initialTheme.error)
-  const [menuOpen, setMenuOpen] = useState(false)
+function PageLayout({ children, items, viewerMotion, deleteMode, editMode, deleteDisabled, onToggleDelete, onToggleEdit }: PageLayoutProps) {
   const [viewerBarsHovered, setViewerBarsHovered] = useState(false)
   const frameRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLElement>(null)
-  const menuButtonRef = useRef<HTMLButtonElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
   const { pathname } = useLocation()
-  const itemRoute = matchPath('/spreads/:id', pathname)
+  const itemRoute = useMatch('/spreads/:id')
   const browseRoute = pathname === '/spreads'
   const uploadRoute = pathname === '/upload'
-  const item = itemRoute && items?.find((entry) => entry.id === itemRoute.params.id)
-  const motion = item && viewerMotion?.itemId === item.id ? viewerMotion.motion : null
+  const item = itemRoute && items && findItemByRoute(items, itemRoute.params.id)
+  const motion = item && viewerMotion?.itemId === (item.source?.id ?? item.id) ? viewerMotion.motion : null
   const viewerZoomed = motion?.zoomed ?? false
   const viewerStyle: (CSSProperties & {
     '--viewer-top-inset'?: string
@@ -58,40 +40,10 @@ function PageLayout({ children, items, viewerMotion }: PageLayoutProps) {
     browseRoute
       ? ''
       : itemRoute
-        ? item?.title ?? (items ? 'Page not found' : '')
+        ? item?.topic ?? (items ? 'Page not found' : '')
         : uploadRoute
           ? 'Upload'
           : 'Page not found'
-
-  useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme
-  }, [theme])
-
-  useEffect(() => {
-    if (!menuOpen) {
-      return
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setMenuOpen(false)
-        menuButtonRef.current?.focus()
-      }
-    }
-
-    function handlePointerDown(event: PointerEvent) {
-      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
-        setMenuOpen(false)
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown)
-    document.addEventListener('pointerdown', handlePointerDown)
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown)
-      document.removeEventListener('pointerdown', handlePointerDown)
-    }
-  }, [menuOpen])
 
   useEffect(() => {
     if (!viewerZoomed) {
@@ -126,21 +78,9 @@ function PageLayout({ children, items, viewerMotion }: PageLayoutProps) {
     }
   }, [viewerZoomed])
 
-  function toggleTheme() {
-    const nextTheme = theme === 'light' ? 'dark' : 'light'
-    setTheme(nextTheme)
-
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme)
-      setThemeError(null)
-    } catch {
-      setThemeError('Appearance preference could not be saved.')
-    }
-  }
-
   return (
     <div
-      className={`site-frame${item ? ' site-frame--viewer' : ''}${menuOpen ? ' site-frame--menu-open' : ''}${viewerZoomed ? ' site-frame--viewer-zoomed site-frame--viewer-bars-hidden' : ''}${viewerZoomed && viewerBarsHovered ? ' site-frame--viewer-bars-hovered' : ''}`}
+      className={`site-frame${item ? ' site-frame--viewer' : ''}${viewerZoomed ? ' site-frame--viewer-zoomed site-frame--viewer-bars-hidden' : ''}${viewerZoomed && viewerBarsHovered ? ' site-frame--viewer-bars-hovered' : ''}`}
       ref={frameRef}
       style={viewerStyle}
     >
@@ -168,38 +108,38 @@ function PageLayout({ children, items, viewerMotion }: PageLayoutProps) {
               'Retrospreads'
             )}
           </Link>
-          <div className={`site-header__actions${menuOpen ? ' site-header__actions--open' : ''}`} ref={menuRef}>
-            <Button
-              ref={menuButtonRef}
-              aria-controls="site-menu"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((open) => !open)}
-              variant="quiet"
-            >
-              menu
-            </Button>
-            {menuOpen && (
-              <nav aria-label="Site menu" className="site-menu" id="site-menu">
-                <Button
-                  onClick={toggleTheme}
-                  variant="quiet"
-                >
-                  {theme === 'light' ? 'dark mode' : 'light mode'}
-                </Button>
-                <Link
-                  className="button button--quiet"
-                  onClick={() => setMenuOpen(false)}
-                  to="/upload"
-                >
-                  upload
-                </Link>
-              </nav>
+          <div className="site-header__actions">
+            {import.meta.env.DEV && uploadRoute && (
+              <button
+                aria-pressed={editMode}
+                className="button button--quiet site-header__edit"
+                disabled={deleteDisabled}
+                onClick={onToggleEdit}
+                type="button"
+              >
+                edit
+              </button>
+            )}
+            {import.meta.env.DEV && uploadRoute && (
+              <button
+                aria-pressed={deleteMode}
+                className={`button button--quiet site-header__delete${deleteMode ? ' site-header__delete--active' : ''}`}
+                disabled={deleteDisabled}
+                onClick={onToggleDelete}
+                type="button"
+              >
+                delete
+              </button>
+            )}
+            {import.meta.env.DEV && !uploadRoute && (
+              <Link className="button button--quiet site-header__upload" to="/upload">
+                upload
+              </Link>
             )}
           </div>
         </div>
       </header>
       <main className="page-main">
-        {themeError && <p role="alert">{themeError}</p>}
         {children}
       </main>
     </div>

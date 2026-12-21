@@ -1,40 +1,874 @@
 [
   {
-    "id": "cdcdbdef06034e0cbda9c5c9ed4bd74e",
-    "title": "Ad",
-    "date": "1970",
+    "id": "3892efcac960414d923021f13360ab23",
+    "topic": "School Bulletin Subscription",
+    "brand": "National Geographic",
+    "date": "1967",
     "description": "",
-    "type": "Ad",
-    "tags": [
-      "Nat Geo"
-    ],
-    "imagePath": "/onboarded-items/cdcdbdef06034e0cbda9c5c9ed4bd74e/thumbnail-1024.webp",
-    "thumbnailVariants": [
-      {
-        "src": "/onboarded-items/cdcdbdef06034e0cbda9c5c9ed4bd74e/thumbnail-1024.webp",
-        "width": 1024
-      },
-      {
-        "src": "/onboarded-items/cdcdbdef06034e0cbda9c5c9ed4bd74e/thumbnail-3072.webp",
-        "width": 3072
-      }
-    ],
-    "archiveSourcePath": "/onboarded-items/cdcdbdef06034e0cbda9c5c9ed4bd74e/source.png",
+    "type": "Magazine Ad",
+    "imagePath": "/scan-thumbnails/3892efcac960414d923021f13360ab23/thumbnail-1024.webp",
     "tileConfig": {
-      "width": 5754,
-      "height": 4314,
+      "width": 2731,
+      "height": 4005,
       "tileWidth": 2550,
       "tileHeight": 1650,
       "tileOverlap": 0,
-      "tilesUrl": "/onboarded-items/cdcdbdef06034e0cbda9c5c9ed4bd74e/tiles/",
+      "tilesUrl": "",
       "fileFormat": "webp",
       "minLevel": 0,
-      "maxLevel": 1
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54555661/original_65e043e881e82e5b31c14b2c75a2f4b0.webp?1797623436",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54555662/original_c18df13e9e9d257aba3cf9b1b5a5e15f.webp?1797623439",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54555663/original_e4004fd2c14a76b42ecc867009f521b0.webp?1797623442",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54555699/original_12bfdb70f96e91b1ba4ebdb3f22ef61b.webp?1797623447",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54555722/original_561db856e1bb16cd4928ccd406765e31.webp?1797623452",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54555725/original_d26a431d84bb8bbce0736058f63b74b3.webp?1797623455",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54555776/original_658960b2001558baf6ffaae6dcce7423.webp?1797623463",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54555779/original_4dee1036b3e740ee42bb496611b63588.webp?1797623466"
+      }
     },
-    "widthInches": 14.38,
-    "heightInches": 10.79,
-    "cropWidth": 5754,
-    "cropHeight": 4314,
-    "tileLevelCount": 2
+    "widthInches": 6.8275,
+    "heightInches": 10.0125,
+    "cropWidth": 2731,
+    "cropHeight": 4005,
+    "tileLevelCount": 2,
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/3892efcac960414d923021f13360ab23/thumbnail-1024.webp",
+        "width": 698
+      },
+      {
+        "src": "/scan-thumbnails/3892efcac960414d923021f13360ab23/thumbnail-3072.webp",
+        "width": 2095
+      }
+    ],
+    "slug": "school-bulletin-subscription",
+    "arenaChannelId": 6159212
+  },
+  {
+    "id": "a1a29455b7334bda9e52a31b015971e0",
+    "topic": "No other car is built like Checker",
+    "brand": "Checker Motors Corporation",
+    "date": "1967",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "no-other-car-is-built-like-checker",
+    "imagePath": "/scan-thumbnails/a1a29455b7334bda9e52a31b015971e0/36ccec9e075743b998da9a5a56341bbe/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/a1a29455b7334bda9e52a31b015971e0/36ccec9e075743b998da9a5a56341bbe/thumbnail-1024.webp",
+        "width": 680
+      },
+      {
+        "src": "/scan-thumbnails/a1a29455b7334bda9e52a31b015971e0/36ccec9e075743b998da9a5a56341bbe/thumbnail-3072.webp",
+        "width": 1072
+      }
+    ],
+    "tileConfig": {
+      "width": 5800,
+      "height": 4604,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585143/original_14c31bcb2db501af90d3fd5482c57281.webp?1797698606",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585145/original_d7c84e64b777ff2a725ec259856bb11c.webp?1797698608",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585148/original_4c1bad00f862b132824955480e96c9d2.webp?1797698612",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585150/original_84320e611e83481f65bcb0a2b194f30a.webp?1797698615",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585153/original_3274fd6a7de98dcb930dbc4ac5e837f0.webp?1797698619",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585155/original_a0d4bf474089ea6411230696078b0cde.webp?1797698623",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585159/original_b09aee2a4e1fbc45a2c7c4208919b400.webp?1797698626",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585161/original_2eab7c38b3931fb5cab12ce21ad25ebd.webp?1797698630",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585164/original_bfb68f90e2de6f6f866eafe4a8fe29eb.webp?1797698632",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585166/original_29e2d3c58a6c96c70aca3d7ec245977e.webp?1797698636",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585167/original_d2dea005170f0b4c214802a2efd8d669.webp?1797698640",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585171/original_63c8e12150495a1bf81911fd767ce836.webp?1797698643",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585173/original_ba3b4c4fc939b588be23ce150dd646fc.webp?1797698647"
+      }
+    },
+    "arenaChannelId": 6161910,
+    "widthInches": 2.679718218551372,
+    "heightInches": 4.036603225111074,
+    "source": {
+      "id": "e48fded3736c454e94d0ce441340eaed",
+      "title": "Vol. 132 No. 2 (August)",
+      "widthInches": 14.5,
+      "heightInches": 11.51,
+      "region": {
+        "x": 479.6996216632629,
+        "y": 538.1523843170261,
+        "width": 1071.8872874205488,
+        "height": 1614.64129004443,
+        "angle": 0.27434297657030804
+      },
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine"
+    }
+  },
+  {
+    "id": "f43028884b7f4e3b8d8570dfd137ed52",
+    "topic": "Triangle stamps only 10��",
+    "brand": "Jamestown Dept. H87NG",
+    "date": "1967",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "triangle-stamps-only-10",
+    "imagePath": "/scan-thumbnails/f43028884b7f4e3b8d8570dfd137ed52/1dcbd1344c224cffbb7078b7b7a80cd1/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/f43028884b7f4e3b8d8570dfd137ed52/1dcbd1344c224cffbb7078b7b7a80cd1/thumbnail-1024.webp",
+        "width": 1024
+      },
+      {
+        "src": "/scan-thumbnails/f43028884b7f4e3b8d8570dfd137ed52/1dcbd1344c224cffbb7078b7b7a80cd1/thumbnail-3072.webp",
+        "width": 1044
+      }
+    ],
+    "tileConfig": {
+      "width": 5800,
+      "height": 4604,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585143/original_14c31bcb2db501af90d3fd5482c57281.webp?1797698606",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585145/original_d7c84e64b777ff2a725ec259856bb11c.webp?1797698608",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585148/original_4c1bad00f862b132824955480e96c9d2.webp?1797698612",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585150/original_84320e611e83481f65bcb0a2b194f30a.webp?1797698615",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585153/original_3274fd6a7de98dcb930dbc4ac5e837f0.webp?1797698619",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585155/original_a0d4bf474089ea6411230696078b0cde.webp?1797698623",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585159/original_b09aee2a4e1fbc45a2c7c4208919b400.webp?1797698626",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585161/original_2eab7c38b3931fb5cab12ce21ad25ebd.webp?1797698630",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585164/original_bfb68f90e2de6f6f866eafe4a8fe29eb.webp?1797698632",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585166/original_29e2d3c58a6c96c70aca3d7ec245977e.webp?1797698636",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585167/original_d2dea005170f0b4c214802a2efd8d669.webp?1797698640",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585171/original_63c8e12150495a1bf81911fd767ce836.webp?1797698643",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585173/original_ba3b4c4fc939b588be23ce150dd646fc.webp?1797698647"
+      }
+    },
+    "arenaChannelId": 6161910,
+    "widthInches": 2.6111606330831143,
+    "heightInches": 2.0142764642187854,
+    "source": {
+      "id": "e48fded3736c454e94d0ce441340eaed",
+      "title": "Vol. 132 No. 2 (August)",
+      "widthInches": 14.5,
+      "heightInches": 11.51,
+      "region": {
+        "x": 1660.7907986111125,
+        "y": 546.9126157407399,
+        "width": 1044.4642532332457,
+        "height": 805.7105856875141,
+        "angle": 0.6303638610460977
+      },
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine"
+    }
+  },
+  {
+    "id": "27c9ea212ec544f4be6195247af7f664",
+    "topic": "19 Champions of Liberty",
+    "brand": "Garcelon Stamp Company",
+    "date": "1967",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "19-champions-of-liberty",
+    "imagePath": "/scan-thumbnails/27c9ea212ec544f4be6195247af7f664/c7ece339f3c74110820ac21666c87176/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/27c9ea212ec544f4be6195247af7f664/c7ece339f3c74110820ac21666c87176/thumbnail-1024.webp",
+        "width": 1024
+      },
+      {
+        "src": "/scan-thumbnails/27c9ea212ec544f4be6195247af7f664/c7ece339f3c74110820ac21666c87176/thumbnail-3072.webp",
+        "width": 1054
+      }
+    ],
+    "tileConfig": {
+      "width": 5800,
+      "height": 4604,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585143/original_14c31bcb2db501af90d3fd5482c57281.webp?1797698606",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585145/original_d7c84e64b777ff2a725ec259856bb11c.webp?1797698608",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585148/original_4c1bad00f862b132824955480e96c9d2.webp?1797698612",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585150/original_84320e611e83481f65bcb0a2b194f30a.webp?1797698615",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585153/original_3274fd6a7de98dcb930dbc4ac5e837f0.webp?1797698619",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585155/original_a0d4bf474089ea6411230696078b0cde.webp?1797698623",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585159/original_b09aee2a4e1fbc45a2c7c4208919b400.webp?1797698626",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585161/original_2eab7c38b3931fb5cab12ce21ad25ebd.webp?1797698630",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585164/original_bfb68f90e2de6f6f866eafe4a8fe29eb.webp?1797698632",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585166/original_29e2d3c58a6c96c70aca3d7ec245977e.webp?1797698636",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585167/original_d2dea005170f0b4c214802a2efd8d669.webp?1797698640",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585171/original_63c8e12150495a1bf81911fd767ce836.webp?1797698643",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585173/original_ba3b4c4fc939b588be23ce150dd646fc.webp?1797698647"
+      }
+    },
+    "arenaChannelId": 6161910,
+    "widthInches": 2.634883152367496,
+    "heightInches": 2.027154803295343,
+    "source": {
+      "id": "e48fded3736c454e94d0ce441340eaed",
+      "title": "Vol. 132 No. 2 (August)",
+      "widthInches": 14.5,
+      "heightInches": 11.51,
+      "region": {
+        "x": 1645.7373408564808,
+        "y": 1453.391710069446,
+        "width": 1053.9532609469984,
+        "height": 810.8619213181373,
+        "angle": 0.7276284005850993
+      },
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine"
+    }
+  },
+  {
+    "id": "f643ef03b57c424e95414b454d947ed5",
+    "topic": "An extra day of vacation free!",
+    "brand": "Budget Rent-A-Car",
+    "date": "1967",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "an-extra-day-of-vacation-free",
+    "imagePath": "/scan-thumbnails/f643ef03b57c424e95414b454d947ed5/2ba87b04e960451582accf05ccb2c645/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/f643ef03b57c424e95414b454d947ed5/2ba87b04e960451582accf05ccb2c645/thumbnail-1024.webp",
+        "width": 1024
+      },
+      {
+        "src": "/scan-thumbnails/f643ef03b57c424e95414b454d947ed5/2ba87b04e960451582accf05ccb2c645/thumbnail-3072.webp",
+        "width": 2216
+      }
+    ],
+    "tileConfig": {
+      "width": 5800,
+      "height": 4604,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585143/original_14c31bcb2db501af90d3fd5482c57281.webp?1797698606",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585145/original_d7c84e64b777ff2a725ec259856bb11c.webp?1797698608",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585148/original_4c1bad00f862b132824955480e96c9d2.webp?1797698612",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585150/original_84320e611e83481f65bcb0a2b194f30a.webp?1797698615",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585153/original_3274fd6a7de98dcb930dbc4ac5e837f0.webp?1797698619",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585155/original_a0d4bf474089ea6411230696078b0cde.webp?1797698623",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585159/original_b09aee2a4e1fbc45a2c7c4208919b400.webp?1797698626",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585161/original_2eab7c38b3931fb5cab12ce21ad25ebd.webp?1797698630",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585164/original_bfb68f90e2de6f6f866eafe4a8fe29eb.webp?1797698632",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585166/original_29e2d3c58a6c96c70aca3d7ec245977e.webp?1797698636",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585167/original_d2dea005170f0b4c214802a2efd8d669.webp?1797698640",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585171/original_63c8e12150495a1bf81911fd767ce836.webp?1797698643",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585173/original_ba3b4c4fc939b588be23ce150dd646fc.webp?1797698647"
+      }
+    },
+    "arenaChannelId": 6161910,
+    "widthInches": 5.541200755321082,
+    "heightInches": 4.055586087534341,
+    "source": {
+      "id": "e48fded3736c454e94d0ce441340eaed",
+      "title": "Vol. 132 No. 2 (August)",
+      "widthInches": 14.5,
+      "heightInches": 11.51,
+      "region": {
+        "x": 481.9993540718176,
+        "y": 2352.809760502618,
+        "width": 2216.480302128433,
+        "height": 1622.2344350137364,
+        "angle": 0.626201497908754
+      },
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine"
+    }
+  },
+  {
+    "id": "6ed18013ab3844d39f33073acdeb40d4",
+    "topic": "How to give rescue breathing",
+    "brand": "Metropolitan Life",
+    "date": "1967",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "how-to-give-rescue-breathing",
+    "imagePath": "/scan-thumbnails/6ed18013ab3844d39f33073acdeb40d4/5f8c9e53afa148bb8647f832396400cd/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/6ed18013ab3844d39f33073acdeb40d4/5f8c9e53afa148bb8647f832396400cd/thumbnail-1024.webp",
+        "width": 925
+      },
+      {
+        "src": "/scan-thumbnails/6ed18013ab3844d39f33073acdeb40d4/5f8c9e53afa148bb8647f832396400cd/thumbnail-3072.webp",
+        "width": 1030
+      }
+    ],
+    "tileConfig": {
+      "width": 5800,
+      "height": 4604,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585143/original_14c31bcb2db501af90d3fd5482c57281.webp?1797698606",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585145/original_d7c84e64b777ff2a725ec259856bb11c.webp?1797698608",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585148/original_4c1bad00f862b132824955480e96c9d2.webp?1797698612",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585150/original_84320e611e83481f65bcb0a2b194f30a.webp?1797698615",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585153/original_3274fd6a7de98dcb930dbc4ac5e837f0.webp?1797698619",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585155/original_a0d4bf474089ea6411230696078b0cde.webp?1797698623",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585159/original_b09aee2a4e1fbc45a2c7c4208919b400.webp?1797698626",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585161/original_2eab7c38b3931fb5cab12ce21ad25ebd.webp?1797698630",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585164/original_bfb68f90e2de6f6f866eafe4a8fe29eb.webp?1797698632",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585166/original_29e2d3c58a6c96c70aca3d7ec245977e.webp?1797698636",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54585167/original_d2dea005170f0b4c214802a2efd8d669.webp?1797698640",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54585171/original_63c8e12150495a1bf81911fd767ce836.webp?1797698643",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54585173/original_ba3b4c4fc939b588be23ce150dd646fc.webp?1797698647"
+      }
+    },
+    "arenaChannelId": 6161910,
+    "widthInches": 2.574476472893466,
+    "heightInches": 2.8491893791550704,
+    "source": {
+      "id": "e48fded3736c454e94d0ce441340eaed",
+      "title": "Vol. 132 No. 2 (August)",
+      "widthInches": 14.5,
+      "heightInches": 11.51,
+      "region": {
+        "x": 4287.509306798212,
+        "y": 1534.7071239068225,
+        "width": 1029.7905891573864,
+        "height": 1139.6757516620282,
+        "angle": -0.006942711024944307
+      },
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine"
+    }
+  },
+  {
+    "id": "f026bffb9c7743ea96827be9901b7e44",
+    "topic": "New residence elevator",
+    "brand": "Dover Corporation",
+    "date": "1967",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "new-residence-elevator",
+    "imagePath": "/scan-thumbnails/f026bffb9c7743ea96827be9901b7e44/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/f026bffb9c7743ea96827be9901b7e44/thumbnail-1024.webp",
+        "width": 1024
+      },
+      {
+        "src": "/scan-thumbnails/f026bffb9c7743ea96827be9901b7e44/thumbnail-3072.webp",
+        "width": 1139
+      }
+    ],
+    "tileConfig": {
+      "width": 2995,
+      "height": 4157,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54590776/original_cb520632f6ab8c8ac0775687734d6c6e.webp?1797714483",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54590777/original_f2b71eb5ba93b57b5bd0e087654d5b40.webp?1797714487",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54590780/original_300e9f751a171a74fa4bc4a5b5f4d6ab.webp?1797714490",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54590782/original_6d2a8f2ed99f525f376c88bcfece4d62.webp?1797714495",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54590783/original_e1397bdb8c9ccf0064f57a34edc26942.webp?1797714498",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54590785/original_7e9f80d46fd451a4846dd4b454b11179.webp?1797714501",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54590786/original_05219e2298f0fe7ffdfc0ff895aa5ee7.webp?1797714505",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54590787/original_c0c38d72c37894ddf49f64badba3028b.webp?1797714508"
+      }
+    },
+    "arenaChannelId": 6162771,
+    "widthInches": 2.8468594924776416,
+    "heightInches": 2.1012069832635314,
+    "source": {
+      "id": "6f9dad2a6b694e4e96bb24e4a736a108",
+      "title": "Vol. 132 No. 3 (September)",
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine",
+      "widthInches": 7.4875,
+      "heightInches": 10.3925,
+      "region": {
+        "x": 375.9171169876088,
+        "y": 304.94954040986653,
+        "width": 1138.7437969910566,
+        "height": 840.4827933054125,
+        "angle": 0.16459510427548918
+      }
+    }
+  },
+  {
+    "id": "6e7e585890fa4851a094d6b3578013d9",
+    "topic": "World's rarest stamp!",
+    "brand": "H. E. Harris",
+    "date": "1967",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "world-s-rarest-stamp",
+    "imagePath": "/scan-thumbnails/6e7e585890fa4851a094d6b3578013d9/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/6e7e585890fa4851a094d6b3578013d9/thumbnail-1024.webp",
+        "width": 1024
+      },
+      {
+        "src": "/scan-thumbnails/6e7e585890fa4851a094d6b3578013d9/thumbnail-3072.webp",
+        "width": 1044
+      }
+    ],
+    "tileConfig": {
+      "width": 2995,
+      "height": 4157,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54590776/original_cb520632f6ab8c8ac0775687734d6c6e.webp?1797714483",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54590777/original_f2b71eb5ba93b57b5bd0e087654d5b40.webp?1797714487",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54590780/original_300e9f751a171a74fa4bc4a5b5f4d6ab.webp?1797714490",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54590782/original_6d2a8f2ed99f525f376c88bcfece4d62.webp?1797714495",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54590783/original_e1397bdb8c9ccf0064f57a34edc26942.webp?1797714498",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54590785/original_7e9f80d46fd451a4846dd4b454b11179.webp?1797714501",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54590786/original_05219e2298f0fe7ffdfc0ff895aa5ee7.webp?1797714505",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54590787/original_c0c38d72c37894ddf49f64badba3028b.webp?1797714508"
+      }
+    },
+    "arenaChannelId": 6162771,
+    "widthInches": 2.6106203553817253,
+    "heightInches": 1.9587734549661804,
+    "source": {
+      "id": "6f9dad2a6b694e4e96bb24e4a736a108",
+      "title": "Vol. 132 No. 3 (September)",
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine",
+      "widthInches": 7.4875,
+      "heightInches": 10.3925,
+      "region": {
+        "x": 418.9926602410616,
+        "y": 1193.5144566119839,
+        "width": 1044.2481421526902,
+        "height": 783.5093819864721,
+        "angle": 0.16699748687544808
+      }
+    }
+  },
+  {
+    "id": "99e1bcd90f894673a3531757db9facc7",
+    "topic": "Colorado puts a tremendous obstacle in your vacation",
+    "brand": "Colorado Division of Commerce & Development",
+    "date": "1967",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "colorado-puts-a-tremendous-obstacle-in-your-vacation",
+    "imagePath": "/scan-thumbnails/99e1bcd90f894673a3531757db9facc7/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/99e1bcd90f894673a3531757db9facc7/thumbnail-1024.webp",
+        "width": 647
+      },
+      {
+        "src": "/scan-thumbnails/99e1bcd90f894673a3531757db9facc7/thumbnail-3072.webp",
+        "width": 1026
+      }
+    ],
+    "tileConfig": {
+      "width": 2995,
+      "height": 4157,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54590776/original_cb520632f6ab8c8ac0775687734d6c6e.webp?1797714483",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54590777/original_f2b71eb5ba93b57b5bd0e087654d5b40.webp?1797714487",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54590780/original_300e9f751a171a74fa4bc4a5b5f4d6ab.webp?1797714490",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54590782/original_6d2a8f2ed99f525f376c88bcfece4d62.webp?1797714495",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54590783/original_e1397bdb8c9ccf0064f57a34edc26942.webp?1797714498",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54590785/original_7e9f80d46fd451a4846dd4b454b11179.webp?1797714501",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54590786/original_05219e2298f0fe7ffdfc0ff895aa5ee7.webp?1797714505",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54590787/original_c0c38d72c37894ddf49f64badba3028b.webp?1797714508"
+      }
+    },
+    "arenaChannelId": 6162771,
+    "widthInches": 2.5651486110189756,
+    "heightInches": 4.057306080827754,
+    "source": {
+      "id": "6f9dad2a6b694e4e96bb24e4a736a108",
+      "title": "Vol. 132 No. 3 (September)",
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine",
+      "widthInches": 7.4875,
+      "heightInches": 10.3925,
+      "region": {
+        "x": 420.59959675080023,
+        "y": 2109.977104561819,
+        "width": 1026.0594444075903,
+        "height": 1622.9224323311014,
+        "angle": 0.2811430600087233
+      }
+    }
+  },
+  {
+    "id": "555d71d26feb4f4485e53f3aff37d412",
+    "topic": "Change of address?",
+    "brand": "National Geographic",
+    "date": "1967",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "change-of-address",
+    "imagePath": "/scan-thumbnails/555d71d26feb4f4485e53f3aff37d412/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/555d71d26feb4f4485e53f3aff37d412/thumbnail-1024.webp",
+        "width": 664
+      },
+      {
+        "src": "/scan-thumbnails/555d71d26feb4f4485e53f3aff37d412/thumbnail-3072.webp",
+        "width": 1048
+      }
+    ],
+    "tileConfig": {
+      "width": 2995,
+      "height": 4157,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54590776/original_cb520632f6ab8c8ac0775687734d6c6e.webp?1797714483",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54590777/original_f2b71eb5ba93b57b5bd0e087654d5b40.webp?1797714487",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54590780/original_300e9f751a171a74fa4bc4a5b5f4d6ab.webp?1797714490",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54590782/original_6d2a8f2ed99f525f376c88bcfece4d62.webp?1797714495",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54590783/original_e1397bdb8c9ccf0064f57a34edc26942.webp?1797714498",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54590785/original_7e9f80d46fd451a4846dd4b454b11179.webp?1797714501",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54590786/original_05219e2298f0fe7ffdfc0ff895aa5ee7.webp?1797714505",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54590787/original_c0c38d72c37894ddf49f64badba3028b.webp?1797714508"
+      }
+    },
+    "arenaChannelId": 6162771,
+    "widthInches": 2.6201585461570316,
+    "heightInches": 4.0428572631239605,
+    "source": {
+      "id": "6f9dad2a6b694e4e96bb24e4a736a108",
+      "title": "Vol. 132 No. 3 (September)",
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine",
+      "widthInches": 7.4875,
+      "heightInches": 10.3925,
+      "region": {
+        "x": 1573.904407796825,
+        "y": 316.3018641076949,
+        "width": 1048.0634184628127,
+        "height": 1617.1429052495841,
+        "angle": 0.04092999874632406
+      }
+    }
+  },
+  {
+    "id": "fda098486ced41688188ac90c2ec2cfb",
+    "topic": "The Golden Eagle",
+    "brand": "National Geographic",
+    "date": "1967",
+    "description": "",
+    "type": "Photo",
+    "slug": "the-golden-eagle",
+    "imagePath": "/scan-thumbnails/fda098486ced41688188ac90c2ec2cfb/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/fda098486ced41688188ac90c2ec2cfb/thumbnail-1024.webp",
+        "width": 653
+      },
+      {
+        "src": "/scan-thumbnails/fda098486ced41688188ac90c2ec2cfb/thumbnail-3072.webp",
+        "width": 1960
+      }
+    ],
+    "tileConfig": {
+      "width": 5563,
+      "height": 4120,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54591597/original_6efe0ad6c8bfd6bd7cdedd1e26b863a7.webp?1797716983",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54591601/original_c5d8f13cb9d2a2ab553aaa1c215a9275.webp?1797716987",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54591603/original_7866a2b6675f5aeb16fd8e73e2f76de1.webp?1797716990",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54591604/original_b7acdd1d194221a28c56add8949d2547.webp?1797716994",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54591605/original_8ad9764f00350cd258bcf0b0428518b0.webp?1797716997",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54591607/original_0ef2a0290a95a28aff5ea8dd4653be6a.webp?1797717002",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54591609/original_6cc2543cabe17b05abea9b69c9aa6312.webp?1797717005",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54591610/original_c39391b093bf85b63aee02efcb1f92a3.webp?1797717008",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54591611/original_b1cd08366e298f7db6bf531b6629963d.webp?1797717012",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54591612/original_3a71a8913b6894a12ff661c6a3e17a24.webp?1797717015",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54591614/original_718e50d2efe4c9eb381baa2cf8a0f312.webp?1797717019",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54591615/original_70539ab349ffad2b4243477c8b6c2118.webp?1797717022",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54591616/original_f757e046c74ece3605d6e32b7b35aca3.webp?1797717025"
+      }
+    },
+    "arenaChannelId": 6162903,
+    "widthInches": 6.388407899336625,
+    "heightInches": 10.012336543030573,
+    "source": {
+      "id": "3a6fd3f9977d4fa4b67a1febc6e2a6b6",
+      "title": "Vol. 132 No. 3 (September) p. 423",
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine",
+      "widthInches": 13.9075,
+      "heightInches": 10.3,
+      "region": {
+        "x": 194.0461953081254,
+        "y": 102.42781178864591,
+        "width": 2555.36315973465,
+        "height": 4004.934617212229,
+        "angle": -0.05269791760684024
+      }
+    }
+  },
+  {
+    "id": "7b97a9c2c797446cb11e6ddc1cf63710",
+    "topic": "The Range of the Golden Eagle",
+    "brand": "National Geographic",
+    "date": "1967",
+    "description": "",
+    "type": "Map",
+    "slug": "the-range-of-the-golden-eagle",
+    "imagePath": "/scan-thumbnails/7b97a9c2c797446cb11e6ddc1cf63710/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/7b97a9c2c797446cb11e6ddc1cf63710/thumbnail-1024.webp",
+        "width": 1024
+      },
+      {
+        "src": "/scan-thumbnails/7b97a9c2c797446cb11e6ddc1cf63710/thumbnail-3072.webp",
+        "width": 2644
+      }
+    ],
+    "tileConfig": {
+      "width": 5563,
+      "height": 4120,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54591597/original_6efe0ad6c8bfd6bd7cdedd1e26b863a7.webp?1797716983",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54591601/original_c5d8f13cb9d2a2ab553aaa1c215a9275.webp?1797716987",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54591603/original_7866a2b6675f5aeb16fd8e73e2f76de1.webp?1797716990",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54591604/original_b7acdd1d194221a28c56add8949d2547.webp?1797716994",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54591605/original_8ad9764f00350cd258bcf0b0428518b0.webp?1797716997",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54591607/original_0ef2a0290a95a28aff5ea8dd4653be6a.webp?1797717002",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54591609/original_6cc2543cabe17b05abea9b69c9aa6312.webp?1797717005",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54591610/original_c39391b093bf85b63aee02efcb1f92a3.webp?1797717008",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54591611/original_b1cd08366e298f7db6bf531b6629963d.webp?1797717012",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54591612/original_3a71a8913b6894a12ff661c6a3e17a24.webp?1797717015",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54591614/original_718e50d2efe4c9eb381baa2cf8a0f312.webp?1797717019",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54591615/original_70539ab349ffad2b4243477c8b6c2118.webp?1797717022",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54591616/original_f757e046c74ece3605d6e32b7b35aca3.webp?1797717025"
+      }
+    },
+    "arenaChannelId": 6162903,
+    "widthInches": 6.610419380022104,
+    "heightInches": 2.011801030397875,
+    "source": {
+      "id": "3a6fd3f9977d4fa4b67a1febc6e2a6b6",
+      "title": "Vol. 132 No. 3 (September) p. 423",
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine",
+      "widthInches": 13.9075,
+      "heightInches": 10.3,
+      "region": {
+        "x": 2890.4988467797766,
+        "y": 309.2003431465689,
+        "width": 2644.1677520088415,
+        "height": 804.7204121591501,
+        "angle": 0.000822923010846035
+      }
+    }
+  },
+  {
+    "id": "6ba2e8863a11470d8b2848c972f6e5f0",
+    "topic": "Central Tokyo",
+    "brand": "National Geographic",
+    "date": "1964",
+    "description": "",
+    "type": "Map",
+    "slug": "central-tokyo",
+    "imagePath": "/scan-thumbnails/6ba2e8863a11470d8b2848c972f6e5f0/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/6ba2e8863a11470d8b2848c972f6e5f0/thumbnail-1024.webp",
+        "width": 680
+      },
+      {
+        "src": "/scan-thumbnails/6ba2e8863a11470d8b2848c972f6e5f0/thumbnail-3072.webp",
+        "width": 2040
+      }
+    ],
+    "tileConfig": {
+      "width": 5338,
+      "height": 4035,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54661559/original_5bf9ccfc38b76fe94693b54b84ff884a.webp?1797865670",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54661566/original_5451379832e4bb4f3474183c650a6ef7.webp?1797865684",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54661569/original_505cab456f657aa82fb8b4ffbfba040c.webp?1797865688",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54661570/original_4d5f0bb71957d586517fdc75a26fdaf4.webp?1797865692",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54661579/original_41db515c6edce29aba54c3a18fc3d198.webp?1797865704",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54661600/original_7a2c45f4443b112107ec5ac139238bc7.webp?1797865729",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54661606/original_1ff9b756fbed1bcce3059f12119c4a35.webp?1797865740",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54661612/original_5795d571a99e48cd98d23d7d7f521fda.webp?1797865750",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54661621/original_9fd6c391c6c58c991a08034224ade361.webp?1797865764",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54661625/original_b96834c71ab879fc2ec6f44817ff0c64.webp?1797865769",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54661627/original_3f31cff7d12f99e2a69201d7a86b605f.webp?1797865774",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54661629/original_4d560ee98521ece5076d10a7674680c2.webp?1797865778",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54661631/original_e2c2d6b0274b753f49b80d6d7d871a4d.webp?1797865782"
+      }
+    },
+    "arenaChannelId": 6170824,
+    "widthInches": 6.627685114276222,
+    "heightInches": 9.981297033986568,
+    "source": {
+      "id": "43f9fa9147e7445eb55ae8d1f2d8c393",
+      "title": "Vol. 126 No. 4 (October) p. 453",
+      "brand": "National Geographic",
+      "year": "1964",
+      "type": "Magazine",
+      "widthInches": 13.345,
+      "heightInches": 10.0875,
+      "region": {
+        "x": 16.061182398905,
+        "y": 25.078030556319373,
+        "width": 2651.074045710489,
+        "height": 3992.518813594627,
+        "angle": -0.05759386616345248
+      }
+    }
+  },
+  {
+    "id": "567fd54b6e684454b7b539feac110117",
+    "topic": "Greater Tokyo",
+    "brand": "National Geographic",
+    "date": "1964",
+    "description": "",
+    "type": "Map",
+    "slug": "greater-tokyo",
+    "imagePath": "/scan-thumbnails/567fd54b6e684454b7b539feac110117/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/567fd54b6e684454b7b539feac110117/thumbnail-1024.webp",
+        "width": 957
+      },
+      {
+        "src": "/scan-thumbnails/567fd54b6e684454b7b539feac110117/thumbnail-3072.webp",
+        "width": 1291
+      }
+    ],
+    "tileConfig": {
+      "width": 5338,
+      "height": 4035,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54661559/original_5bf9ccfc38b76fe94693b54b84ff884a.webp?1797865670",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54661566/original_5451379832e4bb4f3474183c650a6ef7.webp?1797865684",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54661569/original_505cab456f657aa82fb8b4ffbfba040c.webp?1797865688",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54661570/original_4d5f0bb71957d586517fdc75a26fdaf4.webp?1797865692",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54661579/original_41db515c6edce29aba54c3a18fc3d198.webp?1797865704",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54661600/original_7a2c45f4443b112107ec5ac139238bc7.webp?1797865729",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54661606/original_1ff9b756fbed1bcce3059f12119c4a35.webp?1797865740",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54661612/original_5795d571a99e48cd98d23d7d7f521fda.webp?1797865750",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54661621/original_9fd6c391c6c58c991a08034224ade361.webp?1797865764",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54661625/original_b96834c71ab879fc2ec6f44817ff0c64.webp?1797865769",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54661627/original_3f31cff7d12f99e2a69201d7a86b605f.webp?1797865774",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54661629/original_4d560ee98521ece5076d10a7674680c2.webp?1797865778",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54661631/original_e2c2d6b0274b753f49b80d6d7d871a4d.webp?1797865782"
+      }
+    },
+    "arenaChannelId": 6170824,
+    "widthInches": 3.226390468512905,
+    "heightInches": 3.454492996566328,
+    "source": {
+      "id": "43f9fa9147e7445eb55ae8d1f2d8c393",
+      "title": "Vol. 126 No. 4 (October) p. 453",
+      "brand": "National Geographic",
+      "year": "1964",
+      "type": "Magazine",
+      "widthInches": 13.345,
+      "heightInches": 10.0875,
+      "region": {
+        "x": 2728.8624234063577,
+        "y": 21.446088272164786,
+        "width": 1290.5561874051618,
+        "height": 1381.797198626531,
+        "angle": 0.07371652613677034
+      }
+    }
   }
 ]

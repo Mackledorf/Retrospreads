@@ -1,29 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Dispatch, KeyboardEvent, SetStateAction } from 'react'
 import Button from '../components/Button'
 import Icon from '../components/Icon'
 import type { IconName } from '../components/Icon'
 import ImageGrid from '../components/ImageGrid'
-import type { ArchiveItem } from '../data/items'
-
-type ExplorerView = 'gallery' | 'list'
-type ColumnCount = 1 | 2 | 3 | 4
-type RowSize = 'small' | 'medium' | 'large' | 'larger'
-
-type ExplorerSettings = {
-  view: ExplorerView
-  columns: ColumnCount
-  rowSize: RowSize
-}
-
-type SettingsResult = {
-  settings: ExplorerSettings
-  error: string | null
-}
+import { filterAndSortExplorerItems, getExplorerSort, hasExplorerFilter, setExplorerSort, toggleExplorerFilter } from '../data/items'
+import type { ArchiveItem, ExplorerField, ExplorerFilter } from '../data/items'
+import { GALLERY_COLUMN_COUNTS } from '../data/explorerSettings'
+import type { ColumnCount, ExplorerSettings, RowSize } from '../data/explorerSettings'
 
 type ExplorerReturnState = {
   searchQuery: string
   visibleCount: number
   scrollY: number
+  filter?: ExplorerFilter | null
+  filters?: ExplorerFilter[]
 }
 
 type ReturnStateResult = {
@@ -31,24 +22,18 @@ type ReturnStateResult = {
   error: string | null
 }
 
-const STORAGE_KEY = 'retrospreads.explorer.settings'
 const RETURN_STATE_KEY = 'retrospreads.explorer.return'
 const BATCH_SIZE = 12
-const DEFAULT_SETTINGS: ExplorerSettings = {
-  view: 'gallery',
-  columns: 3,
-  rowSize: 'medium',
-}
 const DEFAULT_RETURN_STATE: ExplorerReturnState = {
   searchQuery: '',
   visibleCount: BATCH_SIZE,
   scrollY: 0,
 }
 const COLUMN_ICONS: Record<ColumnCount, IconName> = {
-  1: 'columns-1',
-  2: 'columns-2',
-  3: 'columns-3',
-  4: 'columns-4',
+  1: 'columns-2',
+  2: 'columns-4',
+  3: 'columns-6',
+  4: 'columns-8',
 }
 const ROW_SIZE_LABELS: Record<RowSize, string> = {
   small: 'Small',
@@ -63,67 +48,15 @@ const ROW_SIZE_ICONS: Record<RowSize, IconName> = {
   larger: 'rows-larger',
 }
 
-function isExplorerSettings(value: unknown): value is ExplorerSettings {
-  if (typeof value !== 'object' || value === null) {
-    return false
-  }
-
-  return (
-    'view' in value &&
-    (value.view === 'gallery' || value.view === 'list') &&
-    'columns' in value &&
-    (value.columns === 1 ||
-      value.columns === 2 ||
-      value.columns === 3 ||
-      value.columns === 4) &&
-    'rowSize' in value &&
-    (value.rowSize === 'small' ||
-      value.rowSize === 'medium' ||
-      value.rowSize === 'large' ||
-      value.rowSize === 'larger')
-  )
+function isExplorerFilter(value: unknown): value is ExplorerFilter {
+  return typeof value === 'object' && value !== null &&
+    'field' in value &&
+    (value.field === 'brand' || value.field === 'year' ||
+      value.field === 'type' || value.field === 'size') &&
+    'value' in value && typeof value.value === 'string'
 }
 
-function readSettings(): SettingsResult {
-  let storedSettings: string | null
-
-  try {
-    storedSettings = window.localStorage.getItem(STORAGE_KEY)
-  } catch {
-    return {
-      settings: DEFAULT_SETTINGS,
-      error: 'Explorer preferences could not be loaded or saved.',
-    }
-  }
-
-  if (storedSettings === null) {
-    return { settings: DEFAULT_SETTINGS, error: null }
-  }
-
-  let parsedSettings: unknown
-
-  try {
-    parsedSettings = JSON.parse(storedSettings)
-  } catch {
-    return {
-      settings: DEFAULT_SETTINGS,
-      error: 'Saved Explorer preferences are invalid.',
-    }
-  }
-
-  if (!isExplorerSettings(parsedSettings)) {
-    return {
-      settings: DEFAULT_SETTINGS,
-      error: 'Saved Explorer preferences are invalid.',
-    }
-  }
-
-  return { settings: parsedSettings, error: null }
-}
-
-function isExplorerReturnState(
-  value: unknown,
-): value is ExplorerReturnState {
+function isExplorerReturnState(value: unknown): value is ExplorerReturnState {
   if (typeof value !== 'object' || value === null) {
     return false
   }
@@ -138,7 +71,10 @@ function isExplorerReturnState(
     'scrollY' in value &&
     typeof value.scrollY === 'number' &&
     Number.isFinite(value.scrollY) &&
-    value.scrollY >= 0
+    value.scrollY >= 0 &&
+    (!('filter' in value) || value.filter === null || isExplorerFilter(value.filter)) &&
+    (!('filters' in value) ||
+      (Array.isArray(value.filters) && value.filters.every(isExplorerFilter)))
   )
 }
 
@@ -181,48 +117,34 @@ function readReturnState(): ReturnStateResult {
 
 type SpreadsPageProps = {
   items: ArchiveItem[]
+  settings: ExplorerSettings
+  settingsError: string | null
+  setSettings: Dispatch<SetStateAction<ExplorerSettings>>
 }
 
-function SpreadsPage({ items }: SpreadsPageProps) {
-  const [initialSettings] = useState(readSettings)
+function SpreadsPage({ items, settings, settingsError, setSettings }: SpreadsPageProps) {
   const [initialReturnState] = useState(readReturnState)
-  const [settings, setSettings] = useState(initialSettings.settings)
-  const [settingsError, setSettingsError] = useState(initialSettings.error)
   const [searchQuery, setSearchQuery] = useState(
     initialReturnState.state.searchQuery,
+  )
+  const [filters, setFilters] = useState<ExplorerFilter[]>(
+    initialReturnState.state.filters ??
+      (initialReturnState.state.filter ? [initialReturnState.state.filter] : []),
   )
   const [visibleCount, setVisibleCount] = useState(
     initialReturnState.state.visibleCount,
   )
   const [returnStateError] = useState(initialReturnState.error)
   const sentinelRef = useRef<HTMLDivElement>(null)
-  const lastSavedSettingsRef = useRef(settings)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const searchHighlightRef = useRef<HTMLDivElement>(null)
   const previousSearchQueryRef = useRef(searchQuery)
   const scrollYRef = useRef(initialReturnState.state.scrollY)
-  const returnStateRef = useRef({ searchQuery, visibleCount })
-  returnStateRef.current = { searchQuery, visibleCount }
+  const returnStateRef = useRef({ searchQuery, visibleCount, filters })
+  returnStateRef.current = { searchQuery, visibleCount, filters }
 
-  const matchingItems = items.filter((item) => {
-    const query = searchQuery.trim().toLowerCase()
-    return (
-      query === '' ||
-      item.tags.some((tag) => tag.toLowerCase().includes(query))
-    )
-  })
-
-  useEffect(() => {
-    if (lastSavedSettingsRef.current === settings) {
-      return
-    }
-
-    lastSavedSettingsRef.current = settings
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
-      setSettingsError(null)
-    } catch {
-      setSettingsError('Explorer preferences could not be saved.')
-    }
-  }, [settings])
+  const sort = getExplorerSort(searchQuery)
+  const matchingItems = filterAndSortExplorerItems(items, searchQuery, filters, settings.view === 'list')
 
   useEffect(() => {
     const scrollY = initialReturnState.state.scrollY
@@ -296,6 +218,40 @@ function SpreadsPage({ items }: SpreadsPageProps) {
     }))
   }
 
+  function updateSearch(value: string) {
+    setSearchQuery(value)
+    setFilters((current) => current.filter((filter) => hasExplorerFilter(value, filter)))
+  }
+
+  function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if ((event.key !== '(' && event.key !== ')') || event.ctrlKey || event.metaKey ||
+      event.altKey || event.nativeEvent.isComposing) return
+    const input = event.currentTarget
+    const start = input.selectionStart ?? searchQuery.length
+    const end = input.selectionEnd ?? start
+    if (event.key === ')' && start === end && searchQuery[start] === ')') {
+      event.preventDefault()
+      input.setSelectionRange(start + 1, start + 1)
+      return
+    }
+    event.preventDefault()
+    const selected = searchQuery.slice(start, end)
+    updateSearch(`${searchQuery.slice(0, start)}(${selected})${searchQuery.slice(end)}`)
+    requestAnimationFrame(() => searchRef.current?.setSelectionRange(start + 1, start + 1 + selected.length))
+  }
+
+  function handleSort(field: ExplorerField) {
+    const direction = sort?.field !== field ? 'ascending'
+      : sort.direction === 'ascending' ? 'descending' : null
+    setSearchQuery(setExplorerSort(searchQuery, direction ? { field, direction } : null))
+  }
+
+  function handleFilter(next: ExplorerFilter) {
+    const updated = toggleExplorerFilter(searchQuery, filters, next)
+    setSearchQuery(updated.query)
+    setFilters(updated.filters)
+  }
+
   const loadedItems = matchingItems.slice(0, visibleCount)
   const explorerError = settingsError ?? returnStateError
 
@@ -332,7 +288,7 @@ function SpreadsPage({ items }: SpreadsPageProps) {
             {([4, 3, 2, 1] as const).map((count) => (
               <Button
                 key={count}
-                aria-label={`${count} column${count === 1 ? '' : 's'}`}
+                aria-label={`${GALLERY_COLUMN_COUNTS[count]} columns`}
                 aria-pressed={settings.columns === count}
                 className="button--icon"
                 onClick={() => updateSettings('columns', count)}
@@ -362,36 +318,53 @@ function SpreadsPage({ items }: SpreadsPageProps) {
             ))}
           </div>
         )}
-        <input
-          aria-label="Search"
-          autoComplete="off"
-          className="explorer-search"
-          id="tag-search"
-          onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder="Search"
-          type="search"
-          value={searchQuery}
-        />
+        <div className="explorer-search-wrapper">
+          <div aria-hidden="true" className="explorer-search-highlight">
+            <div ref={searchHighlightRef}>
+              {searchQuery.split(/(\([^)]*(?:\)|$))/g).map((part, index) =>
+                part.startsWith('(') ? <span key={index}>{part}</span> : part,
+              )}
+            </div>
+          </div>
+          <input
+            aria-label="Search"
+            autoComplete="off"
+            className="explorer-search"
+            id="tag-search"
+            onChange={(event) => updateSearch(event.target.value)}
+            onKeyDown={handleSearchKeyDown}
+            onScroll={(event) => {
+              if (searchHighlightRef.current) {
+                searchHighlightRef.current.style.transform = `translateX(${-event.currentTarget.scrollLeft}px)`
+              }
+            }}
+            placeholder="Search"
+            ref={searchRef}
+            type="search"
+            value={searchQuery}
+          />
+        </div>
       </div>
       {explorerError && (
         <p className="explorer-error" role="alert">
           {explorerError}
         </p>
       )}
-      {matchingItems.length === 0 ? (
-        <p className="explorer-empty">No results.</p>
-      ) : (
-        <>
+      {(matchingItems.length > 0 || settings.view === 'list') && (
           <ImageGrid
-            columns={settings.columns}
+            columns={GALLERY_COLUMN_COUNTS[settings.columns]}
+            filters={filters}
             items={loadedItems}
+            onFilter={handleFilter}
+            onSort={handleSort}
             rowSize={settings.rowSize}
+            sort={sort}
             view={settings.view}
           />
-          {visibleCount < matchingItems.length && (
-            <div aria-hidden="true" className="explorer-sentinel" ref={sentinelRef} />
-          )}
-        </>
+      )}
+      {matchingItems.length === 0 && <p className="explorer-empty">No results.</p>}
+      {visibleCount < matchingItems.length && (
+        <div aria-hidden="true" className="explorer-sentinel" ref={sentinelRef} />
       )}
     </section>
   )

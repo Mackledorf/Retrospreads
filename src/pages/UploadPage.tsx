@@ -1,23 +1,37 @@
-import { lazy, Suspense, useCallback, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../components/Button'
 import FormInput from '../components/FormInput'
-import { formatScanSize, getItemYear, isArchiveItemList } from '../data/items'
-import type { ArchiveItem } from '../data/items'
+import { EXPLORER_FIELDS, formatScanSize, getItemYear, isArchiveItemList } from '../data/items'
+import type { ArchiveItem, ScanRegion, ScanSource } from '../data/items'
+import type { RowSize } from '../data/explorerSettings'
 
 const DeepZoomViewer = lazy(() => import('../components/DeepZoomViewer'))
 
 type UploadPageProps = {
-  onSaved: (item: ArchiveItem) => void
+  deleteMode: boolean
+  editMode: boolean
+  items: ArchiveItem[]
+  rowSize: RowSize
+  settingsError: string | null
+  onDeleteModeChange: (active: boolean) => void
+  onEditModeChange: (active: boolean) => void
+  onDeleteDisabledChange: (disabled: boolean) => void
+  onDeleted: (id: string) => void
+  onEdited: (items: ArchiveItem[]) => void
+  onSaved: (items: ArchiveItem[]) => void
 }
 
 type ProcessingStatus =
   | 'idle'
+  | 'checking'
   | 'cropping'
   | 'tiling'
   | 'ready'
   | 'saving'
+  | 'deleting'
+  | 'editing'
   | 'discarding'
   | 'saved'
   | 'error'
@@ -53,6 +67,15 @@ function isTiledResult(value: unknown): value is TiledResult {
   return isRecord(value) && isArchiveItemList([value.item])
 }
 
+class ImageProcessorError extends Error {
+  readonly code: string | undefined
+
+  constructor(message: string, code?: string) {
+    super(message)
+    this.code = code
+  }
+}
+
 async function readResponse(response: Response): Promise<unknown> {
   let result: unknown
   try {
@@ -66,7 +89,7 @@ async function readResponse(response: Response): Promise<unknown> {
       isRecord(result) && typeof result.error === 'string'
         ? result.error
         : `The image processor returned an error (${response.status}).`
-    throw new Error(message)
+    throw new ImageProcessorError(message, isRecord(result) && typeof result.code === 'string' ? result.code : undefined)
   }
   return result
 }
@@ -78,17 +101,67 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'The scan could not be processed.'
 }
 
-function UploadPage({ onSaved }: UploadPageProps) {
+async function checkHelper() {
+  const health = await readResponse(await fetch('/api/health'))
+  if (!isRecord(health) || health.status !== 'ready' || health.version !== 12) {
+    throw new Error('Restart the local image processor before continuing.')
+  }
+}
+
+type EditableField = 'topic' | 'brand' | 'year' | 'type'
+type EditDraft = Partial<Record<EditableField, string>> & { region?: ScanRegion }
+type SourceField = 'title' | 'brand' | 'year' | 'type'
+type SourceDraft = Partial<Record<SourceField, string>>
+type SpreadDraft = { id: number; topic: string; brand: string; type: string; region: ScanRegion | null }
+const emptySpread = (id: number): SpreadDraft => ({ id, topic: '', brand: '', type: '', region: null })
+
+function ProcessingFeedback({ status }: { status: 'checking' | 'cropping' | 'tiling' }) {
+  const [elapsed, setElapsed] = useState(0)
+
+  useEffect(() => {
+    const started = Date.now()
+    const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const message = {
+    checking: 'Checking the image processor.',
+    cropping: 'Uploading the scan and cropping transparent margins.',
+    tiling: 'Creating 200 and 400 DPI tiles and preview images.',
+  }[status]
+  const time = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`
+
+  return (
+    <p aria-live="polite" className="onboard-status" role="status">
+      {message} <span aria-hidden="true">Elapsed: {time}</span>
+    </p>
+  )
+}
+
+function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDeleteModeChange, onEditModeChange, onDeleteDisabledChange, onDeleted, onEdited, onSaved }: UploadPageProps) {
   const [file, setFile] = useState<File | null>(null)
-  const [title, setTitle] = useState('')
-  const [year, setYear] = useState('')
-  const [type, setType] = useState('')
-  const [tags, setTags] = useState('')
+  const [sourceTitle, setSourceTitle] = useState('')
+  const [sourceBrand, setSourceBrand] = useState('')
+  const [sourceYear, setSourceYear] = useState('')
+  const [sourceType, setSourceType] = useState('')
+  const [spreads, setSpreads] = useState<SpreadDraft[]>([])
+  const [activeSpread, setActiveSpread] = useState(0)
+  const [locked, setLocked] = useState(false)
+  const [saveStarted, setSaveStarted] = useState(false)
+  const nextSpreadId = useRef(0)
   const [previewId, setPreviewId] = useState<string | null>(null)
-  const [croppedSize, setCroppedSize] = useState<CropResult | null>(null)
   const [previewItem, setPreviewItem] = useState<ArchiveItem | null>(null)
+  const [rotation, setRotation] = useState('0')
+  const [sourcePreview, setSourcePreview] = useState<string | null>(null)
   const [status, setStatus] = useState<ProcessingStatus>('idle')
   const [error, setError] = useState<string | null>(null)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [drafts, setDrafts] = useState<Record<string, EditDraft>>({})
+  const [sourceDrafts, setSourceDrafts] = useState<Record<string, SourceDraft>>({})
+  const [editingAreaId, setEditingAreaId] = useState<string | null>(null)
+  const [confirmEdit, setConfirmEdit] = useState(false)
+  const [confirmUpload, setConfirmUpload] = useState(false)
   const [metrics, setMetrics] = useState<{
     zoomPercent: number
     gridSquareSize: string
@@ -103,19 +176,133 @@ function UploadPage({ onSaved }: UploadPageProps) {
   )
 
   const isBusy =
+    status === 'checking' ||
     status === 'cropping' ||
     status === 'tiling' ||
     status === 'saving' ||
-    status === 'discarding'
+    status === 'discarding' ||
+    status === 'deleting' ||
+    status === 'editing'
   const hasPreview = previewId !== null
-  const fieldsDisabled = isBusy || hasPreview
-  const parsedTags = tags.split(',').map((tag) => tag.trim()).filter(Boolean)
-  const hasRequiredDetails = Boolean(title.trim() && year.trim() && type.trim() && parsedTags.length)
-  const isProcessReady = Boolean(file && hasRequiredDetails)
+  const fieldsDisabled = isBusy || locked || deleteMode || editMode
+  const hasRequiredDetails = Boolean(sourceTitle.trim()) && spreads.length > 0 &&
+    (!sourceYear || /^[0-9]{4}$/.test(sourceYear)) && !sourceType.includes(',') && spreads.every((spread) =>
+    Boolean(spread.topic.trim() && spread.brand.trim() && spread.type.trim()))
+  const hasAllRegions = spreads.every((spread) => spread.region !== null)
+  const rotationValue = rotation.trim() === '' ? NaN : Number(rotation)
+  const isProcessReady = Boolean(file && hasRequiredDetails && Number.isFinite(rotationValue))
+  const editingItem = editMode ? items.find((item) => item.id === editingAreaId) : undefined
+  const hasEdits = Object.keys(drafts).length > 0 || Object.keys(sourceDrafts).length > 0
+  const savedGroups: { source: ScanSource | undefined; items: ArchiveItem[] }[] = []
+  const sourceGroups = new Map<string, { source: ScanSource; items: ArchiveItem[] }>()
+  for (const item of [...items].reverse()) {
+    if (!item.source) {
+      savedGroups.push({ source: undefined, items: [item] })
+      continue
+    }
+    let group = sourceGroups.get(item.source.id)
+    if (!group) {
+      group = { source: item.source, items: [] }
+      sourceGroups.set(item.source.id, group)
+      savedGroups.push(group)
+    }
+    group.items.push(item)
+  }
+
+  useEffect(() => {
+    if (!file) return
+    const url = URL.createObjectURL(file)
+    setSourcePreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+
+  useEffect(() => {
+    onDeleteDisabledChange(isBusy || file !== null)
+  }, [file, isBusy, onDeleteDisabledChange])
+
+  useEffect(() => () => {
+    onDeleteModeChange(false)
+    onEditModeChange(false)
+    onDeleteDisabledChange(false)
+  }, [onDeleteDisabledChange, onDeleteModeChange, onEditModeChange])
+
+  useEffect(() => {
+    if (!deleteMode) return
+    return () => {
+      setSelectedIds([])
+      setConfirmDelete(false)
+      setError(null)
+    }
+  }, [deleteMode])
+
+  useEffect(() => {
+    if (!editMode) return
+    return () => {
+      setDrafts({})
+      setSourceDrafts({})
+      setEditingAreaId(null)
+      setConfirmEdit(false)
+      setError(null)
+    }
+  }, [editMode])
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     setFile(event.target.files?.[0] ?? null)
     setError(null)
+    setStatus('idle')
+  }
+
+  function updateSpread(id: number, patch: Partial<SpreadDraft>) {
+    setSpreads((current) => current.map((spread) => spread.id === id ? { ...spread, ...patch } : spread))
+    setConfirmUpload(false)
+  }
+
+  function resetUpload() {
+    setPreviewId(null)
+    setPreviewItem(null)
+    setRotation('0')
+    setSourcePreview(null)
+    setFile(null)
+    setSourceTitle('')
+    setSourceBrand('')
+    setSourceYear('')
+    setSourceType('')
+    setSpreads([])
+    setActiveSpread(0)
+    setLocked(false)
+    setSaveStarted(false)
+    setMetrics(null)
+    setConfirmUpload(false)
+    formRef.current?.reset()
+  }
+
+  async function handleCancel() {
+    if (isBusy || !file) return
+    setError(null)
+    if (previewId) {
+      setStatus('discarding')
+      try {
+        await readResponse(await fetch(`/api/previews/${previewId}`, { method: 'DELETE' }))
+      } catch (caughtError) {
+        if (caughtError instanceof ImageProcessorError && caughtError.code === 'arena_cleanup_required' &&
+          window.confirm('Check the local archive and remove any incomplete source channel on Are.na before continuing. Have you done this?')) {
+          try {
+            await readResponse(await fetch(`/api/previews/${previewId}?arena_cleanup_confirmed=1`, { method: 'DELETE' }))
+            resetUpload()
+            setStatus('idle')
+            return
+          } catch (cleanupError) {
+            setStatus('error')
+            setError(errorMessage(cleanupError))
+            return
+          }
+        }
+        setStatus('error')
+        setError(errorMessage(caughtError))
+        return
+      }
+    }
+    resetUpload()
     setStatus('idle')
   }
 
@@ -141,20 +328,27 @@ function UploadPage({ onSaved }: UploadPageProps) {
 
   async function handleProcess(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!file || !hasRequiredDetails || isBusy || hasPreview) {
+    if (!file || !isProcessReady || isBusy || hasPreview || deleteMode || editMode) {
       return
     }
 
     setError(null)
-    setStatus('cropping')
+    setStatus('checking')
+    setLocked(true)
     const metadata = {
-      title: title.trim(),
-      date: year,
-      type: type.trim(),
-      tags: parsedTags,
+      sourceTitle: sourceTitle.trim(),
+      sourceBrand: sourceBrand.trim(),
+      sourceYear,
+      sourceType: sourceType.trim(),
+      rotation: rotationValue,
+      spreads: spreads.map((spread) => ({
+        topic: spread.topic.trim(), brand: spread.brand.trim(), date: sourceYear, type: spread.type.trim(),
+      })),
     }
 
     try {
+      await checkHelper()
+      setStatus('cropping')
       const formData = new FormData()
       formData.append('file', file)
       formData.append('metadata', JSON.stringify(metadata))
@@ -168,7 +362,6 @@ function UploadPage({ onSaved }: UploadPageProps) {
       }
 
       setPreviewId(result.previewId)
-      setCroppedSize(result)
       await createTiles(result.previewId)
     } catch (caughtError) {
       setStatus('error')
@@ -177,28 +370,25 @@ function UploadPage({ onSaved }: UploadPageProps) {
   }
 
   async function handleSave() {
-    if (!previewId || !previewItem || isBusy) {
+    if (!previewId || !previewItem || !hasAllRegions || isBusy) {
       return
     }
 
     setStatus('saving')
+    setSaveStarted(true)
     setError(null)
     try {
-      const response = await fetch(`/api/previews/${previewId}/save`, {
+      const response = await fetch(`/api/previews/${previewId}/save-source`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ regions: spreads.map((spread) => spread.region) }),
       })
-      await readResponse(response)
-      onSaved(previewItem)
-      setPreviewId(null)
-      setCroppedSize(null)
-      setPreviewItem(null)
-      setFile(null)
-      setTitle('')
-      setYear('')
-      setType('')
-      setTags('')
-      setMetrics(null)
-      formRef.current?.reset()
+      const result = await readResponse(response)
+      if (!isRecord(result) || !isArchiveItemList(result.items) || result.items.length !== spreads.length) {
+        throw new Error('The image processor returned invalid saved item data.')
+      }
+      onSaved(result.items)
+      resetUpload()
       setStatus('saved')
     } catch (caughtError) {
       setStatus('error')
@@ -206,22 +396,109 @@ function UploadPage({ onSaved }: UploadPageProps) {
     }
   }
 
-  async function handleDiscard() {
-    if (!previewId || isBusy) {
-      return
-    }
+  function toggleSelection(id: string) {
+    setSelectedIds((current) =>
+      current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id],
+    )
+    setConfirmDelete(false)
+  }
 
-    setStatus('discarding')
+  function updateDraft(item: ArchiveItem, field: EditableField, value: string) {
+    const original = {
+      topic: item.topic,
+      brand: item.brand,
+      year: item.date ? getItemYear(item.date) : '',
+      type: item.type ?? '',
+    }[field]
+    setDrafts((current) => {
+      const next = { ...current }
+      const draft = { ...next[item.id] }
+      if (value === original) delete draft[field]
+      else draft[field] = value
+      if (Object.keys(draft).length === 0) delete next[item.id]
+      else next[item.id] = draft
+      return next
+    })
+    setConfirmEdit(false)
+    setError(null)
+  }
+
+  function updateAreaDraft(item: ArchiveItem, region: ScanRegion) {
+    setDrafts((current) => ({ ...current, [item.id]: { ...current[item.id], region } }))
+    setConfirmEdit(false)
+    setError(null)
+  }
+
+  function updateSourceDraft(source: ScanSource, field: SourceField, value: string) {
+    setSourceDrafts((current) => {
+      const next = { ...current }
+      const draft = { ...next[source.id] }
+      if (value === (source[field] ?? '')) delete draft[field]
+      else draft[field] = value
+      if (Object.keys(draft).length === 0) delete next[source.id]
+      else next[source.id] = draft
+      return next
+    })
+    setConfirmEdit(false)
+    setError(null)
+  }
+
+  async function handleEdit() {
+    if (!editMode || !confirmEdit || !hasEdits || isBusy) return
+    const changes = [
+      ...Object.entries(drafts).map(([id, draft]) => ({ ...draft, id })),
+      ...Object.entries(sourceDrafts).map(([sourceId, draft]) => ({ ...draft, sourceId })),
+    ]
+    const expectedIds = new Set([
+      ...Object.keys(drafts),
+      ...items.filter((item) => item.source && sourceDrafts[item.source.id]).map((item) => item.id),
+    ])
+    setStatus('editing')
     setError(null)
     try {
-      const response = await fetch(`/api/previews/${previewId}`, {
-        method: 'DELETE',
-      })
-      await readResponse(response)
-      setPreviewId(null)
-      setCroppedSize(null)
-      setPreviewItem(null)
-      setMetrics(null)
+      await checkHelper()
+      const result = await readResponse(await fetch('/api/items/edit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(changes),
+      }))
+      if (!isRecord(result) || !isArchiveItemList(result.items)) {
+        throw new Error('The image processor returned invalid scan data.')
+      }
+      const edited = result.items
+      if (edited.length !== expectedIds.size ||
+        edited.some((item) => !expectedIds.has(item.id)) ||
+        new Set(edited.map((item) => item.id)).size !== expectedIds.size) {
+        throw new Error('The image processor returned invalid scan data.')
+      }
+      onEdited(edited)
+      setConfirmEdit(false)
+      onEditModeChange(false)
+      setStatus('idle')
+    } catch (caughtError) {
+      setStatus('error')
+      setError(errorMessage(caughtError))
+    }
+  }
+
+  async function handleDelete() {
+    if (!deleteMode || !confirmDelete || selectedIds.length === 0 || isBusy) {
+      return
+    }
+    setStatus('deleting')
+    setError(null)
+    try {
+      await checkHelper()
+      for (const id of selectedIds) {
+        const result = await readResponse(await fetch(`/api/items/${id}`, { method: 'DELETE' }))
+        if (!isRecord(result) || result.deleted !== true) {
+          throw new Error('The image processor returned invalid deletion data.')
+        }
+        onDeleted(id)
+        setSelectedIds((current) => current.filter((entry) => entry !== id))
+      }
+      setConfirmDelete(false)
+      onDeleteModeChange(false)
       setStatus('idle')
     } catch (caughtError) {
       setStatus('error')
@@ -232,20 +509,21 @@ function UploadPage({ onSaved }: UploadPageProps) {
   return (
     <section className="onboarder">
       <h1 className="visually-hidden">Upload</h1>
+      {settingsError && <p className="onboard-error" role="alert">{settingsError}</p>}
 
       <form
-        className="onboard-form"
+        className={`onboard-form image-grid--row-size-${rowSize}`}
         onSubmit={handleProcess}
         ref={formRef}
       >
         <div aria-label="Upload controls" className="explorer-toolbar upload-toolbar">
           <button
-            className={`upload-toolbar__button upload-toolbar__upload${file ? ' upload-toolbar__upload--selected' : ''}`}
-            disabled={fieldsDisabled}
-            onClick={() => fileInputRef.current?.click()}
+            className={`upload-toolbar__button upload-toolbar__upload${deleteMode ? ' upload-toolbar__upload--delete' : editMode ? ' upload-toolbar__upload--edit' : previewItem ? ' upload-toolbar__upload--ready' : file ? ' upload-toolbar__upload--selected' : ''}`}
+            disabled={deleteMode ? isBusy || selectedIds.length === 0 : editMode ? isBusy || !hasEdits : previewItem ? isBusy || !hasAllRegions : fieldsDisabled}
+            onClick={() => deleteMode ? setConfirmDelete(true) : editMode ? setConfirmEdit(true) : previewItem ? setConfirmUpload(true) : fileInputRef.current?.click()}
             type="button"
           >
-            Upload
+            {deleteMode ? 'Delete' : editMode ? 'Save' : 'Upload'}
           </button>
           <input
             accept="image/png"
@@ -256,97 +534,226 @@ function UploadPage({ onSaved }: UploadPageProps) {
             ref={fileInputRef}
             type="file"
           />
-          <output
-            aria-label="Selected file"
+          <div
             className={`explorer-search upload-toolbar__filename${file ? '' : ' upload-toolbar__filename--empty'}`}
           >
-            <span>{file?.name ?? ''}</span>
-          </output>
-          <button
-            className={`upload-toolbar__button upload-toolbar__process${isProcessReady ? ' upload-toolbar__process--selected' : ' upload-toolbar__process--incomplete'}`}
-            disabled={!isProcessReady || fieldsDisabled}
-            type="submit"
-          >
-            Process scan
-          </button>
-        </div>
-        <div className={`onboard-fields${file ? '' : ' onboard-fields--empty'}`}>
-          <FormInput
-            disabled={fieldsDisabled}
-            id="scan-title"
-            label="Name"
-            onChange={(event) => setTitle(event.target.value)}
-            required
-            type="text"
-            value={title}
-          />
-          <FormInput
-            disabled={fieldsDisabled}
-            id="scan-year"
-            inputMode="numeric"
-            label="Year"
-            maxLength={4}
-            onChange={(event) => setYear(event.target.value)}
-            pattern="[0-9]{4}"
-            required
-            type="text"
-            value={year}
-          />
-          <div className="form-field">
-            <span className="upload-field-label">Size</span>
-            <output className={croppedSize ? 'upload-size' : 'upload-size upload-size--empty'}>
-              {croppedSize
-                ? formatScanSize(croppedSize.widthInches, croppedSize.heightInches)
-                : '—'}
+            <input
+              aria-label="Source title"
+              className="upload-toolbar__source-title"
+              disabled={fieldsDisabled}
+              id="source-title"
+              onChange={(event) => setSourceTitle(event.target.value)}
+              placeholder="Source title"
+              required
+              value={sourceTitle}
+            />
+            <output aria-label="Selected file" className="upload-toolbar__file">
+              <span>{file?.name ?? ''}</span>
+              {file && <button aria-label="Cancel upload" className="upload-toolbar__cancel" disabled={isBusy} onClick={() => void handleCancel()} type="button">×</button>}
             </output>
           </div>
-          <FormInput
-            disabled={fieldsDisabled}
-            id="scan-type"
-            label="Type"
-            onChange={(event) => {
-              event.target.setCustomValidity('')
-              setType(event.target.value)
-            }}
-            onInvalid={(event) =>
-              event.currentTarget.setCustomValidity('Enter one type without commas.')
-            }
-            pattern="[^,]*"
-            required
-            type="text"
-            value={type}
-          />
-          <FormInput
-            disabled={fieldsDisabled}
-            id="scan-tags"
-            label="Tags"
-            onChange={(event) => setTags(event.target.value)}
-            required
-            type="text"
-            value={tags}
-          />
+          {deleteMode || editMode || previewItem ? (
+            <button
+              className={`upload-toolbar__button upload-toolbar__process${(deleteMode ? confirmDelete : editMode ? confirmEdit : confirmUpload) ? ' upload-toolbar__process--selected' : ' upload-toolbar__process--incomplete'}`}
+              disabled={isBusy || (deleteMode ? !confirmDelete || selectedIds.length === 0 : editMode ? !confirmEdit || !hasEdits : !confirmUpload || !hasAllRegions)}
+              onClick={() => void (deleteMode ? handleDelete() : editMode ? handleEdit() : handleSave())}
+              type="button"
+            >
+              {deleteMode || editMode || confirmUpload ? 'Confirm' : 'Process scan'}
+            </button>
+          ) : (
+            <button
+              className={`upload-toolbar__button upload-toolbar__process${isProcessReady ? ' upload-toolbar__process--selected' : ' upload-toolbar__process--incomplete'}`}
+              disabled={!isProcessReady || isBusy || deleteMode || editMode || hasPreview}
+              type="submit"
+            >
+              Process scan
+            </button>
+          )}
         </div>
+        {file && (
+          <>
+            <div className="onboard-fields">
+              <div className="onboard-fields__header">
+                {EXPLORER_FIELDS.map((field) => (
+                  <span key={field}>{field[0].toUpperCase() + field.slice(1)}</span>
+                ))}
+              </div>
+              <div className="onboard-fields__row onboard-fields__row--source">
+                <FormInput aria-label="Source topic" className={spreads.length > 0 ? undefined : 'onboard-fields__source-topic--regular'} disabled={fieldsDisabled} id="scan-source-topic" label="Topic" onChange={(event) => setSourceTitle(event.target.value)} required value={sourceTitle} />
+                <FormInput aria-label="Source brand" disabled={fieldsDisabled} id="scan-source-brand" label="Brand" onChange={(event) => setSourceBrand(event.target.value)} value={sourceBrand} />
+                <FormInput aria-label="Source year" disabled={fieldsDisabled} id="scan-source-year" inputMode="numeric" label="Year" maxLength={4} onChange={(event) => setSourceYear(event.target.value)} pattern="[0-9]{4}" value={sourceYear} />
+                <FormInput aria-label="Source type" disabled={fieldsDisabled} id="scan-source-type" label="Type" onChange={(event) => setSourceType(event.target.value)} pattern="[^,]*" value={sourceType} />
+                <div className="form-field">
+                  <output aria-label="Source size" className={previewItem ? 'upload-size' : 'upload-size upload-size--empty'}>
+                    {previewItem && previewItem.widthInches !== undefined && previewItem.heightInches !== undefined
+                      ? formatScanSize(previewItem.widthInches, previewItem.heightInches) : '—'}
+                  </output>
+                </div>
+              </div>
+              {spreads.map((spread, index) => (
+              <div
+                aria-label={previewItem ? `Select spread ${index + 1}: ${spread.topic}` : undefined}
+                aria-pressed={previewItem ? activeSpread === spread.id : undefined}
+                className={`onboard-fields__row${previewItem && activeSpread === spread.id ? ' onboard-fields__row--active' : ''}`}
+                key={spread.id}
+                onClick={previewItem ? () => setActiveSpread(spread.id) : undefined}
+                onKeyDown={previewItem ? (event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    setActiveSpread(spread.id)
+                  }
+                } : undefined}
+                role={previewItem ? 'button' : undefined}
+                tabIndex={previewItem ? 0 : undefined}
+              >
+                <FormInput aria-label={`Spread ${index + 1} Topic`} disabled={fieldsDisabled} id={`scan-topic-${spread.id}`} label="Topic" onChange={(event) => updateSpread(spread.id, { topic: event.target.value })} onKeyDown={(event) => {
+                  if (index > 0 && event.key === 'Backspace' && !spread.topic) {
+                    event.preventDefault()
+                    const previousId = spreads[index - 1].id
+                    setSpreads((current) => current.filter((entry) => entry.id !== spread.id))
+                    requestAnimationFrame(() => document.getElementById(`scan-topic-${previousId}`)?.focus())
+                  }
+                }} required value={spread.topic} />
+                <FormInput aria-label={`Spread ${index + 1} Brand`} disabled={fieldsDisabled} id={`scan-brand-${spread.id}`} label="Brand" onChange={(event) => updateSpread(spread.id, { brand: event.target.value })} required value={spread.brand} />
+                <FormInput aria-label={`Spread ${index + 1} Year`} disabled={fieldsDisabled} id={`scan-year-${spread.id}`} label="Year" readOnly value={sourceYear} />
+                <FormInput aria-label={`Spread ${index + 1} Type`} disabled={fieldsDisabled} id={`scan-type-${spread.id}`} label="Type" onChange={(event) => { event.target.setCustomValidity(''); updateSpread(spread.id, { type: event.target.value }) }} onInvalid={(event) => event.currentTarget.setCustomValidity('Enter one type without commas.')} pattern="[^,]*" required value={spread.type} />
+                <div className="form-field">
+                  <output aria-label={`Spread ${index + 1} Size`} className={spread.region ? 'upload-size' : 'upload-size upload-size--empty'}>
+                    {spread.region ? formatScanSize(spread.region.width / 400, spread.region.height / 400) : '—'}
+                  </output>
+                </div>
+              </div>
+              ))}
+            </div>
+            <button className="onboard-add" disabled={fieldsDisabled} onClick={() => {
+              const spread = emptySpread(nextSpreadId.current++)
+              if (spreads.length === 0) setActiveSpread(spread.id)
+              setSpreads((current) => [...current, spread])
+            }} type="button">Add spread</button>
+          </>
+        )}
+        {!file && <div aria-label="Saved scans" className="onboard-scans">
+          <div className={`onboard-scans__header${editMode || deleteMode ? ' onboard-scans__header--active' : ''}`}>
+            {EXPLORER_FIELDS.map((field) => (
+              <span key={field}>{field[0].toUpperCase() + field.slice(1)}</span>
+            ))}
+          </div>
+          {savedGroups.map(({ source, items: groupItems }) => (
+            <Fragment key={source?.id ?? groupItems[0].id}>
+            {source && (editMode ? (
+              <div aria-label={`${source.title} source details`} className="onboard-scan onboard-scan--source onboard-scan--group-inner onboard-scan--editing" role="group">
+                {(['title', 'brand'] as const).map((field) => (
+                  <div className="onboard-scan__editable" data-value={sourceDrafts[source.id]?.[field] ?? source[field] ?? ''} key={field}>
+                    <textarea aria-label={`${source.title} source ${field}`} disabled={isBusy} onChange={(event) => updateSourceDraft(source, field, event.target.value.replace(/[\r\n]+/g, ' '))} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} rows={1} value={sourceDrafts[source.id]?.[field] ?? source[field] ?? ''} />
+                  </div>
+                ))}
+                <input aria-label={`${source.title} source year`} disabled={isBusy} inputMode="numeric" maxLength={4} onChange={(event) => updateSourceDraft(source, 'year', event.target.value)} value={sourceDrafts[source.id]?.year ?? source.year ?? ''} />
+                <div className="onboard-scan__editable" data-value={sourceDrafts[source.id]?.type ?? source.type ?? ''}>
+                  <textarea aria-label={`${source.title} source type`} disabled={isBusy} onChange={(event) => updateSourceDraft(source, 'type', event.target.value.replace(/[\r\n]+/g, ' '))} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} rows={1} value={sourceDrafts[source.id]?.type ?? source.type ?? ''} />
+                </div>
+                <span>{formatScanSize(source.widthInches, source.heightInches)}</span>
+              </div>
+            ) : (
+              <div className={`onboard-scan onboard-scan--source onboard-scan--group-inner${deleteMode ? ' onboard-scan--source-active' : ''}`}>
+                <span>{source.title}</span><span>{source.brand ?? ''}</span><span>{source.year ?? ''}</span><span>{source.type ?? ''}</span><span>{formatScanSize(source.widthInches, source.heightInches)}</span>
+              </div>
+            ))}
+          {groupItems.map((item, index) => {
+            const groupInner = Boolean(source) && index < groupItems.length - 1
+            const selected = deleteMode && selectedIds.includes(item.id)
+            if (editMode) {
+              const draft = drafts[item.id] ?? {}
+              const sourceWidth = item.source?.widthInches ?? item.widthInches
+              const sourceHeight = item.source?.heightInches ?? item.heightInches
+              return (
+                <div
+                  aria-label={`${item.topic} details`}
+                  className={`onboard-scan onboard-scan--editing${groupInner ? ' onboard-scan--group-inner' : ''}`}
+                  key={item.id}
+                  onClick={(event) => {
+                    if (!isBusy && !(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLTextAreaElement)) setEditingAreaId(item.id)
+                  }}
+                  onKeyDown={(event) => {
+                    if (!isBusy && event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                      event.preventDefault()
+                      setEditingAreaId(item.id)
+                    }
+                  }}
+                  role="group"
+                  tabIndex={0}
+                >
+                  <div className="onboard-scan__editable" data-value={draft.topic ?? item.topic}>
+                    <textarea aria-label={`${item.topic} topic`} disabled={isBusy} onChange={(event) => updateDraft(item, 'topic', event.target.value.replace(/[\r\n]+/g, ' '))} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} rows={1} value={draft.topic ?? item.topic} />
+                  </div>
+                  <div className="onboard-scan__editable" data-value={draft.brand ?? item.brand}>
+                    <textarea aria-label={`${item.topic} brand`} disabled={isBusy} onChange={(event) => updateDraft(item, 'brand', event.target.value.replace(/[\r\n]+/g, ' '))} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} rows={1} value={draft.brand ?? item.brand} />
+                  </div>
+                  {source ? (
+                    <input aria-label={`${item.topic} year`} readOnly value={sourceDrafts[source.id]?.year ?? source.year ?? ''} />
+                  ) : (
+                    <input aria-label={`${item.topic} year`} disabled={isBusy} inputMode="numeric" maxLength={4} onChange={(event) => updateDraft(item, 'year', event.target.value)} value={draft.year ?? (item.date ? getItemYear(item.date) : '')} />
+                  )}
+                  <div className="onboard-scan__editable" data-value={draft.type ?? item.type ?? ''}>
+                    <textarea aria-label={`${item.topic} type`} disabled={isBusy} onChange={(event) => updateDraft(item, 'type', event.target.value.replace(/[\r\n]+/g, ' '))} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} rows={1} value={draft.type ?? item.type ?? ''} />
+                  </div>
+                  <button
+                    aria-label={`Edit ${item.topic} area`}
+                    aria-pressed={editingAreaId === item.id}
+                    disabled={isBusy}
+                    onClick={() => setEditingAreaId(item.id)}
+                    type="button"
+                  >{draft.region && item.tileConfig && sourceWidth !== undefined && sourceHeight !== undefined
+                    ? formatScanSize(
+                      draft.region.width * sourceWidth / item.tileConfig.width,
+                      draft.region.height * sourceHeight / item.tileConfig.height,
+                    )
+                    : item.widthInches !== undefined && item.heightInches !== undefined
+                      ? formatScanSize(item.widthInches, item.heightInches) : '—'}</button>
+                </div>
+              )
+            }
+            const contents = (
+              <>
+                <span>{item.topic}</span>
+                <span>{item.brand}</span>
+                <span>{getItemYear(item.date)}</span>
+                <span>{item.type ?? ''}</span>
+                <span>{item.widthInches !== undefined && item.heightInches !== undefined
+                  ? formatScanSize(item.widthInches, item.heightInches) : '—'}</span>
+              </>
+            )
+            return deleteMode ? (
+              <button
+                aria-pressed={selected}
+                className={`onboard-scan onboard-scan--selectable${selected ? ' onboard-scan--selected' : ''}${groupInner ? ' onboard-scan--group-inner' : ''}`}
+                disabled={isBusy}
+                key={item.id}
+                onClick={() => toggleSelection(item.id)}
+                type="button"
+              >
+                {contents}
+              </button>
+            ) : <div className={`onboard-scan${groupInner ? ' onboard-scan--group-inner' : ''}`} key={item.id}>{contents}</div>
+          })}
+            </Fragment>
+          ))}
+        </div>}
       </form>
 
-      {status === 'cropping' && (
-        <p aria-live="polite" className="onboard-status" role="status">
-          Cropping transparent margins.
-        </p>
-      )}
-      {status === 'tiling' && (
-        <p aria-live="polite" className="onboard-status" role="status">
-          Creating tile levels.
-        </p>
+      {(status === 'checking' || status === 'cropping' || status === 'tiling') && (
+        <ProcessingFeedback key={status} status={status} />
       )}
       {status === 'saving' && (
         <p aria-live="polite" className="onboard-status" role="status">
           Saving item.
         </p>
       )}
-      {status === 'discarding' && (
-        <p aria-live="polite" className="onboard-status" role="status">
-          Discarding preview.
-        </p>
+      {status === 'deleting' && (
+        <p aria-live="polite" className="onboard-status" role="status">Deleting scans.</p>
+      )}
+      {status === 'editing' && (
+        <p aria-live="polite" className="onboard-status" role="status">Saving changes.</p>
       )}
       {status === 'saved' && (
         <p aria-live="polite" className="onboard-status" role="status">
@@ -359,62 +766,110 @@ function UploadPage({ onSaved }: UploadPageProps) {
         </p>
       )}
 
+      {editingItem && (
+        <div className="onboard-preview">
+          {editingItem.tileConfig && (editingItem.source || (editingItem.widthInches && editingItem.heightInches)) ? (
+            <div className="viewer-layout">
+              <Suspense fallback={<div className="viewer-canvas viewer-canvas--loading" role="status">Loading scan</div>}>
+                <DeepZoomViewer
+                  imagePath=""
+                  tileConfig={editingItem.tileConfig}
+                  widthInches={editingItem.source?.widthInches ?? editingItem.widthInches}
+                  heightInches={editingItem.source?.heightInches ?? editingItem.heightInches}
+                  title={editingItem.topic}
+                  onMetricsChange={handleMetricsChange}
+                  overlayReadings={{
+                    zoomText: metrics ? `${metrics.zoomPercent}%` : '—',
+                    gridText: metrics?.gridSquareSize ?? '—',
+                  }}
+                  regionEditor={{
+                    regions: [{
+                      id: editingItem.id,
+                      title: editingItem.topic,
+                      region: drafts[editingItem.id]?.region ?? editingItem.source?.region ?? {
+                        x: 0, y: 0, width: editingItem.tileConfig.width, height: editingItem.tileConfig.height,
+                      },
+                    }],
+                    activeId: editingItem.id,
+                    disabled: isBusy,
+                    onChange: (_id, region) => updateAreaDraft(editingItem, region),
+                  }}
+                />
+              </Suspense>
+            </div>
+          ) : <p className="onboard-error" role="alert">This scan's source tiles are unavailable for editing.</p>}
+        </div>
+      )}
+      {file && !hasPreview && sourcePreview && (
+        <div className="onboard-preview">
+          <div className="onboard-rotation">
+            <FormInput
+              disabled={fieldsDisabled}
+              id="scan-rotation"
+              label="Rotation (degrees)"
+              onChange={(event) => setRotation(event.target.value)}
+              required
+              step="0.1"
+              type="number"
+              value={rotation}
+            />
+          </div>
+          {!Number.isFinite(rotationValue) && <p className="onboard-error" role="alert">Enter a valid rotation in degrees.</p>}
+          <div className="viewer-layout onboard-source-preview">
+            <Suspense fallback={<div className="viewer-canvas viewer-canvas--loading" role="status">Loading scan</div>}>
+              <DeepZoomViewer
+                imagePath={sourcePreview}
+                sourcePixelsPerInch={400}
+                sourceRotation={Number.isFinite(rotationValue) ? rotationValue : 0}
+                title="Source rotation preview"
+                onMetricsChange={handleMetricsChange}
+                overlayReadings={{
+                  zoomText: metrics ? `${metrics.zoomPercent}%` : '—',
+                  gridText: metrics?.gridSquareSize ?? '—',
+                }}
+              />
+            </Suspense>
+          </div>
+        </div>
+      )}
       {hasPreview && (
         <div className="onboard-preview">
           {previewItem ? (
-            <div className="viewer-layout">
-              <Suspense
-                fallback={
-                  <div
-                    className="viewer-canvas viewer-canvas--loading"
-                    role="status"
-                  >
-                    Loading scan
-                  </div>
-                }
-              >
-                <DeepZoomViewer
-                  imagePath={previewItem.imagePath}
-                  tileConfig={previewItem.tileConfig}
-                  widthInches={previewItem.widthInches}
-                  heightInches={previewItem.heightInches}
-                  title={previewItem.title}
-                  onMetricsChange={handleMetricsChange}
-                />
-              </Suspense>
-              <aside aria-label="Scan details" className="viewer-details">
-                <div className="viewer-footer">
-                  <span className="viewer-zoom" aria-label={`Zoom: ${metrics ? `${metrics.zoomPercent}%` : 'unavailable'}`}>
-                    {metrics ? `${metrics.zoomPercent}%` : '—'}
-                  </span>
-                  <time dateTime={previewItem.date}>{getItemYear(previewItem.date)}</time>
-                  <span className="viewer-size">
-                    {previewItem.widthInches !== undefined && previewItem.heightInches !== undefined
-                      ? formatScanSize(previewItem.widthInches, previewItem.heightInches)
-                      : '—'}
-                  </span>
-                  <span className="viewer-type">{previewItem.type ?? ''}</span>
-                  <span className="viewer-grid-size" aria-label={`Grid square size: ${metrics?.gridSquareSize ?? 'unavailable'}`}>
-                    {metrics?.gridSquareSize ?? '—'}
-                  </span>
-                </div>
-              </aside>
-            </div>
-          ) : (
-            <p className="onboard-status" role="status">
-              The scan was cropped. Retry tile creation or discard this preview.
-            </p>
-          )}
-          <div className="onboard-actions">
-            {previewItem ? (
-              <Button
-                disabled={isBusy}
-                onClick={() => void handleSave()}
-                type="button"
-              >
-                Save
-              </Button>
-            ) : (
+            <>
+              <div className="viewer-layout">
+                <Suspense
+                  fallback={
+                    <div
+                      className="viewer-canvas viewer-canvas--loading"
+                      role="status"
+                    >
+                      Loading scan
+                    </div>
+                  }
+                >
+                  <DeepZoomViewer
+                    imagePath={previewItem.imagePath}
+                    tileConfig={previewItem.tileConfig}
+                    widthInches={previewItem.widthInches}
+                    heightInches={previewItem.heightInches}
+                    title={previewItem.topic}
+                    onMetricsChange={handleMetricsChange}
+                    overlayReadings={{
+                      zoomText: metrics ? `${metrics.zoomPercent}%` : '—',
+                      gridText: metrics?.gridSquareSize ?? '—',
+                    }}
+                    regionEditor={{
+                      regions: spreads.map((spread) => ({ id: String(spread.id), title: spread.topic, region: spread.region })),
+                      activeId: String(activeSpread),
+                      disabled: isBusy || saveStarted,
+                      onChange: (id, region) => updateSpread(Number(id), { region }),
+                    }}
+                  />
+                </Suspense>
+              </div>
+            </>
+          ) : status === 'error' ? (
+            <div className="onboard-actions">
               <Button
                 disabled={isBusy}
                 onClick={() => void createTiles(previewId)}
@@ -422,16 +877,8 @@ function UploadPage({ onSaved }: UploadPageProps) {
               >
                 Retry tiles
               </Button>
-            )}
-            <Button
-              disabled={isBusy}
-              onClick={() => void handleDiscard()}
-              type="button"
-              variant="quiet"
-            >
-              Discard
-            </Button>
-          </div>
+            </div>
+          ) : null}
         </div>
       )}
     </section>
