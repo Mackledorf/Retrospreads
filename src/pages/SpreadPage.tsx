@@ -22,7 +22,7 @@ function SpreadPage({ items, onZoomChange }: SpreadPageProps) {
   const sourceItem = item?.source ? items.find((entry) => entry.source?.id === item.source?.id) : item
   const [metrics, setMetrics] = useState<{
     itemId: string | undefined
-    zoomPercent: number
+    zoomPercent: number | null
     gridSquareSize: string
   } | null>(null)
   const [measure, setMeasure] = useState<{
@@ -31,7 +31,7 @@ function SpreadPage({ items, onZoomChange }: SpreadPageProps) {
     measurement: ViewerMeasurement
   } | null>(null)
   const handleMetricsChange = useCallback(
-    (zoomPercent: number, gridSquareSize: string) => {
+    (zoomPercent: number | null, gridSquareSize: string) => {
       setMetrics({ itemId, zoomPercent, gridSquareSize })
     },
     [itemId],
@@ -55,7 +55,7 @@ function SpreadPage({ items, onZoomChange }: SpreadPageProps) {
   }
 
   const currentMetrics = metrics?.itemId === itemId ? metrics : null
-  const zoomText = currentMetrics ? `${currentMetrics.zoomPercent}%` : '—'
+  const zoomText = currentMetrics?.zoomPercent != null ? `${currentMetrics.zoomPercent}%` : '—'
   const gridText = currentMetrics?.gridSquareSize ?? '—'
   const currentMeasure = measure?.itemId === itemId && measure?.active ? measure : null
 
@@ -76,6 +76,7 @@ function SpreadPage({ items, onZoomChange }: SpreadPageProps) {
             tileConfig={sourceItem?.tileConfig}
             widthInches={item.source?.widthInches ?? item.widthInches}
             heightInches={item.source?.heightInches ?? item.heightInches}
+            contentRegion={item.source ? undefined : item.contentRegion}
             title={item.topic}
             onMetricsChange={handleMetricsChange}
             onZoomChange={handleZoomChange}

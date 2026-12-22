@@ -12,11 +12,13 @@ const DeepZoomViewer = lazy(() => import('../components/DeepZoomViewer'))
 type UploadPageProps = {
   deleteMode: boolean
   editMode: boolean
+  sourceMode: boolean
   items: ArchiveItem[]
   rowSize: RowSize
   settingsError: string | null
   onDeleteModeChange: (active: boolean) => void
   onEditModeChange: (active: boolean) => void
+  onSourceModeChange: (active: boolean) => void
   onDeleteDisabledChange: (disabled: boolean) => void
   onDeleted: (id: string) => void
   onEdited: (items: ArchiveItem[]) => void
@@ -32,6 +34,7 @@ type ProcessingStatus =
   | 'saving'
   | 'deleting'
   | 'editing'
+  | 'replacing'
   | 'discarding'
   | 'saved'
   | 'error'
@@ -104,7 +107,7 @@ function errorMessage(error: unknown): string {
 
 async function checkHelper() {
   const health = await readResponse(await fetch('/api/health'))
-  if (!isRecord(health) || health.status !== 'ready' || health.version !== 14) {
+  if (!isRecord(health) || health.status !== 'ready' || health.version !== 16) {
     throw new Error('Restart the local image processor before continuing.')
   }
 }
@@ -139,7 +142,7 @@ function ProcessingFeedback({ status }: { status: 'checking' | 'cropping' | 'til
   )
 }
 
-function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDeleteModeChange, onEditModeChange, onDeleteDisabledChange, onDeleted, onEdited, onSaved }: UploadPageProps) {
+function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settingsError, onDeleteModeChange, onEditModeChange, onSourceModeChange, onDeleteDisabledChange, onDeleted, onEdited, onSaved }: UploadPageProps) {
   const [file, setFile] = useState<File | null>(null)
   const [sourceTitle, setSourceTitle] = useState('')
   const [sourceBrand, setSourceBrand] = useState('')
@@ -154,9 +157,14 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
   const [previewItem, setPreviewItem] = useState<ArchiveItem | null>(null)
   const [rotation, setRotation] = useState('0')
   const [sourcePreview, setSourcePreview] = useState<string | null>(null)
+  const [sourcePreviewRegion, setSourcePreviewRegion] = useState<ScanRegion | null>(null)
   const [status, setStatus] = useState<ProcessingStatus>('idle')
   const [error, setError] = useState<string | null>(null)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [replacementId, setReplacementId] = useState<string | null>(null)
+  const [replacementRotation, setReplacementRotation] = useState('0')
+  const [cleanupMessage, setCleanupMessage] = useState<string | null>(null)
+  const [replacementSaved, setReplacementSaved] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, EditDraft>>({})
   const [sourceDrafts, setSourceDrafts] = useState<Record<string, SourceDraft>>({})
@@ -164,13 +172,13 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
   const [confirmEdit, setConfirmEdit] = useState(false)
   const [confirmUpload, setConfirmUpload] = useState(false)
   const [metrics, setMetrics] = useState<{
-    zoomPercent: number
+    zoomPercent: number | null
     gridSquareSize: string
   } | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const handleMetricsChange = useCallback(
-    (zoomPercent: number, gridSquareSize: string) => {
+    (zoomPercent: number | null, gridSquareSize: string) => {
       setMetrics({ zoomPercent, gridSquareSize })
     },
     [],
@@ -184,6 +192,7 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
     status === 'discarding' ||
     status === 'deleting' ||
     status === 'editing'
+    || status === 'replacing'
   const hasPreview = previewId !== null
   const fieldsDisabled = isBusy || locked || deleteMode || editMode
   const hasRequiredDetails = Boolean(sourceTitle.trim()) &&
@@ -223,11 +232,58 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
   }
 
   useEffect(() => {
-    if (!file) return
+    if (!file || sourceMode) return
     const url = URL.createObjectURL(file)
+    const image = new Image()
+    let active = true
     setSourcePreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [file])
+    setSourcePreviewRegion(null)
+    image.onload = () => {
+      if (!active) return
+      const scale = Math.min(1, 2048 / Math.max(image.naturalWidth, image.naturalHeight))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+      const context = canvas.getContext('2d', { willReadFrequently: true })
+      if (!context) {
+        setError('The scan preview could not be drawn.')
+        return
+      }
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
+      let left = canvas.width
+      let top = canvas.height
+      let right = 0
+      let bottom = 0
+      for (let y = 0; y < canvas.height; y += 1) {
+        for (let x = 0; x < canvas.width; x += 1) {
+          if (pixels[(y * canvas.width + x) * 4 + 3] < 128) continue
+          left = Math.min(left, x)
+          top = Math.min(top, y)
+          right = Math.max(right, x + 1)
+          bottom = Math.max(bottom, y + 1)
+        }
+      }
+      if (right <= left || bottom <= top) {
+        setError('The scan is fully transparent.')
+        return
+      }
+      setSourcePreviewRegion({
+        x: left * image.naturalWidth / canvas.width,
+        y: top * image.naturalHeight / canvas.height,
+        width: (right - left) * image.naturalWidth / canvas.width,
+        height: (bottom - top) * image.naturalHeight / canvas.height,
+      })
+    }
+    image.onerror = () => {
+      if (active) setError('The scan preview could not be read.')
+    }
+    image.src = url
+    return () => {
+      active = false
+      URL.revokeObjectURL(url)
+    }
+  }, [file, sourceMode])
 
   useEffect(() => {
     onDeleteDisabledChange(isBusy || file !== null)
@@ -236,8 +292,33 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
   useEffect(() => () => {
     onDeleteModeChange(false)
     onEditModeChange(false)
+    onSourceModeChange(false)
     onDeleteDisabledChange(false)
-  }, [onDeleteDisabledChange, onDeleteModeChange, onEditModeChange])
+  }, [onDeleteDisabledChange, onDeleteModeChange, onEditModeChange, onSourceModeChange])
+
+  useEffect(() => {
+    if (!sourceMode) {
+      setReplacementId(null)
+      setReplacementRotation('0')
+      setCleanupMessage(null)
+      return
+    }
+    let active = true
+    async function cleanOldTiles() {
+      try {
+        await checkHelper()
+        const result = await readResponse(await fetch('/api/replacement-cleanups', { method: 'POST' }))
+        if (!isRecord(result) || typeof result.pending !== 'number' || typeof result.cleaned !== 'number') {
+          throw new Error('The image processor returned invalid cleanup data.')
+        }
+        if (active && result.pending > 0) setCleanupMessage('Publish the updated site, then open Source again to remove old tiles from their channel.')
+      } catch (caughtError) {
+        if (active) setCleanupMessage(errorMessage(caughtError))
+      }
+    }
+    void cleanOldTiles()
+    return () => { active = false }
+  }, [sourceMode])
 
   useEffect(() => {
     if (!deleteMode) return
@@ -260,6 +341,7 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
   }, [editMode])
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    setReplacementSaved(false)
     setFile(event.target.files?.[0] ?? null)
     setError(null)
     setStatus('idle')
@@ -275,6 +357,7 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
     setPreviewItem(null)
     setRotation('0')
     setSourcePreview(null)
+    setSourcePreviewRegion(null)
     setFile(null)
     setSourceTitle('')
     setSourceBrand('')
@@ -341,6 +424,31 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
 
   async function handleProcess(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (sourceMode) {
+      if (!file || !replacementId || isBusy || replacementRotation.trim() === '' || !Number.isFinite(Number(replacementRotation))) return
+      setError(null)
+      setStatus('checking')
+      try {
+        await checkHelper()
+        setStatus('replacing')
+        const formData = new FormData()
+        formData.append('file', file)
+        formData.append('metadata', JSON.stringify({ id: replacementId, rotation: Number(replacementRotation) }))
+        const result = await readResponse(await fetch('/api/items/replace-source', { method: 'POST', body: formData }))
+        if (!isRecord(result) || !isArchiveItemList(result.items) || result.items.length === 0) {
+          throw new Error('The image processor returned invalid scan data.')
+        }
+        onEdited(result.items)
+        resetUpload()
+        onSourceModeChange(false)
+        setReplacementSaved(true)
+        setStatus('saved')
+      } catch (caughtError) {
+        setStatus('error')
+        setError(errorMessage(caughtError))
+      }
+      return
+    }
     if (!file || !isProcessReady || isBusy || hasPreview || deleteMode || editMode) {
       return
     }
@@ -544,7 +652,7 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
         <div aria-label="Upload controls" className="explorer-toolbar upload-toolbar">
           <button
             className={`upload-toolbar__button upload-toolbar__upload${deleteMode ? ' upload-toolbar__upload--delete' : editMode ? ' upload-toolbar__upload--edit' : previewItem ? ' upload-toolbar__upload--ready' : file ? ' upload-toolbar__upload--selected' : ''}`}
-            disabled={deleteMode ? isBusy || selectedIds.length === 0 : editMode ? isBusy || !hasEdits : previewItem ? isBusy || !hasAllRegions : fieldsDisabled}
+            disabled={sourceMode ? isBusy || !replacementId : deleteMode ? isBusy || selectedIds.length === 0 : editMode ? isBusy || !hasEdits : previewItem ? isBusy || !hasAllRegions : fieldsDisabled}
             onClick={() => deleteMode ? setConfirmDelete(true) : editMode ? setConfirmEdit(true) : previewItem ? setConfirmUpload(true) : fileInputRef.current?.click()}
             type="button"
           >
@@ -578,15 +686,15 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
             </button>
           ) : (
             <button
-              className={`upload-toolbar__button upload-toolbar__process${isProcessReady ? ' upload-toolbar__process--selected' : ' upload-toolbar__process--incomplete'}`}
-              disabled={!isProcessReady || isBusy || deleteMode || editMode || hasPreview}
+              className={`upload-toolbar__button upload-toolbar__process${(sourceMode ? Boolean(file && replacementId && replacementRotation.trim() && Number.isFinite(Number(replacementRotation))) : isProcessReady) ? ' upload-toolbar__process--selected' : ' upload-toolbar__process--incomplete'}`}
+              disabled={(sourceMode ? !file || !replacementId || !replacementRotation.trim() || !Number.isFinite(Number(replacementRotation)) : !isProcessReady) || isBusy || deleteMode || editMode || hasPreview}
               type="submit"
             >
               Process scan
             </button>
           )}
         </div>
-        {file && (
+        {file && !sourceMode && (
           <>
             <div className="onboard-fields">
               <div className="onboard-fields__header">
@@ -659,7 +767,7 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
           </>
         )}
         {!file && <div aria-label="Saved scans" className="onboard-scans">
-          <div className={`onboard-scans__header${editMode || deleteMode ? ' onboard-scans__header--active' : ''}`}>
+          <div className={`onboard-scans__header${editMode || deleteMode || sourceMode ? ' onboard-scans__header--active' : ''}`}>
             {EXPLORER_FIELDS.map((field) => (
               <span key={field}>{field[0].toUpperCase() + field.slice(1)}</span>
             ))}
@@ -679,6 +787,10 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
                 </div>
                 <span>{formatScanSize(source.widthInches, source.heightInches)}</span>
               </div>
+            ) : sourceMode ? (
+              <button aria-pressed={replacementId === source.id} className={`onboard-scan onboard-scan--source onboard-scan--group-inner onboard-scan--selectable${replacementId === source.id ? ' onboard-scan--source-selected' : ''}`} disabled={isBusy} onClick={() => { setReplacementId(source.id); setReplacementRotation(String(source.rotation ?? 0)); setError(null) }} type="button">
+                <span>{source.title}</span><span>{source.brand ?? ''}</span><span>{source.year ?? ''}</span><span>{source.type ?? ''}</span><span>{formatScanSize(source.widthInches, source.heightInches)}</span>
+              </button>
             ) : (
               <div className={`onboard-scan onboard-scan--source onboard-scan--group-inner${deleteMode ? ' onboard-scan--source-active' : ''}`}>
                 <span>{source.title}</span><span>{source.brand ?? ''}</span><span>{source.year ?? ''}</span><span>{source.type ?? ''}</span><span>{formatScanSize(source.widthInches, source.heightInches)}</span>
@@ -748,7 +860,9 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
                   ? formatScanSize(item.widthInches, item.heightInches) : '—'}</span>
               </>
             )
-            return deleteMode ? (
+            return sourceMode && !source ? (
+              <button aria-pressed={replacementId === item.id} className={`onboard-scan onboard-scan--selectable${replacementId === item.id ? ' onboard-scan--source-selected' : ''}`} disabled={isBusy} key={item.id} onClick={() => { setReplacementId(item.id); setReplacementRotation(String(item.sourceRotation ?? 0)); setError(null) }} type="button">{contents}</button>
+            ) : deleteMode ? (
               <button
                 aria-pressed={selected}
                 className={`onboard-scan onboard-scan--selectable${selected ? ' onboard-scan--selected' : ''}${groupInner ? ' onboard-scan--group-inner' : ''}`}
@@ -766,6 +880,16 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
         </div>}
       </form>
 
+      {sourceMode && file && (
+        <div className="onboard-rotation">
+          <FormInput id="replacement-rotation" label="Original rotation (degrees)" type="number" step="0.1" disabled={isBusy} value={replacementRotation} onChange={(event) => setReplacementRotation(event.target.value)} />
+        </div>
+      )}
+      {sourceMode && status === 'replacing' && <p aria-live="polite" className="onboard-status" role="status">Replacing scan source.</p>}
+      {sourceMode && status === 'checking' && <p aria-live="polite" className="onboard-status" role="status">Checking the image processor.</p>}
+      {sourceMode && file && error && <p className="onboard-error" role="alert">{error}</p>}
+      {sourceMode && cleanupMessage && <p className="onboard-status" role="status">{cleanupMessage}</p>}
+
       {!file && status === 'saving' && (
         <p aria-live="polite" className="onboard-status" role="status">
           Saving item.
@@ -779,7 +903,7 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
       )}
       {status === 'saved' && (
         <p aria-live="polite" className="onboard-status" role="status">
-          Item saved. <Link to="/spreads">Open Explorer</Link>
+          {replacementSaved ? 'Source replaced. Publish the site, then open Source to remove old tiles from their channel.' : 'Item saved.'} <Link to="/spreads">Open Explorer</Link>
         </p>
       )}
       {error && !file && (
@@ -801,7 +925,7 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
                   title={editingItem.topic}
                   onMetricsChange={handleMetricsChange}
                   overlayReadings={{
-                    zoomText: metrics ? `${metrics.zoomPercent}%` : '—',
+                    zoomText: metrics?.zoomPercent != null ? `${metrics.zoomPercent}%` : '—',
                     gridText: metrics?.gridSquareSize ?? '—',
                   }}
                   regionEditor={{
@@ -822,7 +946,7 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
           ) : <p className="onboard-error" role="alert">This scan's source tiles are unavailable for editing.</p>}
         </div>
       )}
-      {file && !hasPreview && sourcePreview && (
+      {file && !sourceMode && !hasPreview && sourcePreview && (
         <div className="onboard-preview">
           <div className="onboard-rotation">
             <FormInput
@@ -843,10 +967,11 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
                 imagePath={sourcePreview}
                 sourcePixelsPerInch={400}
                 sourceRotation={Number.isFinite(rotationValue) ? rotationValue : 0}
+                contentRegion={sourcePreviewRegion ?? undefined}
                 title="Source rotation preview"
                 onMetricsChange={handleMetricsChange}
                 overlayReadings={{
-                  zoomText: metrics ? `${metrics.zoomPercent}%` : '—',
+                  zoomText: metrics?.zoomPercent != null ? `${metrics.zoomPercent}%` : '—',
                   gridText: metrics?.gridSquareSize ?? '—',
                 }}
               />
@@ -877,7 +1002,7 @@ function UploadPage({ deleteMode, editMode, items, rowSize, settingsError, onDel
                     title={previewItem.topic}
                     onMetricsChange={handleMetricsChange}
                     overlayReadings={{
-                      zoomText: metrics ? `${metrics.zoomPercent}%` : '—',
+                      zoomText: metrics?.zoomPercent != null ? `${metrics.zoomPercent}%` : '—',
                       gridText: metrics?.gridSquareSize ?? '—',
                     }}
                     regionEditor={spreads.length ? {

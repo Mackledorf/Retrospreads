@@ -1,9 +1,25 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { clampToSource, getOpeningView, gridLinePositions, hoveredRegionId, regionContains, regionCorners, regionFromEdge, zoomCenter } from '../src/components/viewerGeometry.ts'
+import { calibrateScreen, CARD_WIDTH_INCHES, parseCalibration } from '../src/data/screenCalibration.ts'
 
 const source = { width: 5800, height: 4604 }
 const viewport = { width: 867, height: 594 }
+
+test('screen calibration converts a card measurement and rejects changed screens', () => {
+  const screen = { density: 2, width: 1366, height: 768 }
+  const calibration = calibrateScreen(128 * CARD_WIDTH_INCHES, screen)
+  assert.equal(calibration.pixelsPerInch, 128)
+  assert.deepEqual(parseCalibration(calibration, screen), calibration)
+  assert.equal(parseCalibration(calibration, { ...screen, density: 1 }), null)
+  assert.equal(parseCalibration({ ...calibration, pixelsPerInch: -1 }, screen), null)
+  assert.throws(() => calibrateScreen(0, screen))
+})
+
+test('opening fit uses calibrated physical size for its 300% cap', () => {
+  const region = { x: 0, y: 0, width: 657, height: 663 }
+  assert.equal(getOpeningView({ source: region, region, viewport: { width: 1000, height: 1000 }, pixelsPerInch: 400, screenPixelsPerInch: 128, isItemViewer: true }).imageZoom, 3 * 128 / 400)
+})
 
 test('pan limits stay at the source edges and corners', () => {
   const size = { width: 100, height: 80 }

@@ -8,6 +8,7 @@ import logging
 import re
 import shutil
 import tempfile
+import time
 import unicodedata
 import uuid
 from email import policy
@@ -20,7 +21,7 @@ from urllib.parse import parse_qs, urlparse
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageChops, ImageFilter, ImageOps, ImageStat, UnidentifiedImageError
 
 from scripts import arena
 
@@ -37,6 +38,7 @@ TILE_QUALITY = 85
 THUMBNAIL_MAX_SIDES = (1024, 3072)
 LOGGER = logging.getLogger("onboarder")
 PREVIEW_IMAGES: dict[str, Image.Image] = {}
+SOLID_ALPHA_THRESHOLD = 128
 
 
 class ProcessingError(Exception):
@@ -117,7 +119,7 @@ def normalize_metadata(value: object) -> dict[str, object]:
 
 
 def read_multipart_request(
-    handler: BaseHTTPRequestHandler,
+    handler: BaseHTTPRequestHandler, *, replacement: bool = False,
 ) -> tuple[bytes, dict[str, object]]:
     try:
         content_length = int(handler.headers.get("Content-Length", "0"))
@@ -159,10 +161,51 @@ def read_multipart_request(
     except json.JSONDecodeError as error:
         raise ProcessingError("Item details are invalid.") from error
 
+    if replacement:
+        if not isinstance(metadata_value, dict):
+            raise ProcessingError("Replacement details are invalid.")
+        return upload, metadata_value
     return upload, normalize_metadata(metadata_value)
 
 
-def crop_transparent_scan(upload: bytes, source_dpi: int) -> Image.Image:
+def trim_transparent_image(image: Image.Image) -> tuple[Image.Image, tuple[int, int, int, int]]:
+    rgba = image.convert("RGBA")
+    solid = rgba.getchannel("A").point(
+        lambda alpha: 255 if alpha >= SOLID_ALPHA_THRESHOLD else 0
+    )
+    solid = solid.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    bounds = solid.getbbox()
+    solid.close()
+    if rgba is not image:
+        rgba.close()
+    if bounds is None:
+        raise ProcessingError("The PNG is fully transparent.")
+    return image.crop(bounds), bounds
+
+
+def trim_region_image(
+    image: Image.Image, region: dict[str, float]
+) -> tuple[Image.Image, dict[str, float]]:
+    trimmed, bounds = trim_transparent_image(image)
+    if bounds == (0, 0, image.width, image.height):
+        trimmed.close()
+        return image.copy(), {**region}
+    left, top, right, bottom = bounds
+    scale_x = region["width"] / image.width
+    scale_y = region["height"] / image.height
+    local_x = left * scale_x
+    local_y = top * scale_y
+    angle = radians(region.get("angle", 0))
+    return trimmed, {
+        **region,
+        "x": region["x"] + local_x * cos(angle) - local_y * sin(angle),
+        "y": region["y"] + local_x * sin(angle) + local_y * cos(angle),
+        "width": (right - left) * scale_x,
+        "height": (bottom - top) * scale_y,
+    }
+
+
+def crop_transparent_scan(upload: bytes, source_dpi: int, geometry: dict[str, object] | None = None) -> Image.Image:
     try:
         source = Image.open(BytesIO(upload))
     except UnidentifiedImageError as error:
@@ -189,10 +232,15 @@ def crop_transparent_scan(upload: bytes, source_dpi: int) -> Image.Image:
         rgba = source.crop(
             (left, top, left + sheet_width, top + sheet_height)
         ).convert("RGBA")
-        bounds = rgba.getchannel("A").getbbox()
-        if bounds is None:
-            raise ProcessingError("The PNG is fully transparent.")
-        return rgba.crop(bounds)
+        cropped, bounds = trim_transparent_image(rgba)
+        if geometry is not None:
+            geometry.update({
+                "inputSize": [source.width, source.height],
+                "sheet": [left, top, left + sheet_width, top + sheet_height],
+                "crop": list(bounds),
+            })
+        rgba.close()
+        return cropped
 
 
 def get_level_dimensions(
@@ -538,10 +586,15 @@ def edit_items(changes: object) -> list[dict[str, object]]:
             thumbnail_dir = THUMBNAILS_DIR / item["id"] / uuid.uuid4().hex
             thumbnail_dir.mkdir(parents=True, exist_ok=False)
             staged.append(thumbnail_dir)
-            with crop_published_region(config, source["region"]) as cropped:
-                variants = write_explorer_thumbnails(
-                    cropped, thumbnail_dir, f"/scan-thumbnails/{item['id']}/{thumbnail_dir.name}"
-                )
+            with crop_published_region(config, source["region"]) as untrimmed:
+                cropped, tight_region = trim_region_image(untrimmed, source["region"])
+                source = {**source, "region": tight_region}
+                try:
+                    variants = write_explorer_thumbnails(
+                        cropped, thumbnail_dir, f"/scan-thumbnails/{item['id']}/{thumbnail_dir.name}"
+                    )
+                finally:
+                    cropped.close()
             item["source"] = source
             item["widthInches"] = source["region"]["width"] * source["widthInches"] / config["width"]
             item["heightInches"] = source["region"]["height"] * source["heightInches"] / config["height"]
@@ -599,6 +652,72 @@ def remove_old_thumbnails(item_id: str, paths: list[object]) -> None:
             LOGGER.exception("Could not remove an old thumbnail directory at %s", directory)
 
 
+def tighten_saved_spread_regions() -> list[str]:
+    items = read_items()
+    staged: list[Path] = []
+    old_paths: list[tuple[str, list[object]]] = []
+    changed: list[str] = []
+    try:
+        for item in items:
+            source = item.get("source")
+            config = item.get("tileConfig")
+            item_id = item.get("id")
+            if (not isinstance(config, dict) or type(config.get("width")) is not int or
+                    type(config.get("height")) is not int or not isinstance(item_id, str) or
+                    not re.fullmatch(r"[0-9a-f]{32}", item_id)):
+                raise ProcessingError("A saved spread cannot be trimmed because its source data is invalid.")
+            if source is None:
+                region = {"x": 0, "y": 0, "width": config["width"], "height": config["height"]}
+            elif not isinstance(source, dict) or not isinstance(source.get("region"), dict):
+                raise ProcessingError("A saved spread cannot be trimmed because its area is invalid.")
+            else:
+                region = source["region"]
+            validate_region(region, config["width"], config["height"])
+            with crop_published_region(config, region) as untrimmed:
+                cropped, tight_region = trim_region_image(untrimmed, region)
+                try:
+                    old_region = source.get("region") if isinstance(source, dict) else item.get("contentRegion", region)
+                    if tight_region == old_region:
+                        continue
+                    thumbnail_dir = THUMBNAILS_DIR / item_id / uuid.uuid4().hex
+                    thumbnail_dir.mkdir(parents=True, exist_ok=False)
+                    staged.append(thumbnail_dir)
+                    variants = write_explorer_thumbnails(
+                        cropped, thumbnail_dir, f"/scan-thumbnails/{item_id}/{thumbnail_dir.name}"
+                    )
+                finally:
+                    cropped.close()
+            variants_before = item.get("thumbnailVariants", [])
+            paths = [
+                entry.get("src")
+                for entry in variants_before
+                if isinstance(entry, dict)
+            ] if isinstance(variants_before, list) else []
+            paths.append(item.get("imagePath"))
+            old_paths.append((item_id, paths))
+            if isinstance(source, dict):
+                if (not isinstance(source.get("widthInches"), (int, float)) or
+                        not isinstance(source.get("heightInches"), (int, float))):
+                    raise ProcessingError("A saved spread's physical dimensions are invalid.")
+                item["source"] = {**source, "region": tight_region}
+                item["widthInches"] = tight_region["width"] * source["widthInches"] / config["width"]
+                item["heightInches"] = tight_region["height"] * source["heightInches"] / config["height"]
+            else:
+                item["contentRegion"] = tight_region
+            item["thumbnailVariants"] = variants
+            item["imagePath"] = variants[0]["src"]
+            changed.append(item_id)
+        if changed:
+            write_json_atomically(ITEMS_PATH, items)
+    except (OSError, ProcessingError):
+        for directory in staged:
+            shutil.rmtree(directory, ignore_errors=True)
+        raise
+    for item_id, paths in old_paths:
+        remove_old_thumbnails(item_id, paths)
+    return changed
+
+
 def get_preview_directory(preview_id: str) -> Path:
     if not re.fullmatch(r"[0-9a-f]{32}", preview_id):
         raise ProcessingError("The preview could not be found.")
@@ -622,7 +741,8 @@ def create_preview(upload: bytes, metadata: dict[str, object]) -> dict[str, obje
     source_dpi = metadata["sourceDpi"]
     if type(source_dpi) is not int or source_dpi != SOURCE_DPI:
         raise ProcessingError("Scans must be 400 DPI.")
-    image = crop_transparent_scan(upload, source_dpi)
+    geometry: dict[str, object] = {}
+    image = crop_transparent_scan(upload, source_dpi, geometry)
     rotation = metadata.get("rotation", 0)
     if isinstance(rotation, bool) or not isinstance(rotation, (int, float)) or not isfinite(rotation):
         image.close()
@@ -630,7 +750,11 @@ def create_preview(upload: bytes, metadata: dict[str, object]) -> dict[str, obje
     if rotation % 360:
         rotated = image.rotate(-(rotation % 360), resample=Image.Resampling.BICUBIC, expand=True)
         image.close()
-        image = rotated
+        try:
+            image, bounds = trim_transparent_image(rotated)
+            geometry["rotatedCrop"] = list(bounds)
+        finally:
+            rotated.close()
     preview_id = uuid.uuid4().hex
     preview_dir = get_preview_directory(preview_id)
     width, height = image.size
@@ -668,7 +792,10 @@ def create_preview(upload: bytes, metadata: dict[str, object]) -> dict[str, obje
             "cropWidth": width,
             "cropHeight": height,
             "tileLevelCount": len(TILE_DPI_LEVELS),
+            "sourceRotation": rotation % 360,
         }
+        if geometry:
+            item["sourceGeometry"] = geometry
         manifest: dict[str, object] = {"status": "cropped", "item": item, "sourceDpi": source_dpi}
         if "spreads" in metadata:
             manifest["spreads"] = [
@@ -748,9 +875,13 @@ def rotate_preview(preview_id: str, degrees: object) -> dict[str, object]:
         shutil.rmtree(staging)
     staging.mkdir()
     with image.rotate(-(degrees % 360), resample=Image.Resampling.BICUBIC, expand=True) as rotated:
-        write_tile_levels(rotated, staging / "tiles", source_dpi)
-        variants = write_explorer_thumbnails(rotated, staging, f"/onboarded-items/{preview_id}")
-        width, height = rotated.size
+        trimmed, _ = trim_transparent_image(rotated)
+        try:
+            write_tile_levels(trimmed, staging / "tiles", source_dpi)
+            variants = write_explorer_thumbnails(trimmed, staging, f"/onboarded-items/{preview_id}")
+            width, height = trimmed.size
+        finally:
+            trimmed.close()
 
     tile_dir = preview_dir / "tiles"
     if tile_dir.exists():
@@ -767,6 +898,8 @@ def rotate_preview(preview_id: str, degrees: object) -> dict[str, object]:
     item["cropWidth"] = width
     item["cropHeight"] = height
     item["thumbnailVariants"] = variants
+    item.pop("sourceGeometry", None)
+    item.pop("sourceRotation", None)
     manifest["status"] = "ready"
     write_json_atomically(preview_dir / "preview.json", manifest)
     return {"item": item}
@@ -853,21 +986,325 @@ def crop_published_region(config: dict[str, object], region: dict[str, float]) -
                 if (not parsed or parsed.scheme != "https" or parsed.hostname != "d2w9rnfcy7mm78.cloudfront.net" or
                         parsed.port not in (None, 443) or parsed.username or parsed.password):
                     raise ProcessingError("This scan has an invalid source tile address.")
-                try:
-                    with opener.open(Request(url, headers={"Origin": "http://127.0.0.1:5173"}), timeout=60) as response:
-                        data = response.read(32 * 1024 * 1024 + 1)
-                    if len(data) > 32 * 1024 * 1024:
-                        raise ProcessingError("A source tile is too large to edit.")
-                    with Image.open(BytesIO(data)) as tile:
-                        expected = (min(TILE_SIZE[0], width - tile_x * TILE_SIZE[0]),
-                                    min(TILE_SIZE[1], height - tile_y * TILE_SIZE[1]))
-                        if tile.format != "WEBP" or tile.size != expected:
-                            raise ProcessingError("A source tile is invalid.")
-                        tile.verify()
-                    (tile_dir / f"{tile_x}_{tile_y}.webp").write_bytes(data)
-                except (HTTPError, URLError, TimeoutError, OSError, UnidentifiedImageError) as error:
+                error: Exception | None = None
+                for attempt in range(3):
+                    try:
+                        with opener.open(Request(url, headers={"Origin": "http://127.0.0.1:5173"}), timeout=60) as response:
+                            data = response.read(32 * 1024 * 1024 + 1)
+                        if len(data) > 32 * 1024 * 1024:
+                            raise ProcessingError("A source tile is too large to edit.")
+                        with Image.open(BytesIO(data)) as tile:
+                            expected = (min(TILE_SIZE[0], width - tile_x * TILE_SIZE[0]),
+                                        min(TILE_SIZE[1], height - tile_y * TILE_SIZE[1]))
+                            if tile.format != "WEBP" or tile.size != expected:
+                                raise ProcessingError("A source tile is invalid.")
+                            tile.verify()
+                        (tile_dir / f"{tile_x}_{tile_y}.webp").write_bytes(data)
+                        error = None
+                        break
+                    except (HTTPError, URLError, TimeoutError, OSError, UnidentifiedImageError) as retrieval_error:
+                        error = retrieval_error
+                        if attempt < 2:
+                            time.sleep(attempt + 1)
+                if error is not None:
                     raise ProcessingError("Could not retrieve the scan's source tiles for editing.") from error
         return crop_preview_region(preview_dir, region)
+
+
+def verify_replacement_alignment(image: Image.Image, original: Image.Image) -> None:
+    if image.size != original.size:
+        raise ProcessingError("The replacement does not match the saved scan's dimensions.")
+    if ImageChops.difference(image.getchannel("A"), original.getchannel("A")).getbbox():
+        raise ProcessingError("The replacement's transparent edges do not match the saved scan.")
+    if min(image.size) < 3:
+        raise ProcessingError("The saved scan is too small to verify alignment.")
+    background = Image.new("RGBA", image.size, (0, 0, 0, 255))
+    new_gray = ImageOps.autocontrast(Image.alpha_composite(background, image.convert("RGBA")).convert("L"))
+    old_gray = ImageOps.autocontrast(Image.alpha_composite(background, original.convert("RGBA")).convert("L"))
+    box = (1, 1, image.width - 1, image.height - 1)
+    sample = new_gray.crop(box)
+
+    def difference(dx: int, dy: int) -> float:
+        shifted = old_gray.crop((box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy))
+        return ImageStat.Stat(ImageChops.difference(sample, shifted)).mean[0]
+
+    score = difference(0, 0)
+    nearby = min(difference(-1, 0), difference(1, 0), difference(0, -1), difference(0, 1))
+    if nearby <= score * 1.03 + 0.005:
+        raise ProcessingError("The replacement could not be confidently aligned with the saved scan.")
+
+
+def crop_with_saved_geometry(upload: bytes, geometry: object, rotation: float) -> Image.Image:
+    if not isinstance(geometry, dict):
+        raise ProcessingError("The saved crop geometry is invalid.")
+
+    def rectangle(value: object, size: tuple[int, int]) -> tuple[int, int, int, int]:
+        if (not isinstance(value, list) or len(value) != 4 or
+                any(type(part) is not int for part in value)):
+            raise ProcessingError("The saved crop geometry is invalid.")
+        left, top, right, bottom = value
+        if left < 0 or top < 0 or right <= left or bottom <= top or right > size[0] or bottom > size[1]:
+            raise ProcessingError("The saved crop geometry is invalid.")
+        return left, top, right, bottom
+
+    try:
+        source = Image.open(BytesIO(upload))
+    except UnidentifiedImageError as error:
+        raise ProcessingError("Choose a valid PNG scan.") from error
+    with source:
+        if (source.format != "PNG" or list(source.size) != geometry.get("inputSize") or
+                (source.mode not in ("RGBA", "LA") and "transparency" not in source.info)):
+            raise ProcessingError("The replacement must be the same transparent PNG dimensions as the original.")
+        sheet = source.crop(rectangle(geometry.get("sheet"), source.size)).convert("RGBA")
+    try:
+        image = sheet.crop(rectangle(geometry.get("crop"), sheet.size))
+    finally:
+        sheet.close()
+    if rotation % 360:
+        rotated = image.rotate(-(rotation % 360), resample=Image.Resampling.BICUBIC, expand=True)
+        image.close()
+        try:
+            image = rotated.crop(rectangle(geometry.get("rotatedCrop"), rotated.size))
+        finally:
+            rotated.close()
+    return image
+
+
+def finish_replacement(job: Path, manifest: dict[str, object]) -> list[dict[str, object]]:
+    entries, updated_ids = manifest.get("items"), manifest.get("updatedIds")
+    if not isinstance(entries, list) or not isinstance(updated_ids, list):
+        raise ProcessingError("The pending replacement is invalid.")
+    cleanup_dir = OUTPUT_DIR / "replacement-cleanups"
+    cleanup_dir.mkdir(parents=True, exist_ok=True)
+    write_json_atomically(cleanup_dir / f"{manifest['id']}.json", {
+        "sourceId": manifest["sourceId"], "channelId": manifest["channelId"],
+        "oldUrls": manifest["oldUrls"], "newUrls": manifest["newUrls"],
+    })
+    for entry in manifest["oldThumbnails"]:
+        remove_old_thumbnails(entry["id"], entry["paths"])
+    shutil.rmtree(job)
+    return [entry for entry in entries if entry.get("id") in updated_ids]
+
+
+def cleanup_replaced_tiles() -> dict[str, int]:
+    directory = OUTPUT_DIR / "replacement-cleanups"
+    records = sorted(directory.glob("*.json")) if directory.exists() else []
+    if not records:
+        return {"pending": 0, "cleaned": 0}
+    try:
+        with build_opener(NoTileRedirects()).open(
+            Request("https://mackledorf.github.io/Retrospreads/items.json"), timeout=30
+        ) as response:
+            data = response.read(16 * 1024 * 1024 + 1)
+        if len(data) > 16 * 1024 * 1024:
+            raise ProcessingError("The published archive is too large to verify cleanup.")
+        public = json.loads(data)
+    except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError) as error:
+        raise ProcessingError("Could not check the published archive for old tile cleanup.") from error
+    local = read_items()
+    if not isinstance(public, list) or not all(isinstance(item, dict) for item in public):
+        raise ProcessingError("The published archive is invalid; old tiles were not removed.")
+
+    def tile_urls(items: list[dict[str, object]]) -> set[str]:
+        urls = set()
+        for item in items:
+            config = item.get("tileConfig")
+            if isinstance(config, dict):
+                tiles = config.get("tileUrls")
+                if tiles is not None:
+                    if not isinstance(tiles, dict) or not all(isinstance(url, str) for url in tiles.values()):
+                        raise ProcessingError("Archive tile addresses are invalid; old tiles were not removed.")
+                    urls.update(tiles.values())
+        return urls
+
+    local_urls = tile_urls(local)
+    public_urls = tile_urls(public)
+    referenced = local_urls | public_urls
+    token = arena.access_token()
+    cleaned = 0
+    for path in records:
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise ProcessingError("An old tile cleanup record could not be read.") from error
+        if (not isinstance(record, dict) or not isinstance(record.get("sourceId"), str) or
+                not re.fullmatch(r"[0-9a-f]{32}", record["sourceId"]) or
+                type(record.get("channelId")) is not int or
+                not isinstance(record.get("oldUrls"), list) or
+                not all(isinstance(url, str) for url in record["oldUrls"]) or
+                not isinstance(record.get("newUrls"), list) or
+                not all(isinstance(url, str) for url in record["newUrls"])):
+            raise ProcessingError("An old tile cleanup record is invalid.")
+        old_urls = set(record["oldUrls"])
+        new_urls = set(record["newUrls"])
+        if not new_urls.issubset(local_urls & public_urls) or old_urls & referenced:
+            continue
+        try:
+            arena.check_scan_channel(record["sourceId"], record["channelId"], token)
+            page = 1
+            connections = []
+            while True:
+                response = arena.request_json("GET", f"channels/{record['channelId']}/contents?per=100&page={page}", token)
+                entries, meta = response.get("data"), response.get("meta")
+                if not isinstance(entries, list) or not isinstance(meta, dict) or type(meta.get("has_more_pages")) is not bool:
+                    raise ProcessingError("Could not verify old tiles in the Are.na channel.")
+                for entry in entries:
+                    if not isinstance(entry, dict):
+                        raise ProcessingError("The Are.na channel contains invalid data.")
+                    image = entry.get("image")
+                    url = image.get("src") if isinstance(image, dict) else None
+                    if url in old_urls:
+                        asset, connection = entry.get("metadata"), entry.get("connection")
+                        if (not isinstance(asset, dict) or not isinstance(asset.get("retrospreads_asset"), str) or
+                                not asset["retrospreads_asset"].startswith("tiles/") or
+                                not isinstance(connection, dict) or type(connection.get("id")) is not int):
+                            raise ProcessingError("An old tile could not be safely identified in Are.na.")
+                        connections.append(connection["id"])
+                if not meta["has_more_pages"]:
+                    break
+                page += 1
+            for connection_id in connections:
+                arena.request_json("DELETE", f"connections/{connection_id}", token)
+            path.unlink()
+            cleaned += 1
+        except arena.ArenaError as error:
+            raise ProcessingError(f"Old tile cleanup is incomplete; retry Source mode. {error}") from error
+    return {"pending": len(records) - cleaned, "cleaned": cleaned}
+
+
+def replace_scan_source(upload: bytes, metadata: dict[str, object]) -> list[dict[str, object]]:
+    source_id, rotation = metadata.get("id"), metadata.get("rotation")
+    if not isinstance(source_id, str) or not re.fullmatch(r"[0-9a-f]{32}", source_id):
+        raise ProcessingError("Select a saved scan or source.")
+    if isinstance(rotation, bool) or not isinstance(rotation, (int, float)) or not isfinite(rotation):
+        raise ProcessingError("Enter the original rotation.")
+
+    items = read_items()
+    siblings = [item for item in items if isinstance(item.get("source"), dict) and item["source"].get("id") == source_id]
+    if not siblings:
+        siblings = [item for item in items if item.get("id") == source_id and item.get("source") is None]
+    if not siblings:
+        raise ProcessingError("The selected scan or source could not be found.")
+    first = siblings[0]
+    config = first.get("tileConfig")
+    channel_id = first.get("arenaChannelId")
+    if (not isinstance(config, dict) or type(channel_id) is not int or
+            any(item.get("tileConfig") != config or item.get("arenaChannelId") != channel_id for item in siblings)):
+        raise ProcessingError("The saved source tiles are unavailable or inconsistent.")
+    width, height = config.get("width"), config.get("height")
+    if type(width) is not int or type(height) is not int or width <= 0 or height <= 0:
+        raise ProcessingError("The saved source dimensions are invalid.")
+
+    job = OUTPUT_DIR / f"replacement-{source_id}"
+    manifest_path = job / "replacement.json"
+    digest = hashlib.sha256(upload).hexdigest()
+    raw_archive = ITEMS_PATH.read_bytes()
+    archive_hash = hashlib.sha256(raw_archive).hexdigest()
+    if manifest_path.exists():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise ProcessingError("The pending replacement could not be read.") from error
+        if (not isinstance(manifest, dict) or manifest.get("inputHash") != digest or
+                manifest.get("rotation") != rotation % 360):
+            raise ProcessingError("A replacement is already in progress. Retry with the same file and rotation.")
+        if manifest.get("archiveHash") != archive_hash:
+            if manifest.get("items") != json.loads(raw_archive):
+                raise ProcessingError("The archive changed during replacement. Check the archive and Are.na.")
+            return finish_replacement(job, manifest)
+    else:
+        source_data = first.get("source") if isinstance(first.get("source"), dict) else first
+        saved_geometry = source_data.get("geometry") if source_data is not first else first.get("sourceGeometry")
+        saved_rotation = source_data.get("rotation") if source_data is not first else first.get("sourceRotation")
+        geometry: dict[str, object] = {}
+        if saved_geometry is not None and saved_rotation == rotation % 360:
+            image = crop_with_saved_geometry(upload, saved_geometry, rotation)
+            geometry = saved_geometry
+        else:
+            image = crop_transparent_scan(upload, SOURCE_DPI, geometry)
+        if rotation % 360 and not (saved_geometry is not None and saved_rotation == rotation % 360):
+            rotated = image.rotate(-(rotation % 360), resample=Image.Resampling.BICUBIC, expand=True)
+            image.close()
+            try:
+                image, bounds = trim_transparent_image(rotated)
+                geometry["rotatedCrop"] = list(bounds)
+            finally:
+                rotated.close()
+        try:
+            if image.size != (width, height):
+                raise ProcessingError("The replacement does not match the saved scan's dimensions or rotation.")
+            with crop_published_region(config, {"x": 0, "y": 0, "width": width, "height": height}) as original:
+                verify_replacement_alignment(image, original)
+            OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+            job.mkdir(exist_ok=False)
+            write_tile_levels(image, job / "tiles", SOURCE_DPI)
+            variants = write_explorer_thumbnails(image, job, f"/onboarded-items/replacement-{source_id}")
+        except (OSError, ProcessingError, ValueError):
+            if job.exists():
+                shutil.rmtree(job)
+            raise
+        finally:
+            image.close()
+        manifest = {
+            "inputHash": digest, "rotation": rotation % 360, "archiveHash": archive_hash,
+            "variants": variants, "arena": {"channelId": channel_id, "connected": True},
+            "oldUrls": list(config.get("tileUrls", {}).values()), "id": uuid.uuid4().hex,
+            "sourceId": source_id, "channelId": channel_id, "geometry": geometry,
+        }
+        write_json_atomically(manifest_path, manifest)
+
+    progress = manifest.get("arena")
+    if not isinstance(progress, dict) or not isinstance(manifest.get("variants"), list):
+        raise ProcessingError("The pending replacement is invalid.")
+    try:
+        arena.check_scan_channel(source_id, channel_id, arena.access_token())
+        published = arena.publish_item(
+            {"id": source_id, "topic": first.get("source", {}).get("title", first["topic"]) if isinstance(first.get("source"), dict) else first["topic"],
+             "tileConfig": config, "thumbnailVariants": manifest["variants"]},
+            job, progress, lambda: write_json_atomically(manifest_path, manifest),
+        )
+    except arena.ArenaError as error:
+        raise ProcessingError(f"Replacement may be incomplete. Retry or check Are.na. {error}") from error
+    new_config = published["tileConfig"]
+    old_thumbnails = []
+    updated = []
+    for item in siblings:
+        item_id = item.get("id")
+        if not isinstance(item_id, str) or not re.fullmatch(r"[0-9a-f]{32}", item_id):
+            raise ProcessingError("The saved item ID is invalid.")
+        thumbnail_dir = THUMBNAILS_DIR / item_id / manifest["id"]
+        thumbnail_dir.mkdir(parents=True, exist_ok=True)
+        region = item.get("source", {}).get("region") if isinstance(item.get("source"), dict) else None
+        if region is not None:
+            validate_region(region, width, height)
+            thumbnail = crop_preview_region(job, region)
+        else:
+            thumbnail = crop_preview_region(job, {"x": 0, "y": 0, "width": width, "height": height})
+        try:
+            variants = write_explorer_thumbnails(thumbnail, thumbnail_dir, f"/scan-thumbnails/{item_id}/{manifest['id']}")
+        finally:
+            thumbnail.close()
+        old_thumbnails.append({"id": item_id, "paths": [item.get("imagePath"), *[v.get("src") for v in item.get("thumbnailVariants", []) if isinstance(v, dict)]]})
+        replacement = {**item, "tileConfig": new_config, "imagePath": variants[0]["src"], "thumbnailVariants": variants}
+        if isinstance(item.get("source"), dict):
+            replacement["source"] = {**item["source"], "rotation": rotation % 360, "geometry": manifest["geometry"]}
+        else:
+            replacement["sourceRotation"] = rotation % 360
+            replacement["sourceGeometry"] = manifest["geometry"]
+        updated.append(replacement)
+    by_id = {item["id"]: item for item in updated}
+    new_items = [by_id.get(item.get("id"), item) for item in items]
+    manifest["items"] = new_items
+    manifest["updatedIds"] = list(by_id)
+    manifest["oldThumbnails"] = old_thumbnails
+    manifest["newUrls"] = list(new_config["tileUrls"].values())
+    write_json_atomically(manifest_path, manifest)
+    latest = ITEMS_PATH.read_bytes()
+    if hashlib.sha256(latest).hexdigest() != manifest["archiveHash"] and json.loads(latest) != new_items:
+        raise ProcessingError("The archive changed during replacement. Check the archive and Are.na.")
+    if json.loads(latest) != new_items:
+        write_json_atomically(ITEMS_PATH, new_items)
+    return finish_replacement(job, manifest)
 
 
 def save_source_preview(preview_id: str, regions: object) -> list[dict[str, object]]:
@@ -916,8 +1353,12 @@ def save_source_preview(preview_id: str, regions: object) -> list[dict[str, obje
             raise ProcessingError("The spread ID is invalid.")
         thumbnail_dir = THUMBNAILS_DIR / spread_id
         thumbnail_dir.mkdir(parents=True, exist_ok=True)
-        with crop_preview_region(preview_dir, region) as cropped:
-            variants = write_explorer_thumbnails(cropped, thumbnail_dir, f"/scan-thumbnails/{spread_id}")
+        with crop_preview_region(preview_dir, region) as untrimmed:
+            cropped, tight_region = trim_region_image(untrimmed, region)
+            try:
+                variants = write_explorer_thumbnails(cropped, thumbnail_dir, f"/scan-thumbnails/{spread_id}")
+            finally:
+                cropped.close()
         saved_items.append({
             **spread,
             "date": source.get("date", ""),
@@ -925,13 +1366,15 @@ def save_source_preview(preview_id: str, regions: object) -> list[dict[str, obje
             "thumbnailVariants": variants,
             "tileConfig": published["tileConfig"],
             "arenaChannelId": published["arenaChannelId"],
-            "widthInches": region["width"] / SOURCE_DPI,
-            "heightInches": region["height"] / SOURCE_DPI,
+            "widthInches": tight_region["width"] / SOURCE_DPI,
+            "heightInches": tight_region["height"] / SOURCE_DPI,
             "source": {
                 "id": preview_id, "title": source["topic"],
                 "brand": source.get("brand", ""), "year": source.get("date", ""), "type": source.get("type", ""),
                 "widthInches": source["widthInches"], "heightInches": source["heightInches"],
-                "region": region,
+                **({"rotation": source["sourceRotation"]} if "sourceRotation" in source else {}),
+                **({"geometry": source["sourceGeometry"]} if "sourceGeometry" in source else {}),
+                "region": tight_region,
             },
         })
     items = read_items()
@@ -1114,7 +1557,7 @@ class OnboarderHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if urlparse(self.path).path == "/api/health":
-            self.send_json(200, {"status": "ready", "version": 14})
+            self.send_json(200, {"status": "ready", "version": 16})
             return
         self.send_json(404, {"error": "Endpoint not found."})
 
@@ -1124,6 +1567,15 @@ class OnboarderHandler(BaseHTTPRequestHandler):
             return
         path = urlparse(self.path).path
         try:
+            if path == "/api/items/replace-source":
+                upload, metadata = read_multipart_request(self, replacement=True)
+                self.send_json(200, {"items": replace_scan_source(upload, metadata)})
+                return
+
+            if path == "/api/replacement-cleanups":
+                self.send_json(200, cleanup_replaced_tiles())
+                return
+
             if path == "/api/items/edit":
                 length = int(self.headers.get("Content-Length", "0"))
                 if length <= 0 or length > 1_000_000:

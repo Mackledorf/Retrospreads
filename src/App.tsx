@@ -19,6 +19,7 @@ function App() {
   const [itemsError, setItemsError] = useState<string | null>(null)
   const [deleteMode, setDeleteMode] = useState(false)
   const [editMode, setEditMode] = useState(false)
+  const [sourceMode, setSourceMode] = useState(false)
   const [deleteDisabled, setDeleteDisabled] = useState(false)
   const [viewerMotion, setViewerMotion] = useState<{ itemId: string; motion: ViewerMotion } | null>(null)
   const handleViewerZoomChange = useCallback(
@@ -48,12 +49,18 @@ function App() {
 
     async function loadItems() {
       try {
-        const response = await fetch('/items.json', { cache: 'no-store' })
+        const response = await fetch(`${import.meta.env.BASE_URL}items.json`, { cache: 'no-store' })
         if (!response.ok) {
           throw new Error(`Archive data request failed (${response.status}).`)
         }
 
-        const data = parseArchiveItems(await response.json())
+        const base = import.meta.env.BASE_URL
+        const withBase = (path: string) => (path.startsWith('/') ? `${base}${path.slice(1)}` : path)
+        const data = parseArchiveItems(await response.json()).map((item) => ({
+          ...item,
+          imagePath: withBase(item.imagePath),
+          thumbnailVariants: item.thumbnailVariants?.map((variant) => ({ ...variant, src: withBase(variant.src) })),
+        }))
 
         if (active) {
           setItems(data)
@@ -80,14 +87,22 @@ function App() {
       deleteDisabled={deleteDisabled}
       deleteMode={deleteMode}
       editMode={editMode}
+      sourceMode={sourceMode}
       items={items}
       onToggleDelete={() => {
         setEditMode(false)
+        setSourceMode(false)
         setDeleteMode((active) => !active)
       }}
       onToggleEdit={() => {
         setDeleteMode(false)
+        setSourceMode(false)
         setEditMode((active) => !active)
+      }}
+      onToggleSource={() => {
+        setDeleteMode(false)
+        setEditMode(false)
+        setSourceMode((active) => !active)
       }}
       viewerMotion={viewerMotion}
     >
@@ -107,11 +122,13 @@ function App() {
                 <UploadPage
                   deleteMode={deleteMode}
                   editMode={editMode}
+                  sourceMode={sourceMode}
                   items={items}
                   rowSize={settings.rowSize}
                   settingsError={settingsError}
                   onDeleteModeChange={setDeleteMode}
                   onEditModeChange={setEditMode}
+                  onSourceModeChange={setSourceMode}
                   onDeleteDisabledChange={setDeleteDisabled}
                   onDeleted={(id) =>
                     setItems((currentItems) => currentItems?.filter((item) => item.id !== id) ?? null)

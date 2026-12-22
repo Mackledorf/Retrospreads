@@ -6,6 +6,7 @@ type OpeningView = {
   region: ScanRegion
   viewport: { width: number; height: number }
   pixelsPerInch: number | null
+  screenPixelsPerInch?: number
   isItemViewer: boolean
 }
 
@@ -101,8 +102,8 @@ export function regionFromEdge(first: Point, second: Point, third: Point): ScanR
   }
 }
 
-export function getOpeningView({ source, region, viewport, pixelsPerInch, isItemViewer }: OpeningView) {
-  const trueSize = CSS_PIXELS_PER_INCH / (pixelsPerInch ?? DEFAULT_IMAGE_DPI)
+export function getOpeningView({ source, region, viewport, pixelsPerInch, screenPixelsPerInch = CSS_PIXELS_PER_INCH, isItemViewer }: OpeningView) {
+  const trueSize = screenPixelsPerInch / (pixelsPerInch ?? DEFAULT_IMAGE_DPI)
   let imageZoom: number
   if (pixelsPerInch !== null && isItemViewer) {
     const fit = Math.min(viewport.width / region.width, Math.max(1, viewport.height) / region.height)

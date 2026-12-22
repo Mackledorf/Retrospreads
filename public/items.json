@@ -6,7 +6,7 @@
     "date": "1967",
     "description": "",
     "type": "Magazine Ad",
-    "imagePath": "/scan-thumbnails/3892efcac960414d923021f13360ab23/thumbnail-1024.webp",
+    "imagePath": "/scan-thumbnails/3892efcac960414d923021f13360ab23/89351cd255be482291bce2f305a4ee16/thumbnail-1024.webp",
     "tileConfig": {
       "width": 2731,
       "height": 4005,
@@ -35,16 +35,22 @@
     "tileLevelCount": 2,
     "thumbnailVariants": [
       {
-        "src": "/scan-thumbnails/3892efcac960414d923021f13360ab23/thumbnail-1024.webp",
-        "width": 698
+        "src": "/scan-thumbnails/3892efcac960414d923021f13360ab23/89351cd255be482291bce2f305a4ee16/thumbnail-1024.webp",
+        "width": 696
       },
       {
-        "src": "/scan-thumbnails/3892efcac960414d923021f13360ab23/thumbnail-3072.webp",
-        "width": 2095
+        "src": "/scan-thumbnails/3892efcac960414d923021f13360ab23/89351cd255be482291bce2f305a4ee16/thumbnail-3072.webp",
+        "width": 2087
       }
     ],
     "slug": "school-bulletin-subscription",
-    "arenaChannelId": 6159212
+    "arenaChannelId": 6159212,
+    "contentRegion": {
+      "x": 8.0,
+      "y": 0.0,
+      "width": 2720.0,
+      "height": 4004.0
+    }
   },
   {
     "id": "a1a29455b7334bda9e52a31b015971e0",
@@ -881,7 +887,7 @@
     "date": "1950s",
     "description": "",
     "type": "Decal",
-    "imagePath": "/scan-thumbnails/bb7a624b7507423482cc320d8ca509c0/thumbnail-1024.webp",
+    "imagePath": "/scan-thumbnails/bb7a624b7507423482cc320d8ca509c0/67d65c6e245746d799448f69f4658978/thumbnail-1024.webp",
     "tileConfig": {
       "width": 2779,
       "height": 1439,
@@ -905,15 +911,261 @@
     "tileLevelCount": 2,
     "thumbnailVariants": [
       {
-        "src": "/scan-thumbnails/bb7a624b7507423482cc320d8ca509c0/thumbnail-1024.webp",
+        "src": "/scan-thumbnails/bb7a624b7507423482cc320d8ca509c0/67d65c6e245746d799448f69f4658978/thumbnail-1024.webp",
         "width": 1024
       },
       {
-        "src": "/scan-thumbnails/bb7a624b7507423482cc320d8ca509c0/thumbnail-3072.webp",
-        "width": 2779
+        "src": "/scan-thumbnails/bb7a624b7507423482cc320d8ca509c0/67d65c6e245746d799448f69f4658978/thumbnail-3072.webp",
+        "width": 2657
       }
     ],
     "slug": "university-of-chattanooga-transfer-decal",
-    "arenaChannelId": 6171661
+    "arenaChannelId": 6171661,
+    "contentRegion": {
+      "x": 61.0,
+      "y": 139.0,
+      "width": 2657.0,
+      "height": 1160.0
+    }
+  },
+  {
+    "id": "b9bc94a8271743f08abb3e4a0b1edaea",
+    "topic": "Sanford for President",
+    "brand": "Terry Sanford",
+    "date": "1972",
+    "description": "",
+    "type": "Button",
+    "imagePath": "/scan-thumbnails/b9bc94a8271743f08abb3e4a0b1edaea/00839d9c8add4f58bf5121e619082e65/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 657,
+      "height": 663,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54722043/original_636d12bbd8875405fe09dc8f108c737a.webp?1797978140",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54722049/original_ad5485ac3b1018e0341f267fa326ece3.webp?1797978144"
+      }
+    },
+    "widthInches": 1.6425,
+    "heightInches": 1.6575,
+    "cropWidth": 657,
+    "cropHeight": 663,
+    "tileLevelCount": 2,
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/b9bc94a8271743f08abb3e4a0b1edaea/00839d9c8add4f58bf5121e619082e65/thumbnail-1024.webp",
+        "width": 657
+      }
+    ],
+    "slug": "sanford-for-president",
+    "arenaChannelId": 6176592,
+    "sourceRotation": 39.6,
+    "sourceGeometry": {
+      "inputSize": [
+        6800,
+        4680
+      ],
+      "sheet": [
+        0,
+        140,
+        6800,
+        4540
+      ],
+      "crop": [
+        1001,
+        222,
+        1665,
+        879
+      ],
+      "rotatedCrop": [
+        138,
+        133,
+        795,
+        796
+      ]
+    }
+  },
+  {
+    "id": "c5089cd87d6c4b958d954626ffea9573",
+    "topic": "Kyle!",
+    "brand": "Kyle Testerman",
+    "date": "1971",
+    "description": "",
+    "type": "Button",
+    "imagePath": "/scan-thumbnails/c5089cd87d6c4b958d954626ffea9573/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 798,
+      "height": 848,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54716629/original_05877c8c1d35809c7cecfbf68f2a5d21.webp?1797973386",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54716641/original_a88da3e4881da8c5a6a3ef268a7e277e.webp?1797973392"
+      }
+    },
+    "widthInches": 1.995,
+    "heightInches": 2.12,
+    "cropWidth": 798,
+    "cropHeight": 848,
+    "tileLevelCount": 2,
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/c5089cd87d6c4b958d954626ffea9573/thumbnail-1024.webp",
+        "width": 798
+      }
+    ],
+    "slug": "kyle",
+    "arenaChannelId": 6176815
+  },
+  {
+    "id": "457b316f176b4b7b8f1cd3c6a8b09c85",
+    "topic": "Ri-Trim #820",
+    "brand": "Riback Trimming Corp.",
+    "date": "1960s",
+    "description": "",
+    "type": "Rick Rack",
+    "imagePath": "/scan-thumbnails/457b316f176b4b7b8f1cd3c6a8b09c85/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 1550,
+      "height": 3252,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54719761/original_55bfe7afbc761818779517528e529efc.webp?1797977386",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54719769/original_dd24a71a306af6079590d912f743e5fb.webp?1797977396",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54719781/original_3227122d518ed8ae2aac018674d603c0.webp?1797977409"
+      }
+    },
+    "widthInches": 3.875,
+    "heightInches": 8.13,
+    "cropWidth": 1550,
+    "cropHeight": 3252,
+    "tileLevelCount": 2,
+    "sourceRotation": 0,
+    "sourceGeometry": {
+      "inputSize": [
+        6800,
+        4680
+      ],
+      "sheet": [
+        0,
+        140,
+        6800,
+        4540
+      ],
+      "crop": [
+        2735,
+        718,
+        4285,
+        3970
+      ]
+    },
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/457b316f176b4b7b8f1cd3c6a8b09c85/thumbnail-1024.webp",
+        "width": 488
+      },
+      {
+        "src": "/scan-thumbnails/457b316f176b4b7b8f1cd3c6a8b09c85/thumbnail-3072.webp",
+        "width": 1464
+      }
+    ],
+    "slug": "ri-trim-820",
+    "arenaChannelId": 6177004
+  },
+  {
+    "id": "9b05e1c81fdd44edb533a9e859eff345",
+    "topic": "Life and Casualty Operating Territory",
+    "brand": "American General Life Insurance Company",
+    "date": "1960s",
+    "description": "",
+    "type": "Map",
+    "slug": "life-and-casualty-operating-territory",
+    "imagePath": "/scan-thumbnails/9b05e1c81fdd44edb533a9e859eff345/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/9b05e1c81fdd44edb533a9e859eff345/thumbnail-1024.webp",
+        "width": 1024
+      },
+      {
+        "src": "/scan-thumbnails/9b05e1c81fdd44edb533a9e859eff345/thumbnail-3072.webp",
+        "width": 1692
+      }
+    ],
+    "tileConfig": {
+      "width": 2108,
+      "height": 2012,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54721369/original_b19662304617ffb67dadec31699a4429.webp?1797977934",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54721464/original_19c22d4de2dffa34c2256b7a1172507f.webp?1797977950",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54721465/original_56a3229e4d9021aeddf64e5499c0a24e.webp?1797977955"
+      }
+    },
+    "arenaChannelId": 6177030,
+    "widthInches": 4.229641487392295,
+    "heightInches": 2.5123712380286345,
+    "source": {
+      "id": "f0d6d9558ba94a1e978ed81fde846e4d",
+      "title": "Life and Casualty Sewing Needle Card",
+      "brand": "American General Life Insurance Company",
+      "year": "1960s",
+      "type": "Card",
+      "widthInches": 5.27,
+      "heightInches": 5.03,
+      "rotation": 0.1,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          2057,
+          1560,
+          4165,
+          3572
+        ],
+        "rotatedCrop": [
+          3,
+          1,
+          2111,
+          2013
+        ]
+      },
+      "region": {
+        "x": 412.41910849251735,
+        "y": 1006.9930429148654,
+        "width": 1691.8565949569181,
+        "height": 1004.9484952114539,
+        "angle": -0.011832179277273243
+      }
+    }
   }
 ]

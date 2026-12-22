@@ -11,12 +11,14 @@ type PageLayoutProps = {
   viewerMotion: { itemId: string; motion: ViewerMotion } | null
   deleteMode: boolean
   editMode: boolean
+  sourceMode: boolean
   deleteDisabled: boolean
   onToggleDelete: () => void
   onToggleEdit: () => void
+  onToggleSource: () => void
 }
 
-function PageLayout({ children, items, viewerMotion, deleteMode, editMode, deleteDisabled, onToggleDelete, onToggleEdit }: PageLayoutProps) {
+function PageLayout({ children, items, viewerMotion, deleteMode, editMode, sourceMode, deleteDisabled, onToggleDelete, onToggleEdit, onToggleSource }: PageLayoutProps) {
   const [viewerBarsHovered, setViewerBarsHovered] = useState(false)
   const frameRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLElement>(null)
@@ -109,6 +111,17 @@ function PageLayout({ children, items, viewerMotion, deleteMode, editMode, delet
             )}
           </Link>
           <div className="site-header__actions">
+            {import.meta.env.DEV && uploadRoute && (
+              <button
+                aria-pressed={sourceMode}
+                className="button button--quiet site-header__source"
+                disabled={deleteDisabled}
+                onClick={onToggleSource}
+                type="button"
+              >
+                source
+              </button>
+            )}
             {import.meta.env.DEV && uploadRoute && (
               <button
                 aria-pressed={editMode}

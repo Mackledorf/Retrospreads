@@ -8,12 +8,179 @@ from pathlib import Path
 from threading import Thread
 from unittest.mock import patch
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageEnhance
 
 from scripts import onboarder_helper
 
 
 class OnboarderTypeTests(unittest.TestCase):
+    def test_replacement_alignment_rejects_shift_and_unverifiable_image(self):
+        image = Image.new("RGBA", (30, 30))
+        for y in range(30):
+            for x in range(30):
+                image.putpixel((x, y), ((x * 37 + y * 17) % 256, (x * 13 + y * 23) % 256, x * 7 % 256, 255))
+        onboarder_helper.verify_replacement_alignment(image, image.copy())
+        adjusted = ImageEnhance.Brightness(image).enhance(1.2)
+        onboarder_helper.verify_replacement_alignment(adjusted, image)
+        with self.assertRaisesRegex(onboarder_helper.ProcessingError, "aligned"):
+            onboarder_helper.verify_replacement_alignment(ImageChops.offset(image, 1, 0), image)
+        with self.assertRaisesRegex(onboarder_helper.ProcessingError, "aligned"):
+            onboarder_helper.verify_replacement_alignment(Image.new("RGBA", (30, 30), "white"), Image.new("RGBA", (30, 30), "white"))
+
+    def test_recorded_crop_recreates_the_rotated_source(self):
+        source = Image.new("RGBA", (12, 8))
+        for y in range(2, 6):
+            for x in range(3, 9):
+                source.putpixel((x, y), (x * 20, y * 30, 50, 255))
+        data = BytesIO()
+        source.save(data, format="PNG")
+        geometry = {}
+        with patch.object(onboarder_helper, "SHEET_INCHES", (3, 5)):
+            trimmed = onboarder_helper.crop_transparent_scan(data.getvalue(), 2, geometry)
+        rotated = trimmed.rotate(-90, resample=Image.Resampling.BICUBIC, expand=True)
+        expected, bounds = onboarder_helper.trim_transparent_image(rotated)
+        geometry["rotatedCrop"] = list(bounds)
+        result = onboarder_helper.crop_with_saved_geometry(data.getvalue(), geometry, 90)
+        self.assertEqual(result.size, expected.size)
+        self.assertIsNone(ImageChops.difference(result, expected).getbbox())
+        with self.assertRaisesRegex(onboarder_helper.ProcessingError, "dimensions"):
+            onboarder_helper.crop_with_saved_geometry(data.getvalue(), {**geometry, "inputSize": [11, 8]}, 90)
+
+    def test_replacement_recovers_after_archive_commit_without_removing_new_thumbnails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source_id, first_id, second_id = "a" * 32, "b" * 32, "c" * 32
+            config = {"width": 30, "height": 30, "tileWidth": 30, "tileHeight": 30,
+                      "tileOverlap": 0, "tilesUrl": "", "fileFormat": "webp", "minLevel": 0, "maxLevel": 1,
+                      "tileUrls": {"1/0_0": "https://old.example/tile"}}
+            source = {"id": source_id, "title": "Source", "widthInches": .075, "heightInches": .075}
+            old_items = [
+                {"id": item_id, "topic": topic, "brand": "Brand", "date": "", "description": "",
+                 "tileConfig": config, "arenaChannelId": 123, "widthInches": .025, "heightInches": .025,
+                 "imagePath": f"/scan-thumbnails/{item_id}/thumbnail-1024.webp",
+                 "source": {**source, "region": {"x": x, "y": 2, "width": 10, "height": 10, "angle": 0}}}
+                for item_id, topic, x in [(first_id, "First", 1), (second_id, "Second", 15)]
+            ]
+            items_path = root / "items.json"
+            items_path.write_text(json.dumps(old_items))
+            for item in old_items:
+                thumbnail = root / "thumbs" / item["id"] / "thumbnail-1024.webp"
+                thumbnail.parent.mkdir(parents=True)
+                thumbnail.write_bytes(b"old")
+            image = Image.new("RGBA", (30, 30))
+            for y in range(30):
+                for x in range(30):
+                    image.putpixel((x, y), ((x * 37 + y * 17) % 256, (x * 13 + y * 23) % 256, x * 7 % 256, 255))
+
+            def crop(_upload, _dpi, geometry):
+                geometry.update({"inputSize": [30, 30], "sheet": [0, 0, 30, 30], "crop": [0, 0, 30, 30]})
+                return image.copy()
+
+            def publish(item, _job, _progress, _save):
+                return {**item, "tileConfig": {**config, "tileUrls": {"1/0_0": "https://new.example/tile"}}}
+
+            with (
+                patch.object(onboarder_helper, "ITEMS_PATH", items_path),
+                patch.object(onboarder_helper, "OUTPUT_DIR", root / "output"),
+                patch.object(onboarder_helper, "THUMBNAILS_DIR", root / "thumbs"),
+                patch.object(onboarder_helper, "TILE_SIZE", (30, 30)),
+                patch.object(onboarder_helper, "crop_transparent_scan", side_effect=crop),
+                patch.object(onboarder_helper, "crop_published_region", side_effect=lambda *_: image.copy()),
+                patch.object(onboarder_helper.arena, "access_token", return_value="token"),
+                patch.object(onboarder_helper.arena, "check_scan_channel"),
+                patch.object(onboarder_helper.arena, "publish_item", side_effect=publish) as publisher,
+            ):
+                with patch.object(onboarder_helper, "finish_replacement", side_effect=OSError("interrupted")):
+                    with self.assertRaises(OSError):
+                        onboarder_helper.replace_scan_source(b"replacement", {"id": source_id, "rotation": 0})
+                saved = onboarder_helper.replace_scan_source(b"replacement", {"id": source_id, "rotation": 0})
+                self.assertEqual(publisher.call_count, 1)
+                self.assertEqual([item["id"] for item in saved], [first_id, second_id])
+                for before, after in zip(old_items, saved):
+                    self.assertEqual(after["source"]["region"], before["source"]["region"])
+                    self.assertEqual(after["widthInches"], before["widthInches"])
+                    self.assertEqual(after["topic"], before["topic"])
+                    self.assertTrue((root / "thumbs" / after["id"] / Path(after["imagePath"]).parent.name / "thumbnail-1024.webp").is_file())
+                    self.assertFalse((root / "thumbs" / after["id"] / "thumbnail-1024.webp").exists())
+                self.assertEqual(len(list((root / "output" / "replacement-cleanups").glob("*.json"))), 1)
+
+    def test_old_tiles_are_disconnected_only_after_public_archive_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source_id = "a" * 32
+            old_url, new_url = "https://old.example/tile", "https://new.example/tile"
+            items_path = root / "items.json"
+            items_path.write_text(json.dumps([{"tileConfig": {"tileUrls": {"1/0_0": new_url}}}]))
+            cleanup_dir = root / "output" / "replacement-cleanups"
+            cleanup_dir.mkdir(parents=True)
+            record = cleanup_dir / ("b" * 32 + ".json")
+            record.write_text(json.dumps({"sourceId": source_id, "channelId": 123,
+                                          "oldUrls": [old_url], "newUrls": [new_url]}))
+            published = [{"tileConfig": {"tileUrls": {"1/0_0": old_url}}}]
+
+            def open_public(*_args, **_kwargs):
+                return BytesIO(json.dumps(published).encode())
+
+            def request(method, path, _token):
+                if method == "GET":
+                    return {"data": [{"image": {"src": old_url}, "metadata": {"retrospreads_asset": "tiles/1/0_0.webp"},
+                                      "connection": {"id": 456}}], "meta": {"has_more_pages": False}}
+                self.assertEqual((method, path), ("DELETE", "connections/456"))
+                return {}
+
+            with (
+                patch.object(onboarder_helper, "ITEMS_PATH", items_path),
+                patch.object(onboarder_helper, "OUTPUT_DIR", root / "output"),
+                patch.object(onboarder_helper, "build_opener") as opener,
+                patch.object(onboarder_helper.arena, "access_token", return_value="token"),
+                patch.object(onboarder_helper.arena, "check_scan_channel"),
+                patch.object(onboarder_helper.arena, "request_json", side_effect=request) as api,
+            ):
+                opener.return_value.open.side_effect = open_public
+                self.assertEqual(onboarder_helper.cleanup_replaced_tiles(), {"pending": 1, "cleaned": 0})
+                api.assert_not_called()
+                published[0]["tileConfig"]["tileUrls"]["1/0_0"] = new_url
+                self.assertEqual(onboarder_helper.cleanup_replaced_tiles(), {"pending": 0, "cleaned": 1})
+                self.assertFalse(record.exists())
+                self.assertEqual(api.call_count, 2)
+
+    def test_transparent_trim_ignores_faint_edges_and_isolated_pixels(self):
+        image = Image.new("RGBA", (12, 10))
+        for x in range(2, 10):
+            for y in range(2, 8):
+                image.putpixel((x, y), (30, 30, 30, 255))
+        for x in range(12):
+            image.putpixel((x, 1), (30, 30, 30, 80))
+        image.putpixel((0, 9), (30, 30, 30, 255))
+
+        trimmed, bounds = onboarder_helper.trim_transparent_image(image)
+
+        self.assertEqual(bounds, (2, 2, 10, 8))
+        self.assertEqual(trimmed.size, (8, 6))
+
+    def test_region_trim_moves_and_resizes_rotated_area(self):
+        image = Image.new("RGBA", (10, 8))
+        for x in range(2, 8):
+            for y in range(3, 6):
+                image.putpixel((x, y), (30, 30, 30, 255))
+
+        cropped, region = onboarder_helper.trim_region_image(
+            image, {"x": 10, "y": 20, "width": 10, "height": 8, "angle": 90}
+        )
+
+        self.assertEqual(cropped.size, (6, 3))
+        self.assertAlmostEqual(region["x"], 7)
+        self.assertAlmostEqual(region["y"], 22)
+        self.assertEqual(region["width"], 6)
+        self.assertEqual(region["height"], 3)
+        self.assertEqual(region["angle"], 90)
+        opaque = Image.new("RGBA", (4, 3), "red")
+        unchanged_image, unchanged_region = onboarder_helper.trim_region_image(
+            opaque, {"x": 1.25, "y": 2.5, "width": 3.5, "height": 4.75, "angle": 0.2}
+        )
+        self.assertEqual(unchanged_image.size, opaque.size)
+        self.assertEqual(unchanged_region, {"x": 1.25, "y": 2.5, "width": 3.5, "height": 4.75, "angle": 0.2})
+
     def test_source_rotation_is_applied_before_first_tile_creation(self):
         metadata = onboarder_helper.normalize_metadata({
             "sourceTitle": "Source", "rotation": 90,
@@ -84,6 +251,43 @@ class OnboarderTypeTests(unittest.TestCase):
                 self.assertEqual(saved["widthInches"], 0.0125)
                 self.assertTrue((root / "thumbnails" / item_id / Path(saved["imagePath"]).parent.name / "thumbnail-1024.webp").is_file())
                 self.assertFalse(old_thumbnail.exists())
+
+    def test_saved_spreads_are_tightened_and_standalone_content_gets_a_fit_region(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            items_path = root / "items.json"
+            spread_id, standalone_id = "a" * 32, "b" * 32
+            source = {
+                "id": "c" * 32, "title": "Source", "widthInches": 1, "heightInches": 1,
+                "region": {"x": 0, "y": 0, "width": 10, "height": 10},
+            }
+            config = {"width": 10, "height": 10, "tileWidth": 10, "tileHeight": 10,
+                      "tileOverlap": 0, "tilesUrl": "", "fileFormat": "webp",
+                      "minLevel": 0, "maxLevel": 1}
+            spread = {"id": spread_id, "topic": "Spread", "brand": "", "date": "",
+                      "description": "", "type": "", "imagePath": "/old.webp",
+                      "tileConfig": config, "source": source, "arenaChannelId": 1,
+                      "widthInches": 1, "heightInches": 1}
+            standalone = {"id": standalone_id, "topic": "Standalone", "brand": "",
+                          "date": "", "description": "", "type": "", "imagePath": "/old.webp",
+                          "tileConfig": config, "widthInches": 1, "heightInches": 1}
+            items_path.write_text(json.dumps([spread, standalone]))
+            image = Image.new("RGBA", (10, 10))
+            for x in range(2, 9):
+                for y in range(1, 8):
+                    image.putpixel((x, y), (30, 30, 30, 255))
+            with (
+                patch.object(onboarder_helper, "ITEMS_PATH", items_path),
+                patch.object(onboarder_helper, "THUMBNAILS_DIR", root / "thumbnails"),
+                patch.object(onboarder_helper, "crop_published_region", return_value=image),
+            ):
+                changed = onboarder_helper.tighten_saved_spread_regions()
+                saved = json.loads(items_path.read_text())
+
+            self.assertEqual(changed, [spread_id, standalone_id])
+            self.assertEqual(saved[0]["source"]["region"], {"x": 2, "y": 1, "width": 7, "height": 7})
+            self.assertEqual(saved[1]["contentRegion"], {"x": 2, "y": 1, "width": 7, "height": 7})
+            self.assertEqual((saved[0]["widthInches"], saved[0]["heightInches"]), (0.7, 0.7))
 
     def test_area_edit_fetches_only_validated_published_tiles(self):
         image_bytes = BytesIO()
@@ -768,7 +972,7 @@ class ScanDpiTests(unittest.TestCase):
                 preview = onboarder_helper.create_preview(b"scan", metadata)
                 item = onboarder_helper.create_preview_tiles(preview["previewId"])["item"]
 
-            crop.assert_called_once_with(b"scan", 400)
+            crop.assert_called_once_with(b"scan", 400, {})
             self.assertEqual((item["widthInches"], item["heightInches"]), (1, 0.5))
             self.assertEqual((item["tileConfig"]["width"], item["tileConfig"]["height"]), (400, 200))
             self.assertNotIn("sourceDpi", item)

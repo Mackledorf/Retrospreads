@@ -2,6 +2,7 @@ import { formatScanSize, getItemYear } from '../data/items'
 import type { ArchiveItem } from '../data/items'
 import type { ViewerMeasurement } from './DeepZoomViewer'
 import { toggleViewerZoom } from './viewerGeometry'
+import { useScreenCalibration } from './screenCalibrationContext'
 
 type ViewerFooterProps = {
   item: ArchiveItem
@@ -12,16 +13,18 @@ type ViewerFooterProps = {
 }
 
 function ViewerFooter({ item, zoomText, gridText, measuring = false, measure = null }: ViewerFooterProps) {
+  const { pixelsPerInch, openCalibration } = useScreenCalibration()
   return (
     <div className="viewer-footer">
       <span
-        aria-label={`Zoom: ${zoomText === '—' ? 'unavailable' : zoomText}. Toggle 100% and fit`}
+        aria-label={pixelsPerInch === null ? 'Measure screen for true-size zoom' : `Zoom: ${zoomText === '—' ? 'unavailable' : zoomText}. Toggle 100% and fit`}
         className="viewer-zoom"
-        onClick={toggleViewerZoom}
+        onClick={pixelsPerInch === null ? openCalibration : toggleViewerZoom}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault()
-            toggleViewerZoom()
+            if (pixelsPerInch === null) openCalibration()
+            else toggleViewerZoom()
           }
         }}
         role="button"
@@ -29,6 +32,7 @@ function ViewerFooter({ item, zoomText, gridText, measuring = false, measure = n
       >
         {zoomText}
       </span>
+      <button className="viewer-calibrate" onClick={openCalibration} type="button">Measure screen</button>
       {measuring ? (
         <>
           <span className="viewer-measurement">

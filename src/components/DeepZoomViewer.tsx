@@ -3,6 +3,7 @@ import OpenSeadragon from 'openseadragon'
 import { CSS_PIXELS_PER_INCH, DEFAULT_IMAGE_DPI } from '../data/items'
 import type { DziTileConfig, ScanRegion } from '../data/items'
 import { clampToSource as clampSourcePoint, getOpeningView, gridLinePositions, hoveredRegionId as findHoveredRegionId, regionContains, regionCorners, regionFromEdge, RESET_VIEWER_ZOOM_EVENT, toggleViewerZoom, zoomCenter } from './viewerGeometry'
+import { useScreenCalibration } from './screenCalibrationContext'
 
 export type ViewerRegion = { id: string; title: string; region: ScanRegion | null }
 export type RegionEditor = {
@@ -26,8 +27,9 @@ type DeepZoomViewerProps = {
   heightInches?: number
   sourcePixelsPerInch?: number
   sourceRotation?: number
+  contentRegion?: ScanRegion
   title: string
-  onMetricsChange?: (zoomPercent: number, gridSquareSize: string) => void
+  onMetricsChange?: (zoomPercent: number | null, gridSquareSize: string) => void
   onZoomChange?: (motion: ViewerMotion) => void
   onMeasureChange?: (active: boolean, measurement: ViewerMeasurement) => void
   overlayReadings?: { zoomText: string; gridText: string }
@@ -62,6 +64,7 @@ function DeepZoomViewer({
   heightInches,
   sourcePixelsPerInch,
   sourceRotation,
+  contentRegion,
   title,
   onMetricsChange,
   onZoomChange,
@@ -70,6 +73,8 @@ function DeepZoomViewer({
   regionEditor,
   regionNavigation,
 }: DeepZoomViewerProps) {
+  const { pixelsPerInch: calibratedPixelsPerInch, openCalibration } = useScreenCalibration()
+  const screenPixelsPerInch = calibratedPixelsPerInch ?? CSS_PIXELS_PER_INCH
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<OpenSeadragon.Viewer | null>(null)
   const editorRef = useRef(regionEditor)
@@ -147,7 +152,7 @@ function DeepZoomViewer({
       viewportMargins: { top: topInset, bottom: bottomInset },
       minPixelRatio:
         hasTwoTileLevels && tilePixelsPerInch
-          ? (TILE_DETAIL_ZOOM * CSS_PIXELS_PER_INCH * OpenSeadragon.pixelDensityRatio) /
+          ? (TILE_DETAIL_ZOOM * screenPixelsPerInch * OpenSeadragon.pixelDensityRatio) /
             tilePixelsPerInch
           : undefined,
       gestureSettingsMouse: {
@@ -613,12 +618,13 @@ function DeepZoomViewer({
     viewer.canvas.addEventListener('gesturechange', handleGestureChange)
     viewer.canvas.addEventListener('gestureend', handleGestureEnd)
     const handleZoomReset = () => {
+      if (calibratedPixelsPerInch === null) return
       const image = viewer.world.getItemAt(0)
       if (!image) return
       const pixelsPerInch = getPixelsPerInch(image)
       if (pixelsPerInch === null) return
       panBlockedUntil = 0
-      const trueSizeZoom = image.imageToViewportZoom(CSS_PIXELS_PER_INCH / pixelsPerInch)
+      const trueSizeZoom = image.imageToViewportZoom(screenPixelsPerInch / pixelsPerInch)
       const atTrueSize = Math.abs(viewer.viewport.getZoom(true) - trueSizeZoom) < 1e-8
       const targetZoom = atTrueSize ? getOpeningZoom(image) : trueSizeZoom
       viewer.viewport.zoomTo(targetZoom, undefined, true)
@@ -636,7 +642,7 @@ function DeepZoomViewer({
       const navigation = onZoomChange ? navigationRef.current : undefined
       const region = navigation?.regions.find((entry) => entry.id === activeRegionId())?.region
       const size = image.getContentSize()
-      return region ?? { x: 0, y: 0, width: size.x, height: size.y }
+      return region ?? contentRegion ?? { x: 0, y: 0, width: size.x, height: size.y }
     }
 
     const openingCenter = (image: OpenSeadragon.TiledImage) => {
@@ -955,7 +961,8 @@ function DeepZoomViewer({
         region,
         viewport: { width: container.x, height: container.y - topInset - bottomInset },
         pixelsPerInch,
-        isItemViewer: !!onZoomChange,
+        screenPixelsPerInch,
+        isItemViewer: !!onZoomChange || contentRegion !== undefined,
       })
       return image.imageToViewportZoom(opening.imageZoom)
     }
@@ -964,13 +971,21 @@ function DeepZoomViewer({
       const size = image.getContentSize()
       const container = viewer.viewport.getContainerSize()
       const angle = rotation * Math.PI / 180
-      const width = Math.abs(size.x * Math.cos(angle)) + Math.abs(size.y * Math.sin(angle))
-      const height = Math.abs(size.x * Math.sin(angle)) + Math.abs(size.y * Math.cos(angle))
+      const previewRegion = sourceRotationRef.current !== undefined ? contentRegion : undefined
+      const corners = previewRegion ? regionCorners(previewRegion) : [
+        { x: 0, y: 0 }, { x: size.x, y: 0 }, { x: size.x, y: size.y }, { x: 0, y: size.y },
+      ]
+      const rotated = corners.map((point) => ({
+        x: point.x * Math.cos(angle) - point.y * Math.sin(angle),
+        y: point.x * Math.sin(angle) + point.y * Math.cos(angle),
+      }))
+      const width = Math.max(...rotated.map((point) => point.x)) - Math.min(...rotated.map((point) => point.x))
+      const height = Math.max(...rotated.map((point) => point.y)) - Math.min(...rotated.map((point) => point.y))
       const fit = Math.min(container.x / width, Math.max(1, container.y - topInset - bottomInset) / height)
       const pixelsPerInch = getPixelsPerInch(image)
       const trueSize = pixelsPerInch === null
         ? Infinity
-        : image.imageToViewportZoom(CSS_PIXELS_PER_INCH / pixelsPerInch)
+        : image.imageToViewportZoom(screenPixelsPerInch / pixelsPerInch)
       return Math.min(getOpeningZoom(image), image.imageToViewportZoom(fit), trueSize)
     }
 
@@ -1024,7 +1039,7 @@ function DeepZoomViewer({
         // OpenSeadragon measures its tile threshold in device pixels.
         Object.assign(image, {
           minPixelRatio:
-            (TILE_DETAIL_ZOOM * CSS_PIXELS_PER_INCH * OpenSeadragon.pixelDensityRatio) /
+            (TILE_DETAIL_ZOOM * screenPixelsPerInch * OpenSeadragon.pixelDensityRatio) /
             pixelsPerInch,
         })
       }
@@ -1041,18 +1056,18 @@ function DeepZoomViewer({
         true,
       )
       const inchSize = Math.hypot(nextInch.x - origin.x, nextInch.y - origin.y)
-      const trueSizeZoom = image.imageToViewportZoom(CSS_PIXELS_PER_INCH / pixelsPerInch)
+      const trueSizeZoom = image.imageToViewportZoom(screenPixelsPerInch / pixelsPerInch)
       const physicalZoom =
         viewer.viewport.getZoom(true) / trueSizeZoom + Number.EPSILON * 8
       const subdivision =
         physicalZoom >= 1.5 ? 4 : physicalZoom >= 1 ? 2 : 1
-      const zoomPercent = Math.floor(physicalZoom * 100)
+      const zoomPercent = Math.floor(physicalZoom * 100 + 1e-8)
       if (zoomPercent !== reportedZoom || subdivision !== reportedSubdivision) {
         reportedZoom = zoomPercent
         reportedSubdivision = subdivision
         const gridSquareSize =
           subdivision === 4 ? '0.25 in' : subdivision === 2 ? '0.5 in' : '1.0 in'
-        onMetricsChange?.(zoomPercent, gridSquareSize)
+        onMetricsChange?.(calibratedPixelsPerInch === null ? null : zoomPercent, gridSquareSize)
       }
       const density = window.devicePixelRatio || 1
       const spacing = Math.max(1 / density, inchSize / subdivision)
@@ -1074,7 +1089,7 @@ function DeepZoomViewer({
       Object.assign(viewer.viewport, { minZoomLevel: minimumZoom })
       if (atMinimum) {
         viewer.viewport.zoomTo(minimumZoom, undefined, true)
-        viewer.viewport.panTo(sourceCenter(image), true)
+        viewer.viewport.panTo(contentRegion ? openingCenter(image) : sourceCenter(image), true)
       }
       viewer.viewport.applyConstraints(true)
       updateGrid()
@@ -1087,10 +1102,10 @@ function DeepZoomViewer({
       syncNavigationRotation(true)
       if (sourceRotationRef.current !== undefined) tiledImage.setRotation(sourceRotationRef.current, true)
       const minimumZoom = getMinimumZoom(tiledImage, sourceRotationRef.current ?? viewer.viewport.getRotation(true))
-      const openingZoom = sourceRotationRef.current !== undefined
+      const openingZoom = sourceRotationRef.current !== undefined && !contentRegion
         ? minimumZoom
         : getOpeningZoom(tiledImage)
-      const maximumZoom = tiledImage.imageToViewportZoom(288 / pixelsPerInch)
+      const maximumZoom = tiledImage.imageToViewportZoom(3 * screenPixelsPerInch / pixelsPerInch)
       panAtMinimum = false
 
       Object.assign(viewer.viewport, {
@@ -1100,7 +1115,7 @@ function DeepZoomViewer({
       })
       viewer.viewport.zoomTo(openingZoom, undefined, true)
       viewer.viewport.panTo(
-        onZoomChange ? openingCenter(tiledImage) : viewer.world.getHomeBounds().getCenter(),
+        onZoomChange || contentRegion ? openingCenter(tiledImage) : viewer.world.getHomeBounds().getCenter(),
         true,
       )
       barsReady = true
@@ -1137,14 +1152,14 @@ function DeepZoomViewer({
       Object.assign(viewer.viewport, {
         defaultZoomLevel: openingZoom,
         minZoomLevel: minimumZoom,
-        maxZoomLevel: image.imageToViewportZoom(288 / pixelsPerInch),
+        maxZoomLevel: image.imageToViewportZoom(3 * screenPixelsPerInch / pixelsPerInch),
       })
       if (resizeHomeFrame !== null) cancelAnimationFrame(resizeHomeFrame)
       if (wasAtMinimum) {
         resizeHomeFrame = requestAnimationFrame(() => {
           resizeHomeFrame = null
           viewer.viewport.zoomTo(minimumZoom, undefined, true)
-          viewer.viewport.panTo(sourceCenter(image), true)
+          viewer.viewport.panTo(contentRegion ? openingCenter(image) : sourceCenter(image), true)
           viewer.viewport.applyConstraints(true)
           updateBars()
           updateGrid()
@@ -1270,7 +1285,7 @@ function DeepZoomViewer({
       viewer.destroy()
       viewerRef.current = null
     }
-  }, [imagePath, tileSource, tileConfig, tileVersion, widthInches, heightInches, sourcePixelsPerInch, onMetricsChange, onZoomChange, onMeasureChange, showOverlayReadings])
+  }, [imagePath, tileSource, tileConfig, tileVersion, widthInches, heightInches, sourcePixelsPerInch, contentRegion, calibratedPixelsPerInch, screenPixelsPerInch, onMetricsChange, onZoomChange, onMeasureChange, showOverlayReadings])
 
   return (
     <div className="deep-zoom-viewer">
@@ -1285,13 +1300,14 @@ function DeepZoomViewer({
         {overlayReadings && (
           <div className="viewer-overlay-readings">
             <span
-              aria-label={`Zoom: ${overlayReadings.zoomText === '—' ? 'unavailable' : overlayReadings.zoomText}. Toggle 100% and fit`}
+              aria-label={calibratedPixelsPerInch === null ? 'Measure screen for true-size zoom' : `Zoom: ${overlayReadings.zoomText === '—' ? 'unavailable' : overlayReadings.zoomText}. Toggle 100% and fit`}
               className="viewer-zoom"
-              onClick={toggleViewerZoom}
+              onClick={calibratedPixelsPerInch === null ? openCalibration : toggleViewerZoom}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault()
-                  toggleViewerZoom()
+                  if (calibratedPixelsPerInch === null) openCalibration()
+                  else toggleViewerZoom()
                 }
               }}
               role="button"

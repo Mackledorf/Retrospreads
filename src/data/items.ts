@@ -6,6 +6,7 @@ export function isNearSquareImage(width: number, height: number): boolean {
 }
 
 export type ScanRegion = { x: number; y: number; width: number; height: number; angle?: number }
+export type ScanGeometry = { inputSize: number[]; sheet: number[]; crop: number[]; rotatedCrop?: number[] }
 export type ScanSource = {
   id: string
   title: string
@@ -14,6 +15,8 @@ export type ScanSource = {
   type?: string
   widthInches: number
   heightInches: number
+  rotation?: number
+  geometry?: ScanGeometry
   region: ScanRegion
 }
 
@@ -35,6 +38,9 @@ export type ArchiveItem = {
   heightInches?: number
   cropWidth?: number
   cropHeight?: number
+  sourceRotation?: number
+  sourceGeometry?: ScanGeometry
+  contentRegion?: ScanRegion
   tileLevelCount?: number
   source?: ScanSource
   arenaChannelId?: number
@@ -336,9 +342,30 @@ function isDziTileConfig(value: unknown): value is DziTileConfig {
   return true
 }
 
+function isScanGeometry(value: unknown): value is ScanGeometry {
+  if (!isRecord(value)) return false
+  const integers = (entry: unknown, length: number) =>
+    Array.isArray(entry) && entry.length === length && entry.every((part) => Number.isSafeInteger(part) && part >= 0)
+  return integers(value.inputSize, 2) && integers(value.sheet, 4) && integers(value.crop, 4) &&
+    (value.rotatedCrop === undefined || integers(value.rotatedCrop, 4))
+}
+
 function isScanSource(value: unknown, tileConfig: unknown): value is ScanSource {
-  if (!isRecord(value) || !isRecord(value.region) || !isDziTileConfig(tileConfig)) return false
-  const { x, y, width, height, angle } = value.region
+  return isRecord(value) && isScanRegion(value.region, tileConfig) &&
+    typeof value.id === 'string' && /^[0-9a-f]{32}$/.test(value.id) &&
+    typeof value.title === 'string' && value.title.trim().length > 0 &&
+    (value.brand === undefined || typeof value.brand === 'string') &&
+    (value.year === undefined || (typeof value.year === 'string' && (value.year === '' || isYear(value.year)))) &&
+    (value.type === undefined || (typeof value.type === 'string' && !value.type.includes(','))) &&
+    (value.rotation === undefined || (typeof value.rotation === 'number' && Number.isFinite(value.rotation))) &&
+    (value.geometry === undefined || isScanGeometry(value.geometry)) &&
+    typeof value.widthInches === 'number' && Number.isFinite(value.widthInches) && value.widthInches > 0 &&
+    typeof value.heightInches === 'number' && Number.isFinite(value.heightInches) && value.heightInches > 0
+}
+
+function isScanRegion(value: unknown, tileConfig: unknown): value is ScanRegion {
+  if (!isRecord(value) || !isDziTileConfig(tileConfig)) return false
+  const { x, y, width, height, angle } = value
   if (typeof x !== 'number' || typeof y !== 'number' ||
     typeof width !== 'number' || typeof height !== 'number' ||
     ![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0 ||
@@ -351,14 +378,7 @@ function isScanSource(value: unknown, tileConfig: unknown): value is ScanSource 
     [x - height * sin, y + height * cos],
     [x + width * cos - height * sin, y + width * sin + height * cos],
   ]
-  return typeof value.id === 'string' && /^[0-9a-f]{32}$/.test(value.id) &&
-    typeof value.title === 'string' && value.title.trim().length > 0 &&
-    (value.brand === undefined || typeof value.brand === 'string') &&
-    (value.year === undefined || (typeof value.year === 'string' && (value.year === '' || isYear(value.year)))) &&
-    (value.type === undefined || (typeof value.type === 'string' && !value.type.includes(','))) &&
-    typeof value.widthInches === 'number' && Number.isFinite(value.widthInches) && value.widthInches > 0 &&
-    typeof value.heightInches === 'number' && Number.isFinite(value.heightInches) && value.heightInches > 0 &&
-    corners.every(([cornerX, cornerY]) => cornerX >= -1e-7 && cornerY >= -1e-7 &&
+  return corners.every(([cornerX, cornerY]) => cornerX >= -1e-7 && cornerY >= -1e-7 &&
       cornerX <= tileConfig.width + 1e-7 && cornerY <= tileConfig.height + 1e-7)
 }
 
@@ -389,11 +409,14 @@ function isArchiveItem(value: unknown): value is ArchiveItem {
       typeof value.archiveSourcePath === 'string') &&
     (value.tileSource === undefined || typeof value.tileSource === 'string') &&
     (value.tileConfig === undefined || isDziTileConfig(value.tileConfig)) &&
+    (value.contentRegion === undefined || isScanRegion(value.contentRegion, value.tileConfig)) &&
     (value.source === undefined || isScanSource(value.source, value.tileConfig)) &&
     (value.widthInches === undefined || typeof value.widthInches === 'number') &&
     (value.heightInches === undefined || typeof value.heightInches === 'number') &&
     (value.cropWidth === undefined || typeof value.cropWidth === 'number') &&
     (value.cropHeight === undefined || typeof value.cropHeight === 'number') &&
+    (value.sourceRotation === undefined || (typeof value.sourceRotation === 'number' && Number.isFinite(value.sourceRotation))) &&
+    (value.sourceGeometry === undefined || isScanGeometry(value.sourceGeometry)) &&
     (value.tileLevelCount === undefined ||
       typeof value.tileLevelCount === 'number')
   )) return false
@@ -427,6 +450,8 @@ export function isArchiveItemList(value: unknown): value is ArchiveItem[] {
       (previous.source.brand ?? '') !== (item.source.brand ?? '') ||
       (previous.source.year ?? '') !== (item.source.year ?? '') ||
       (previous.source.type ?? '') !== (item.source.type ?? '') ||
+      previous.source.rotation !== item.source.rotation ||
+      JSON.stringify(previous.source.geometry) !== JSON.stringify(item.source.geometry) ||
       previous.source.widthInches !== item.source.widthInches ||
       previous.source.heightInches !== item.source.heightInches ||
       first.width !== next.width || first.height !== next.height ||
