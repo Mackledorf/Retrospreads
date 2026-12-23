@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { findItemByRoute, getItemPath } from '../data/items'
 import type { ArchiveItem } from '../data/items'
@@ -24,7 +24,11 @@ function SpreadPage({ items, mobileFullscreen, onMobileFullscreenChange, onZoomC
   const mobile = useMobileScreen()
   const item = findItemByRoute(items, id)
   const itemId = item?.source?.id ?? item?.id
-  const sourceItem = item?.source ? items.find((entry) => entry.source?.id === item.source?.id) : item
+  const sourceId = item?.source?.id
+  const sourceItem = useMemo(
+    () => sourceId ? items.find((entry) => entry.source?.id === sourceId) : item,
+    [item, items, sourceId],
+  )
   const [metrics, setMetrics] = useState<{
     itemId: string | undefined
     zoomPercent: number | null
@@ -50,6 +54,23 @@ function SpreadPage({ items, mobileFullscreen, onMobileFullscreenChange, onZoomC
     (active: boolean, measurement: ViewerMeasurement) => setMeasure({ itemId, active, measurement }),
     [itemId],
   )
+  const regionNavigation = useMemo(() => {
+    if (!item?.source) return undefined
+
+    return {
+      activeId: item.id,
+      regions: items.filter((entry) => entry.source?.id === item.source?.id)
+        .map((entry) => ({
+          id: entry.id,
+          title: entry.topic,
+          region: entry.source?.region ?? null,
+        })),
+      onSelect: (selectedId: string) => {
+        const selected = items.find((entry) => entry.id === selectedId)
+        if (selected) navigate(getItemPath(selected))
+      },
+    }
+  }, [item, items, navigate])
   useEffect(() => () => onZoomChange(itemId, null), [itemId, onZoomChange])
   useEffect(() => {
     onMobileFullscreenChange(false)
@@ -95,15 +116,7 @@ function SpreadPage({ items, mobileFullscreen, onMobileFullscreenChange, onZoomC
             onMetricsChange={handleMetricsChange}
             onZoomChange={handleZoomChange}
             onMeasureChange={MEASURE_MODE_ENABLED ? handleMeasureChange : undefined}
-            regionNavigation={item.source ? {
-              activeId: item.id,
-              regions: items.filter((entry) => entry.source?.id === item.source?.id)
-                .map((entry) => ({ id: entry.id, title: entry.topic, region: entry.source?.region ?? null })),
-              onSelect: (selectedId) => {
-                const selected = items.find((entry) => entry.id === selectedId)
-                if (selected) navigate(getItemPath(selected))
-              },
-            } : undefined}
+            regionNavigation={regionNavigation}
             rotationOffset={mobile && rotated ? 90 : 0}
           />
         </Suspense>

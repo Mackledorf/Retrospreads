@@ -53,6 +53,10 @@ type SafariGestureEvent = Event & {
   clientY: number
 }
 
+type ViewerPerformanceWindow = Window & {
+  __retrospreadsViewerPerformance?: () => Record<string, number>
+}
+
 const TILE_DETAIL_ZOOM = 1.5
 // Pinch and trackpad zoom speed, as a share of the original rate.
 const ZOOM_SPEED = 0.8
@@ -113,6 +117,44 @@ function DeepZoomViewer({
       return
     }
 
+    const performanceWindow = window as ViewerPerformanceWindow
+    const capturePerformance =
+      import.meta.env.DEV &&
+      new URLSearchParams(window.location.search).has('viewer-perf')
+    const performanceStats = capturePerformance ? {
+      elapsedMs: 0,
+      viewportChanges: 0,
+      scheduledFrames: 0,
+      executedFrames: 0,
+      gridUpdates: 0,
+      regionUpdates: 0,
+      readingSamples: 0,
+      dimUpdates: 0,
+      longestFrameMs: 0,
+      totalFrameDelayMs: 0,
+      longestFrameWorkMs: 0,
+      longestDimMs: 0,
+    } : null
+    const performanceStartedAt = performance.now()
+    const performanceDrawer =
+      import.meta.env.DEV
+        ? new URLSearchParams(window.location.search).get('viewer-renderer')
+        : null
+    const safari =
+      /^((?!chrome|chromium|crios|fxios|edgios|opios|android|edg).)*safari/i.test(
+        navigator.userAgent,
+      )
+    const preferWebGL =
+      performanceDrawer === 'webgl' ||
+      (performanceDrawer !== 'canvas' && safari)
+    if (performanceStats) {
+      performanceWindow.__retrospreadsViewerPerformance = () => ({
+        ...performanceStats,
+        webGLPreferred: preferWebGL ? 1 : 0,
+        elapsedMs: performance.now() - performanceStartedAt,
+      })
+    }
+
     setError(null)
     const tilePixelsPerInch =
       tileConfig && widthInches && Number.isFinite(widthInches) && widthInches > 0
@@ -129,6 +171,7 @@ function DeepZoomViewer({
       ? element.closest('.viewer-page')?.querySelector<HTMLElement>('.viewer-details')
       : null
     const getHeaderHeight = () => header?.getBoundingClientRect().height ?? 0
+    let cachedFooterHeight = footer?.getBoundingClientRect().height ?? 0
     const canvasBounds = element.getBoundingClientRect()
     let topInset = getHeaderHeight()
     let bottomInset = footer
@@ -149,7 +192,7 @@ function DeepZoomViewer({
           ? [dziSource]
           : tileSource ??
             [new OpenSeadragon.ImageTileSource({ url: imagePath })],
-      drawer: 'canvas',
+      drawer: preferWebGL ? ['webgl', 'canvas'] : 'canvas',
       crossOriginPolicy: 'Anonymous',
       showNavigationControl: false,
       homeFillsViewer: false,
@@ -173,6 +216,8 @@ function DeepZoomViewer({
       gestureSettingsTouch: {
         dragToPan: true,
         pinchToZoom: true,
+        dblClickToZoom: false,
+        flickEnabled: false,
       },
     })
 
@@ -192,6 +237,7 @@ function DeepZoomViewer({
     let readingFrame: number | null = null
     let samplingFailed = false
     let measuring = false
+    let lastGridPath = ''
     let selectionStart: OpenSeadragon.Point | null = null
     let selection: { start: OpenSeadragon.Point; end: OpenSeadragon.Point } | null = null
     let selectionDragged = false
@@ -204,6 +250,9 @@ function DeepZoomViewer({
     let hoverPosition: { x: number; y: number } | null = null
     let navigationFocused = true
     let navigationTransition = false
+    let interactionActive = false
+    let interactionTimer: ReturnType<typeof setTimeout> | null = null
+    let scheduledFrame: number | null = null
     let pendingNavigation: {
       id: string
       position: OpenSeadragon.Point
@@ -218,6 +267,7 @@ function DeepZoomViewer({
     selectionBox.setAttribute('aria-hidden', 'true')
     const regionLayer = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     regionLayer.classList.add('viewer-regions')
+    const regionPolygons = new Map<string, SVGPolygonElement>()
     element.appendChild(regionLayer)
     const gridLayers = ['background', 'overlay'].map((layer) => {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
@@ -234,13 +284,22 @@ function DeepZoomViewer({
     const readings = readingArea
       ? Array.from(readingArea.querySelectorAll<HTMLElement>('.viewer-zoom, .viewer-grid-size'))
       : []
+    let visibleReadings: HTMLElement[] = []
+    const refreshVisibleReadings = () => {
+      visibleReadings = readings.filter((reading) => reading.getClientRects().length > 0)
+    }
+    refreshVisibleReadings()
     const transitioning = new Set<EventTarget>()
 
     const updateReadingColors = () => {
       readingFrame = null
+      if (interactionActive || navigationTransition || visibleReadings.length === 0) {
+        return
+      }
       const canvas = viewer.canvas.querySelector('canvas')
       const context = canvas?.getContext('2d')
       if (!canvas || !context || !readingArea || samplingFailed) return
+      if (performanceStats) performanceStats.readingSamples += 1
 
       const canvasBounds = canvas.getBoundingClientRect()
       const sampleBottom = footer?.getBoundingClientRect().top ?? canvasBounds.bottom
@@ -271,7 +330,7 @@ function DeepZoomViewer({
       }
 
       try {
-        for (const reading of readings) {
+        for (const reading of visibleReadings) {
           const bounds = reading.getBoundingClientRect()
           const left = Math.max(bounds.left, canvasBounds.left)
           const right = Math.min(bounds.right, canvasBounds.right)
@@ -304,7 +363,13 @@ function DeepZoomViewer({
     }
 
     const scheduleReadingColors = () => {
-      if (readingFrame === null && readings.length > 0 && !samplingFailed) {
+      if (
+        readingFrame === null &&
+        visibleReadings.length > 0 &&
+        !samplingFailed &&
+        !interactionActive &&
+        !navigationTransition
+      ) {
         readingFrame = requestAnimationFrame(updateReadingColors)
       }
     }
@@ -327,9 +392,18 @@ function DeepZoomViewer({
     frame?.addEventListener('transitioncancel', handleTransition)
     if (showOverlayReadings) window.addEventListener('scroll', scheduleReadingColors, true)
     viewer.addHandler('update-viewport', scheduleReadingColors)
-    viewer.addHandler('tile-drawn', scheduleReadingColors)
+    if (!preferWebGL) {
+      viewer.addHandler('tile-drawn', scheduleReadingColors)
+    }
+
+    const viewerStyles = getComputedStyle(element)
+    const regionDimOpacity = Number.parseFloat(
+      viewerStyles.getPropertyValue('--viewer-region-dim-opacity'),
+    )
+    const regionDimColor = viewerStyles.getPropertyValue('--color-black').trim()
 
     viewer.addHandler('update-viewport', () => {
+      const workStartedAt = performanceStats ? performance.now() : 0
       const image = viewer.world.getItemAt(0)
       const navigation = navigationRef.current
       const region = navigation?.regions.find((entry) => entry.id === activeRegionId())?.region
@@ -340,12 +414,11 @@ function DeepZoomViewer({
       const corners = regionCorners(region).map((point) => viewer.viewport.pixelFromPoint(
         image.imageToViewportCoordinates(point.x, point.y, true), true,
       ))
-      const style = getComputedStyle(element)
       context.save()
       context.setTransform(canvas.width / canvas.clientWidth, 0, 0, canvas.height / canvas.clientHeight, 0, 0)
       context.globalCompositeOperation = 'source-atop'
-      context.globalAlpha = Number.parseFloat(style.getPropertyValue('--viewer-region-dim-opacity'))
-      context.fillStyle = style.getPropertyValue('--color-black').trim()
+      context.globalAlpha = regionDimOpacity
+      context.fillStyle = regionDimColor
       context.beginPath()
       context.rect(0, 0, canvas.clientWidth, canvas.clientHeight)
       context.moveTo(corners[0].x, corners[0].y)
@@ -353,9 +426,28 @@ function DeepZoomViewer({
       context.closePath()
       context.fill('evenodd')
       context.restore()
+      if (performanceStats) {
+        performanceStats.dimUpdates += 1
+        performanceStats.longestDimMs = Math.max(
+          performanceStats.longestDimMs,
+          performance.now() - workStartedAt,
+        )
+      }
     })
 
+    const beginViewerInteraction = () => {
+      interactionActive = true
+      if (interactionTimer !== null) clearTimeout(interactionTimer)
+      interactionTimer = setTimeout(() => {
+        interactionActive = false
+        interactionTimer = null
+        scheduleFrameWork()
+        scheduleReadingColors()
+      }, 160)
+    }
+
     const showPanGrid = () => {
+      beginViewerInteraction()
       element.classList.add('viewer-canvas--panning')
       if (panTimer !== null) clearTimeout(panTimer)
       panTimer = setTimeout(() => {
@@ -404,7 +496,9 @@ function DeepZoomViewer({
         regionStart = null
       }
       if (!image || (!editor && !navigation)) {
-        regionLayer.replaceChildren()
+        if (regionLayer.childElementCount > 0) regionLayer.replaceChildren()
+        regionPolygons.clear()
+        if (performanceStats) performanceStats.regionUpdates += 1
         return
       }
       const pixel = (x: number, y: number) => viewer.viewport.pixelFromPoint(
@@ -425,18 +519,19 @@ function DeepZoomViewer({
       regionLayer.classList.toggle('viewer-regions--navigation', !!navigation && !editor)
       regionLayer.classList.toggle('viewer-regions--unfocused', !!navigation && !navigationFocused)
       const regions = current.regions
-      const existing = new Map(Array.from(regionLayer.querySelectorAll<SVGPolygonElement>('polygon[data-region-id]'))
-        .map((rect) => [rect.dataset.regionId, rect]))
+      const existing = new Map(regionPolygons)
       for (const entry of regions) {
         const region = editor && entry.id === editor.activeId && regionDraft ? regionDraft : entry.region
         let rect = existing.get(entry.id)
         if (!region) {
           rect?.remove()
+          regionPolygons.delete(entry.id)
           continue
         }
         if (!rect) {
           rect = document.createElementNS('http://www.w3.org/2000/svg', 'polygon')
           rect.dataset.regionId = entry.id
+          regionPolygons.set(entry.id, rect)
           regionLayer.appendChild(rect)
         }
         existing.delete(entry.id)
@@ -444,25 +539,30 @@ function DeepZoomViewer({
         const activeId = editor?.activeId ?? activeRegionId()
         rect.setAttribute('class', `viewer-regions__box${entry.id === activeId ? ' viewer-regions__box--active' : ''}${navigation && !measuring && entry.id === hoveredRegionId ? ' viewer-regions__box--hovered' : ''}`)
         if (navigation) {
-          rect.setAttribute('tabindex', '0')
-          rect.setAttribute('role', 'link')
-          rect.setAttribute('aria-label', entry.title)
-          rect.onkeydown = (event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault()
-              if (navigationTimer !== null) clearTimeout(navigationTimer)
-              navigationTimer = null
-              pendingNavigation = null
-              navigationFocused = true
-              syncNavigationRotation(false, entry.id === navigationRef.current?.activeId)
-              updateRegions()
-              viewer.forceRedraw()
-              if (entry.id !== navigationRef.current?.activeId) navigationRef.current?.onSelect(entry.id)
+          if (!rect.hasAttribute('tabindex')) {
+            rect.setAttribute('tabindex', '0')
+            rect.setAttribute('role', 'link')
+            rect.setAttribute('aria-label', entry.title)
+            rect.onkeydown = (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                if (navigationTimer !== null) clearTimeout(navigationTimer)
+                navigationTimer = null
+                pendingNavigation = null
+                navigationFocused = true
+                syncNavigationRotation(false, entry.id === navigationRef.current?.activeId)
+                updateRegions()
+                viewer.forceRedraw()
+                if (entry.id !== navigationRef.current?.activeId) navigationRef.current?.onSelect(entry.id)
+              }
             }
           }
         }
       }
-      existing.forEach((rect) => rect.remove())
+      existing.forEach((rect, id) => {
+        rect.remove()
+        regionPolygons.delete(id)
+      })
       let edge = regionLayer.querySelector<SVGLineElement>('.viewer-regions__edge')
       if (editor && regionEdge) {
         if (!edge) {
@@ -493,11 +593,41 @@ function DeepZoomViewer({
       } else {
         anchor?.remove()
       }
+      if (performanceStats) performanceStats.regionUpdates += 1
       scheduleReadingColors()
     }
     refreshRegionsRef.current = () => {
       updateRegions()
       viewer.forceRedraw()
+    }
+
+    const scheduleFrameWork = () => {
+      if (scheduledFrame !== null) return
+      if (performanceStats) performanceStats.scheduledFrames += 1
+      const scheduledAt = performance.now()
+      scheduledFrame = requestAnimationFrame(() => {
+        scheduledFrame = null
+        const now = performance.now()
+        if (performanceStats) {
+          performanceStats.longestFrameMs = Math.max(
+            performanceStats.longestFrameMs,
+            now - scheduledAt,
+          )
+          performanceStats.totalFrameDelayMs += now - scheduledAt
+        }
+        const workStartedAt = performance.now()
+        updateBars()
+        updateGrid()
+        updateSelection()
+        updateRegions()
+        if (performanceStats) {
+          performanceStats.executedFrames += 1
+          performanceStats.longestFrameWorkMs = Math.max(
+            performanceStats.longestFrameWorkMs,
+            performance.now() - workStartedAt,
+          )
+        }
+      })
     }
 
     const updateBars = () => {
@@ -509,12 +639,11 @@ function DeepZoomViewer({
       const switching = navigationTransition || pendingNavigation !== null
       const zoomed = !switching && zoom > getOpeningZoom(image) * (1 + Number.EPSILON * 8)
       if (zoom <= minimumZoom * (1 + Number.EPSILON * 8)) stopMeasuring()
-      const footerHeight = footer?.getBoundingClientRect().height ?? 0
       const motion: ViewerMotion = {
         zoomed,
         topInset,
         bottomInset,
-        footerHeight,
+        footerHeight: cachedFooterHeight,
       }
       const key = JSON.stringify(motion)
       if (key !== lastMotion) {
@@ -538,6 +667,7 @@ function DeepZoomViewer({
       if (targetZoom === currentZoom) {
         return
       }
+      beginViewerInteraction()
 
       const image = viewer.world.getItemAt(0)
       if (!image) return
@@ -625,9 +755,13 @@ function DeepZoomViewer({
     }
 
     viewer.canvas.addEventListener('wheel', handleWheel, { passive: false })
-    viewer.canvas.addEventListener('gesturestart', handleGestureStart)
-    viewer.canvas.addEventListener('gesturechange', handleGestureChange)
-    viewer.canvas.addEventListener('gestureend', handleGestureEnd)
+    const usesTouchPointers =
+      window.matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0
+    if (!usesTouchPointers && 'ongesturestart' in window) {
+      viewer.canvas.addEventListener('gesturestart', handleGestureStart, { passive: false })
+      viewer.canvas.addEventListener('gesturechange', handleGestureChange, { passive: false })
+      viewer.canvas.addEventListener('gestureend', handleGestureEnd, { passive: false })
+    }
     const handleZoomReset = () => {
       if (calibratedPixelsPerInch === null) return
       const image = viewer.world.getItemAt(0)
@@ -1116,7 +1250,11 @@ function DeepZoomViewer({
       const vertical = gridLinePositions(origin.x, spacing, width, density).map((x) => `M${x} 0V${height}`)
       const horizontal = gridLinePositions(origin.y, spacing, height, density).map((y) => `M0 ${y}H${width}`)
       const path = [...vertical, ...horizontal].join('')
-      gridLayers.forEach((layer) => layer.firstElementChild?.setAttribute('d', path))
+      if (path !== lastGridPath) {
+        lastGridPath = path
+        gridLayers.forEach((layer) => layer.firstElementChild?.setAttribute('d', path))
+      }
+      if (performanceStats) performanceStats.gridUpdates += 1
     }
 
     refreshSourceRotationRef.current = () => {
@@ -1160,26 +1298,25 @@ function DeepZoomViewer({
       )
       barsReady = true
       originalRotation = viewer.viewport.getRotation(true)
+      cachedFooterHeight = footer?.getBoundingClientRect().height ?? 0
+      refreshVisibleReadings()
       updateBars()
       setError(null)
       viewer.viewport.applyConstraints(true)
       updateGrid()
       updateRegions()
+      scheduleReadingColors()
     })
     viewer.addHandler('viewport-change', () => {
       clampToSource()
-      updateBars()
-      updateGrid()
-      updateSelection()
-      updateRegions()
+      if (performanceStats) performanceStats.viewportChanges += 1
+      scheduleFrameWork()
     })
     viewer.addHandler('animation-finish', () => {
       // The final spring value can arrive without a viewport-change event.
-      updateGrid()
-      updateBars()
-      updateSelection()
-      updateRegions()
       navigationTransition = false
+      scheduleFrameWork()
+      scheduleReadingColors()
     })
     viewer.addHandler('resize', () => {
       if ((!onZoomChange && sourcePixelsPerInch === undefined) || !barsReady) return
@@ -1214,13 +1351,15 @@ function DeepZoomViewer({
       if (barsReady && header && footer) {
         const bounds = element.getBoundingClientRect()
         topInset = getHeaderHeight()
+        cachedFooterHeight = footer.getBoundingClientRect().height
         bottomInset = Math.max(
           0,
-          footer.getBoundingClientRect().height - (window.innerHeight - bounds.bottom),
+          cachedFooterHeight - (window.innerHeight - bounds.bottom),
         )
         viewer.viewport.setMargins({ top: topInset, bottom: bottomInset })
-        updateBars()
+        scheduleFrameWork()
       }
+      refreshVisibleReadings()
       updateGrid()
       scheduleReadingColors()
     }
@@ -1299,9 +1438,11 @@ function DeepZoomViewer({
 
     return () => {
       if (panTimer !== null) clearTimeout(panTimer)
+      if (interactionTimer !== null) clearTimeout(interactionTimer)
       if (navigationTimer !== null) clearTimeout(navigationTimer)
       if (resizeHomeFrame !== null) cancelAnimationFrame(resizeHomeFrame)
       if (readingFrame !== null) cancelAnimationFrame(readingFrame)
+      if (scheduledFrame !== null) cancelAnimationFrame(scheduledFrame)
       frame?.removeEventListener('transitionrun', handleTransition)
       frame?.removeEventListener('transitionend', handleTransition)
       frame?.removeEventListener('transitioncancel', handleTransition)
@@ -1311,9 +1452,11 @@ function DeepZoomViewer({
       footerResizeObserver?.disconnect()
       element.removeEventListener('keydown', handleRegionKey)
       viewer.canvas.removeEventListener('wheel', handleWheel)
-      viewer.canvas.removeEventListener('gesturestart', handleGestureStart)
-      viewer.canvas.removeEventListener('gesturechange', handleGestureChange)
-      viewer.canvas.removeEventListener('gestureend', handleGestureEnd)
+      if (!usesTouchPointers && 'ongesturestart' in window) {
+        viewer.canvas.removeEventListener('gesturestart', handleGestureStart)
+        viewer.canvas.removeEventListener('gesturechange', handleGestureChange)
+        viewer.canvas.removeEventListener('gestureend', handleGestureEnd)
+      }
       window.removeEventListener(RESET_VIEWER_ZOOM_EVENT, handleZoomReset)
       viewer.canvas.removeEventListener('pointermove', handleRegionHover)
       viewer.canvas.removeEventListener('pointerleave', clearRegionHover)
@@ -1329,6 +1472,9 @@ function DeepZoomViewer({
       refreshMobileRotationRef.current = null
       viewer.destroy()
       viewerRef.current = null
+      if (performanceWindow.__retrospreadsViewerPerformance) {
+        delete performanceWindow.__retrospreadsViewerPerformance
+      }
     }
   }, [imagePath, tileSource, tileConfig, tileVersion, widthInches, heightInches, sourcePixelsPerInch, contentRegion, calibratedPixelsPerInch, screenPixelsPerInch, onMetricsChange, onZoomChange, onMeasureChange, showOverlayReadings])
 
