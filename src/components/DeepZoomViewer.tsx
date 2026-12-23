@@ -136,21 +136,9 @@ function DeepZoomViewer({
       longestDimMs: 0,
     } : null
     const performanceStartedAt = performance.now()
-    const performanceDrawer =
-      import.meta.env.DEV
-        ? new URLSearchParams(window.location.search).get('viewer-renderer')
-        : null
-    const safari =
-      /^((?!chrome|chromium|crios|fxios|edgios|opios|android|edg).)*safari/i.test(
-        navigator.userAgent,
-      )
-    const preferWebGL =
-      performanceDrawer === 'webgl' ||
-      (performanceDrawer !== 'canvas' && safari)
     if (performanceStats) {
       performanceWindow.__retrospreadsViewerPerformance = () => ({
         ...performanceStats,
-        webGLPreferred: preferWebGL ? 1 : 0,
         elapsedMs: performance.now() - performanceStartedAt,
       })
     }
@@ -192,7 +180,7 @@ function DeepZoomViewer({
           ? [dziSource]
           : tileSource ??
             [new OpenSeadragon.ImageTileSource({ url: imagePath })],
-      drawer: preferWebGL ? ['webgl', 'canvas'] : 'canvas',
+      drawer: 'canvas',
       crossOriginPolicy: 'Anonymous',
       showNavigationControl: false,
       homeFillsViewer: false,
@@ -392,9 +380,7 @@ function DeepZoomViewer({
     frame?.addEventListener('transitioncancel', handleTransition)
     if (showOverlayReadings) window.addEventListener('scroll', scheduleReadingColors, true)
     viewer.addHandler('update-viewport', scheduleReadingColors)
-    if (!preferWebGL) {
-      viewer.addHandler('tile-drawn', scheduleReadingColors)
-    }
+    viewer.addHandler('tile-drawn', scheduleReadingColors)
 
     const viewerStyles = getComputedStyle(element)
     const regionDimOpacity = Number.parseFloat(

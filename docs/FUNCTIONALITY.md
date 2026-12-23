@@ -65,7 +65,7 @@ Purpose: view one scanned item.
 - Pinch to zoom. Two-finger trackpad scrolling, mouse-wheel scrolling, and dragging pan the work when zoomed in. Mouse and trackpad double-clicks do not zoom.
 - At maximum zoom, prevent further pinch-in movement and briefly suppress following scroll events so a zoom gesture does not become a pan.
 - Keep the chosen position while zooming. Pan bounds are absolute and depend only on the source file, never on zoom or the selected spread: the screen's center may travel anywhere over the source, so the source can never fully leave the screen. Zoom toward the pointer without crossing those bounds or jumping at an edge. At minimum zoom, center the source.
-- Safari uses a WebGL-first OpenSeadragon drawer with Canvas fallback, while other browsers keep the Canvas path. Touch pinch uses one gesture pipeline; trackpad gesture events are used only on non-touch devices.
+- Use the Canvas OpenSeadragon drawer in all browsers to preserve smooth scan edges. Touch pinch uses one gesture pipeline; trackpad gesture events are used only on non-touch devices.
 - Viewer grid, region, bar, and contrast work is coalesced to animation frames. Canvas color sampling pauses during active pan/zoom and resumes after motion settles.
 - A grid behind scans with known physical dimensions moves and scales with the scan. Its squares represent one inch below 100% zoom, half an inch from 100% to below 150%, and a quarter inch from 150% through 300%. While panning, a grid fades in over the scan at 25% opacity and fades out afterward. Images without known dimensions have no grid.
 - Show the current physical zoom as a whole percentage rounded down and the current grid-square size. When physical dimensions are unknown, show “—” for both.
