@@ -4,6 +4,7 @@ import Button from '../components/Button'
 import Icon from '../components/Icon'
 import type { IconName } from '../components/Icon'
 import ImageGrid from '../components/ImageGrid'
+import { useMobileScreen } from '../components/useMobileScreen'
 import { filterAndSortExplorerItems, getExplorerSort, hasExplorerFilter, setExplorerSort, toggleExplorerFilter } from '../data/items'
 import type { ArchiveItem, ExplorerField, ExplorerFilter } from '../data/items'
 import { GALLERY_COLUMN_COUNTS } from '../data/explorerSettings'
@@ -123,6 +124,7 @@ type SpreadsPageProps = {
 }
 
 function SpreadsPage({ items, settings, settingsError, setSettings }: SpreadsPageProps) {
+  const mobile = useMobileScreen()
   const [initialReturnState] = useState(readReturnState)
   const [searchQuery, setSearchQuery] = useState(
     initialReturnState.state.searchQuery,
@@ -352,7 +354,8 @@ function SpreadsPage({ items, settings, settingsError, setSettings }: SpreadsPag
       )}
       {(matchingItems.length > 0 || settings.view === 'list') && (
           <ImageGrid
-            columns={GALLERY_COLUMN_COUNTS[settings.columns]}
+            columns={mobile ? 2 : GALLERY_COLUMN_COUNTS[settings.columns]}
+            columnItems={items}
             filters={filters}
             items={loadedItems}
             onFilter={handleFilter}

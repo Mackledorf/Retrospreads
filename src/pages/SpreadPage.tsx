@@ -4,6 +4,8 @@ import { findItemByRoute, getItemPath } from '../data/items'
 import type { ArchiveItem } from '../data/items'
 import type { ViewerMeasurement, ViewerMotion } from '../components/DeepZoomViewer'
 import ViewerFooter from '../components/ViewerFooter'
+import Icon from '../components/Icon'
+import { useMobileScreen } from '../components/useMobileScreen'
 import NotFoundPage from './NotFoundPage'
 
 const DeepZoomViewer = lazy(() => import('../components/DeepZoomViewer'))
@@ -11,12 +13,15 @@ const MEASURE_MODE_ENABLED = false
 
 type SpreadPageProps = {
   items: ArchiveItem[]
+  mobileFullscreen: boolean
+  onMobileFullscreenChange: (fullscreen: boolean) => void
   onZoomChange: (itemId: string | undefined, motion: ViewerMotion | null) => void
 }
 
-function SpreadPage({ items, onZoomChange }: SpreadPageProps) {
+function SpreadPage({ items, mobileFullscreen, onMobileFullscreenChange, onZoomChange }: SpreadPageProps) {
   const { id } = useParams()
   const navigate = useNavigate()
+  const mobile = useMobileScreen()
   const item = findItemByRoute(items, id)
   const itemId = item?.source?.id ?? item?.id
   const sourceItem = item?.source ? items.find((entry) => entry.source?.id === item.source?.id) : item
@@ -30,6 +35,7 @@ function SpreadPage({ items, onZoomChange }: SpreadPageProps) {
     active: boolean
     measurement: ViewerMeasurement
   } | null>(null)
+  const [rotated, setRotated] = useState(false)
   const handleMetricsChange = useCallback(
     (zoomPercent: number | null, gridSquareSize: string) => {
       setMetrics({ itemId, zoomPercent, gridSquareSize })
@@ -45,6 +51,14 @@ function SpreadPage({ items, onZoomChange }: SpreadPageProps) {
     [itemId],
   )
   useEffect(() => () => onZoomChange(itemId, null), [itemId, onZoomChange])
+  useEffect(() => {
+    onMobileFullscreenChange(false)
+    return () => onMobileFullscreenChange(false)
+  }, [itemId, onMobileFullscreenChange])
+  useEffect(() => setRotated(false), [itemId])
+  useEffect(() => {
+    if (!mobile) setRotated(false)
+  }, [mobile])
 
   if (!item) {
     return <NotFoundPage />
@@ -90,9 +104,31 @@ function SpreadPage({ items, onZoomChange }: SpreadPageProps) {
                 if (selected) navigate(getItemPath(selected))
               },
             } : undefined}
+            rotationOffset={mobile && rotated ? 90 : 0}
           />
         </Suspense>
-        <aside aria-label={currentMeasure ? 'Measurements' : 'Scan details'} className="viewer-details">
+        <button
+          aria-label={rotated ? 'Restore original orientation' : 'Rotate scan'}
+          aria-pressed={rotated}
+          className="button button--quiet button--icon viewer-rotate"
+          onClick={() => setRotated((current) => !current)}
+          type="button"
+        >
+          <Icon name={rotated ? 'rotate-clockwise' : 'rotate-counterclockwise'} />
+        </button>
+        <button
+          aria-label={mobileFullscreen ? 'Exit fullscreen viewer' : 'Open fullscreen viewer'}
+          aria-pressed={mobileFullscreen}
+          className="button button--quiet button--icon viewer-fullscreen"
+          onClick={() => onMobileFullscreenChange(!mobileFullscreen)}
+          type="button"
+        >
+          <Icon name={mobileFullscreen ? 'fullscreen-exit' : 'fullscreen'} />
+        </button>
+        <aside
+          aria-label={currentMeasure ? 'Measurements' : 'Scan details'}
+          className="viewer-details"
+        >
           <ViewerFooter
             item={item}
             zoomText={zoomText}

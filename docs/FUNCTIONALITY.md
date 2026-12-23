@@ -4,7 +4,8 @@
 Three main areas: Explorer (browse and search), Viewer (view one item), and a local-only Onboarder (add items). The site name links to the Explorer at `/spreads`; `/` forwards there. In local development, the header's Upload link opens the Onboarder at `/upload`. Public builds are browse-only and do not expose the Upload link or route. The former `/items/:id` and `/onboard` routes are not retained. There is no About page or route. Page headings remain available to screen readers but are hidden visually.
 - On the Explorer, item and Upload pages, the header shows `/spreads`, `/spreads/scan-name` or `/upload` to the left of the centered site name. On other subpages, it shows the current page name after the site name.
 - Dark mode is the only active appearance; previously saved light-mode preferences do not change it.
-- A production host must serve the built site and send direct page requests to `index.html`, so refreshing a scan URL opens the Viewer.
+- A production host must serve the built site and send direct page requests to `index.html`, so refreshing a scan URL opens the Viewer. `/index.html` also forwards to `/spreads`.
+- GitHub Pages must use **GitHub Actions** as its publishing source, not a branch. The deployment workflow builds and publishes the site on pushes to `main`.
 
 ## Explorer
 Status: built. Route: `/spreads`.
@@ -66,7 +67,7 @@ Purpose: view one scanned item.
 - Keep the chosen position while zooming. Pan bounds are absolute and depend only on the source file, never on zoom or the selected spread: the screen's center may travel anywhere over the source, so the source can never fully leave the screen. Zoom toward the pointer without crossing those bounds or jumping at an edge. At minimum zoom, center the source.
 - A grid behind scans with known physical dimensions moves and scales with the scan. Its squares represent one inch below 100% zoom, half an inch from 100% to below 150%, and a quarter inch from 150% through 300%. While panning, a grid fades in over the scan at 25% opacity and fades out afterward. Images without known dimensions have no grid.
 - Show the current physical zoom as a whole percentage rounded down and the current grid-square size. When physical dimensions are unknown, show “—” for both.
-- Clicking or keyboard-activating the zoom percentage toggles between 100% physical zoom and the opening scale-to-fit view. Fit stays between the header and footer and is capped at 300%.
+- Before the screen has been measured, clicking or keyboard-activating the zoom percentage opens the screen-measurement dialog. After measurement, it toggles between 100% physical zoom and the opening scale-to-fit view. Fit stays between the header and footer and is capped at 300%.
 - The source is never stretched. A focused shared-source spread displays the source around its highlighted area, with the surrounding source dimmed where visible. Clicking outside all spread areas clears the dimming without changing the address or view; an ongoing selection animation continues. Selecting a spread restores focus.
 - Spread areas on the same source are clickable and keyboard accessible. Hovering an area other than the focused spread lightens it, more strongly when no spread is focused; keyboard focus has a visible outline. Clicking repeatedly where areas overlap cycles between them. Selecting a spread centers and straightens it at its opening fit; users can still pan afterward. Animate the transition unless reduced motion is requested, and reuse the source tiles.
 
@@ -85,6 +86,15 @@ Status: temporarily disabled. The following describes its behavior when enabled.
 - Below 150% zoom, only the 200 DPI level is displayed. At 150% and above, 400 DPI tiles load for the part on screen, regardless of display density.
 - While sharper tiles load, the blurrier version stays visible. The user never sees a blank area.
 - Tiles are created by the Onboarder's processing pipeline.
+
+## MOBILE SCREENS ONLY
+- These rules apply at widths up to 768 CSS pixels, including narrow browser windows. All wider-screen behavior remains unchanged, including saved desktop preferences.
+- Show only the centered site name in the header; it remains the link back to the Explorer.
+- Keep the Explorer's view switch and Search. Hide column-count and row-size controls, use two independent gallery columns with natural image heights, and remove the Type and Size columns from mobile list view. Topic and Brand share the remaining width, while Year sizes to its longest visible value with consistent gaps.
+- On Viewer pages, do not request screen measurement and do not show the zoom, grid-size, Type, or Measure screen controls.
+- Place rotation at the left of the Viewer header and fullscreen at the right. The controls do not have hover-state color changes. The rotation icon starts counterclockwise, switches to clockwise after the first activation, and restores the original orientation on the second activation.
+- Keep the header and details footer visible at every zoom level. Activating fullscreen hides both bars; the rotation and fullscreen controls remain available until fullscreen is exited.
+- Keep the mobile footer to three lines: Title, Brand, then Year, Type, and Size separated by default-gray pipes. Do not append the year to Title and do not show a footer expansion control.
 
 ## Onboarder
 Status: built for local development only. Route: `/upload`.

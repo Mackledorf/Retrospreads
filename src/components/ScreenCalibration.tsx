@@ -5,6 +5,7 @@ import { CALIBRATION_KEY, calibrateScreen, CARD_WIDTH_INCHES, parseCalibration }
 import type { ScreenCalibration as Calibration } from '../data/screenCalibration'
 import Button from './Button'
 import { ScreenCalibrationContext } from './screenCalibrationContext'
+import { useMobileScreen } from './useMobileScreen'
 
 function currentScreen() {
   return { density: window.devicePixelRatio, width: window.screen.width, height: window.screen.height }
@@ -26,6 +27,7 @@ function readCalibration(): { calibration: Calibration | null; error: string | n
 
 export function ScreenCalibrationProvider({ children }: { children: ReactNode }) {
   const location = useLocation()
+  const mobile = useMobileScreen()
   const [initial] = useState(readCalibration)
   const [calibration, setCalibration] = useState(initial.calibration)
   const [error, setError] = useState(initial.error)
@@ -37,11 +39,11 @@ export function ScreenCalibrationProvider({ children }: { children: ReactNode })
   const openCalibration = useCallback(() => setOpen(true), [])
 
   useEffect(() => {
-    if (!prompted.current && !calibration && /^\/spreads\/[^/]+\/?$/.test(location.pathname)) {
+    if (!mobile && !prompted.current && !calibration && /^\/spreads\/[^/]+\/?$/.test(location.pathname)) {
       prompted.current = true
       setOpen(true)
     }
-  }, [calibration, location.pathname])
+  }, [calibration, location.pathname, mobile])
 
   useEffect(() => {
     const checkScreen = () => {
@@ -58,9 +60,9 @@ export function ScreenCalibrationProvider({ children }: { children: ReactNode })
   useEffect(() => {
     const element = dialog.current
     if (!element) return
-    if (open && !element.open) element.showModal()
-    if (!open && element.open) element.close()
-  }, [open])
+    if (open && !mobile && !element.open) element.showModal()
+    if ((!open || mobile) && element.open) element.close()
+  }, [open, mobile])
 
   function save() {
     try {

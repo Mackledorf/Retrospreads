@@ -99,6 +99,15 @@ Keep component styles grouped by component in `src/styles/components.css`.
 - Keep controls and links keyboard accessible with a visible foreground-colored focus outline, except on text boxes.
 - On the item Viewer, the canvas extends to all four browser edges.
 
+## MOBILE SCREENS ONLY
+- These rules apply at widths up to 768 CSS pixels and do not change layouts at wider desktop widths.
+- Keep the header centered and show only the linked site name. Hide the route label and Upload/action controls.
+- Keep the Explorer's gallery/list switch and Search, but hide gallery-column and list-row-size controls. Gallery view always renders two independent masonry-style columns with natural thumbnail heights and no row-based distribution.
+- In list view, show Topic, Brand, and Year only; remove the entire Type column on mobile. Topic and Brand share the remaining width, while Year sizes to its longest visible value. Keep the gaps consistent; long values clip.
+- In the Viewer, hide zoom, Type, grid-size, and screen-measurement controls. Place the rotation control at the top left and fullscreen at the top right. Neither control changes appearance on hover. The rotation button starts counterclockwise and changes to clockwise after activation.
+- Keep the header and details footer visible at every zoom level. Fullscreen activation hides those bars while both icon buttons remain fixed and visible.
+- Keep the mobile Viewer footer to three lines: Title on the first line, Brand on the second, and content-width Year, Type, and Size on the third with default-gray pipe dividers. All values wrap when needed; there is no footer expansion control.
+
 ## Explorer
 
 - Keep the view toggle on the left, the search in the middle, and the size controls on the right in one compact row above the results.
@@ -114,9 +123,9 @@ Keep component styles grouped by component in `src/styles/components.css`.
 Status: built.
 - The Viewer fills the available page width and the item details appear below it. Center and fit the selected spread to the available width and height between the header and footer, capped at 300%.
 - Show an optical-gray grid behind scans with known physical dimensions and a matching one-pixel outline behind the scan, without a divider above the details. Align each grid line to screen pixels independently so the grid keeps one optical-gray color without accumulating spacing errors during zoom. While panning, fade the grid over the scan at 25% opacity.
-- Keep zoom, Brand, Year, Type, Size, and grid-square size in one row below the scan. Size each visible item to its content and distribute the space between items evenly, with the first and last aligned to the page margins. Allow content to wrap when needed. Zoom and grid-square size are bold and use gray, changing to white over scan areas up to 50% brightness and black over brighter areas when overlapping the scan. The zoom reading is underlined on hover and toggles between 100% and the opening fit when activated.
+- Keep zoom, Brand, Year, Type, Size, and grid-square size in one row below the scan. Size each visible item to its content and distribute the space between items evenly, with the first and last aligned to the page margins. Allow content to wrap when needed. Zoom and grid-square size are bold and use gray, changing to white over scan areas up to 50% brightness and black over brighter areas when overlapping the scan. Before the first screen measurement, activating the zoom reading opens the measurement dialog; afterward it toggles between 100% and the opening fit.
 - The details row's top padding matches the page margin and gallery tile gap.
-- Include a compact Measure screen control in the details row. Its first-use dialog provides a plain adjustable line and a thin foreground-colored card-width slider with a square thumb, using the existing colors, spacing and buttons.
+- The first screen-measurement dialog provides a plain adjustable line and a thin foreground-colored card-width slider with a square thumb, using the existing colors, spacing and buttons. Once measured, the zoom reading toggles zoom instead of reopening the dialog.
 - Do not show zoom controls or a separate back link.
 - The header site name links back to the Explorer.
 - Secondary information uses the small type token.

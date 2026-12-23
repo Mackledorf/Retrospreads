@@ -21,6 +21,7 @@ function App() {
   const [editMode, setEditMode] = useState(false)
   const [sourceMode, setSourceMode] = useState(false)
   const [deleteDisabled, setDeleteDisabled] = useState(false)
+  const [mobileViewerFullscreen, setMobileViewerFullscreen] = useState(false)
   const [viewerMotion, setViewerMotion] = useState<{ itemId: string; motion: ViewerMotion } | null>(null)
   const handleViewerZoomChange = useCallback(
     (itemId: string | undefined, motion: ViewerMotion | null) => {
@@ -105,6 +106,7 @@ function App() {
         setSourceMode((active) => !active)
       }}
       viewerMotion={viewerMotion}
+      mobileViewerFullscreen={mobileViewerFullscreen}
     >
       {itemsError ? (
         <p role="alert">{itemsError}</p>
@@ -113,8 +115,19 @@ function App() {
       ) : (
         <Routes>
           <Route path="/" element={<Navigate to="/spreads" replace />} />
+          <Route path="/index.html" element={<Navigate to="/spreads" replace />} />
           <Route path="/spreads" element={<SpreadsPage items={items} settings={settings} settingsError={settingsError} setSettings={setSettings} />} />
-          <Route path="/spreads/:id" element={<SpreadPage items={items} onZoomChange={handleViewerZoomChange} />} />
+          <Route
+            path="/spreads/:id"
+            element={
+              <SpreadPage
+                items={items}
+                mobileFullscreen={mobileViewerFullscreen}
+                onMobileFullscreenChange={setMobileViewerFullscreen}
+                onZoomChange={handleViewerZoomChange}
+              />
+            }
+          />
           {import.meta.env.DEV && (
             <Route
               path="/upload"

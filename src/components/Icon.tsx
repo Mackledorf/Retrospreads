@@ -20,6 +20,10 @@ export type IconName =
   | 'moon'
   | 'menu'
   | 'upload'
+  | 'rotate-clockwise'
+  | 'rotate-counterclockwise'
+  | 'fullscreen'
+  | 'fullscreen-exit'
 
 const iconContent: Record<IconName, ReactNode> = {
   gallery: (
@@ -94,6 +98,10 @@ const iconContent: Record<IconName, ReactNode> = {
   moon: <path d="M13.5 10.1A6 6 0 0 1 5.9 2.5a6 6 0 1 0 7.6 7.6Z" />,
   menu: <path d="M1 4h14M1 8h14M1 12h14" />,
   upload: <path d="M8 11V1M4 5l4-4 4 4M2 11v4h12v-4" />,
+  'rotate-clockwise': <path d="M13 6a5.5 5.5 0 1 0 .1 4M13 2v4H9" />,
+  'rotate-counterclockwise': <path d="M3 6a5.5 5.5 0 1 1-.1 4M3 2v4h4" />,
+  fullscreen: <path d="M1 6V1h5M10 1h5v5M15 10v5h-5M6 15H1v-5" />,
+  'fullscreen-exit': <path d="M6 1v5H1M10 15v-5h5M10 1v5h5M6 15v-5H1" />,
 }
 
 function Icon({ name }: { name: IconName }) {

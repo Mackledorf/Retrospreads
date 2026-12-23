@@ -9,6 +9,7 @@ type PageLayoutProps = {
   children: ReactNode
   items: ArchiveItem[] | null
   viewerMotion: { itemId: string; motion: ViewerMotion } | null
+  mobileViewerFullscreen: boolean
   deleteMode: boolean
   editMode: boolean
   sourceMode: boolean
@@ -18,7 +19,7 @@ type PageLayoutProps = {
   onToggleSource: () => void
 }
 
-function PageLayout({ children, items, viewerMotion, deleteMode, editMode, sourceMode, deleteDisabled, onToggleDelete, onToggleEdit, onToggleSource }: PageLayoutProps) {
+function PageLayout({ children, items, viewerMotion, mobileViewerFullscreen, deleteMode, editMode, sourceMode, deleteDisabled, onToggleDelete, onToggleEdit, onToggleSource }: PageLayoutProps) {
   const [viewerBarsHovered, setViewerBarsHovered] = useState(false)
   const frameRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLElement>(null)
@@ -82,7 +83,7 @@ function PageLayout({ children, items, viewerMotion, deleteMode, editMode, sourc
 
   return (
     <div
-      className={`site-frame${item ? ' site-frame--viewer' : ''}${viewerZoomed ? ' site-frame--viewer-zoomed site-frame--viewer-bars-hidden' : ''}${viewerZoomed && viewerBarsHovered ? ' site-frame--viewer-bars-hovered' : ''}`}
+      className={`site-frame${item ? ' site-frame--viewer' : ''}${viewerZoomed ? ' site-frame--viewer-zoomed site-frame--viewer-bars-hidden' : ''}${viewerZoomed && viewerBarsHovered ? ' site-frame--viewer-bars-hovered' : ''}${mobileViewerFullscreen && item ? ' site-frame--viewer-fullscreen' : ''}`}
       ref={frameRef}
       style={viewerStyle}
     >

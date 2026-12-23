@@ -1,8 +1,8 @@
 import { formatScanSize, getItemYear } from '../data/items'
 import type { ArchiveItem } from '../data/items'
 import type { ViewerMeasurement } from './DeepZoomViewer'
-import { toggleViewerZoom } from './viewerGeometry'
 import { useScreenCalibration } from './screenCalibrationContext'
+import { toggleViewerZoom } from './viewerGeometry'
 
 type ViewerFooterProps = {
   item: ArchiveItem
@@ -14,10 +14,17 @@ type ViewerFooterProps = {
 
 function ViewerFooter({ item, zoomText, gridText, measuring = false, measure = null }: ViewerFooterProps) {
   const { pixelsPerInch, openCalibration } = useScreenCalibration()
+  const year = getItemYear(item.date)
+  const size = item.widthInches !== undefined && item.heightInches !== undefined
+    ? formatScanSize(item.widthInches, item.heightInches)
+    : '—'
+
   return (
     <div className="viewer-footer">
       <span
-        aria-label={pixelsPerInch === null ? 'Measure screen for true-size zoom' : `Zoom: ${zoomText === '—' ? 'unavailable' : zoomText}. Toggle 100% and fit`}
+        aria-label={pixelsPerInch === null
+          ? 'True-size zoom unavailable until screen is measured'
+          : `Zoom: ${zoomText === '—' ? 'unavailable' : zoomText}. Toggle 100% and fit`}
         className="viewer-zoom"
         onClick={pixelsPerInch === null ? openCalibration : toggleViewerZoom}
         onKeyDown={(event) => {
@@ -32,7 +39,6 @@ function ViewerFooter({ item, zoomText, gridText, measuring = false, measure = n
       >
         {zoomText}
       </span>
-      <button className="viewer-calibrate" onClick={openCalibration} type="button">Measure screen</button>
       {measuring ? (
         <>
           <span className="viewer-measurement">
@@ -44,15 +50,18 @@ function ViewerFooter({ item, zoomText, gridText, measuring = false, measure = n
         </>
       ) : (
         <>
-          <span className="viewer-brand">{item.brand}</span>
-          {/^[0-9]{4}s$/.test(item.date)
-            ? <span>{getItemYear(item.date)}</span>
-            : <time dateTime={item.date}>{getItemYear(item.date)}</time>}
-          <span className="viewer-type">{item.type ?? ''}</span>
-          <span className="viewer-size">
-            {item.widthInches !== undefined && item.heightInches !== undefined
-              ? formatScanSize(item.widthInches, item.heightInches)
-              : '—'}
+          <span className="viewer-identity">
+            <span className="viewer-title">{item.topic}</span>
+            <span className="viewer-brand">{item.brand}</span>
+          </span>
+          <span className="viewer-meta">
+            {/^[0-9]{4}s$/.test(item.date)
+              ? <span className="viewer-year">{year}</span>
+              : <time className="viewer-year" dateTime={item.date}>{year}</time>}
+            <span aria-hidden="true" className="viewer-meta-divider">|</span>
+            <span className="viewer-type">{item.type ?? ''}</span>
+            <span aria-hidden="true" className="viewer-meta-divider">|</span>
+            <span className="viewer-size">{size}</span>
           </span>
         </>
       )}

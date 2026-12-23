@@ -35,6 +35,7 @@ type DeepZoomViewerProps = {
   overlayReadings?: { zoomText: string; gridText: string }
   regionEditor?: RegionEditor
   regionNavigation?: RegionNavigation
+  rotationOffset?: number
 }
 
 export type ViewerMeasurement = { width: number; height: number } | 'unavailable' | null
@@ -72,6 +73,7 @@ function DeepZoomViewer({
   overlayReadings,
   regionEditor,
   regionNavigation,
+  rotationOffset = 0,
 }: DeepZoomViewerProps) {
   const { pixelsPerInch: calibratedPixelsPerInch, openCalibration } = useScreenCalibration()
   const screenPixelsPerInch = calibratedPixelsPerInch ?? CSS_PIXELS_PER_INCH
@@ -82,6 +84,9 @@ function DeepZoomViewer({
   const refreshRegionsRef = useRef<(() => void) | null>(null)
   const refreshRotationRef = useRef<(() => void) | null>(null)
   const refreshSourceRotationRef = useRef<(() => void) | null>(null)
+  const refreshMobileRotationRef = useRef<((rotation: number) => void) | null>(null)
+  const mobileRotationRef = useRef(rotationOffset)
+  mobileRotationRef.current = rotationOffset
   const sourceRotationRef = useRef(sourceRotation)
   sourceRotationRef.current = sourceRotation
   editorRef.current = regionEditor
@@ -97,6 +102,10 @@ function DeepZoomViewer({
   useEffect(() => {
     refreshSourceRotationRef.current?.()
   }, [sourceRotation])
+
+  useEffect(() => {
+    refreshMobileRotationRef.current?.(rotationOffset)
+  }, [rotationOffset])
 
   useEffect(() => {
     const element = containerRef.current
@@ -174,6 +183,8 @@ function DeepZoomViewer({
     let reportedZoom: number | null = null
     let reportedSubdivision: number | null = null
     let barsReady = false
+    let mobileRotation = mobileRotationRef.current
+    let originalRotation = 0
     let lastMotion = ''
     let resizeHomeFrame: number | null = null
     let panTimer: ReturnType<typeof setTimeout> | null = null
@@ -956,9 +967,10 @@ function DeepZoomViewer({
       const size = image.getContentSize()
       const container = viewer.viewport.getContainerSize()
       const region = openingRegion(image)
+      const quarterTurn = mobileRotation !== 0
       const opening = getOpeningView({
-        source: { width: size.x, height: size.y },
-        region,
+        source: quarterTurn ? { width: size.y, height: size.x } : { width: size.x, height: size.y },
+        region: quarterTurn ? { ...region, width: region.height, height: region.width } : region,
         viewport: { width: container.x, height: container.y - topInset - bottomInset },
         pixelsPerInch,
         screenPixelsPerInch,
@@ -989,6 +1001,32 @@ function DeepZoomViewer({
       return Math.min(getOpeningZoom(image), image.imageToViewportZoom(fit), trueSize)
     }
 
+    refreshMobileRotationRef.current = (nextRotation) => {
+      const image = viewer.world.getItemAt(0)
+      if (!image || !barsReady) return
+      const zoom = viewer.viewport.getZoom(true)
+      const atMinimum = zoom <= viewer.viewport.getMinZoom() * (1 + Number.EPSILON * 8)
+      const atOpening = Math.abs(zoom - getOpeningZoom(image)) <= getOpeningZoom(image) * 1e-8
+      if (mobileRotation === 0) originalRotation = viewer.viewport.getRotation(true)
+      mobileRotation = nextRotation
+      const target = originalRotation + mobileRotation
+      const openingZoom = getOpeningZoom(image)
+      const minimumZoom = getMinimumZoom(image, target)
+      Object.assign(viewer.viewport, { minZoomLevel: minimumZoom, defaultZoomLevel: openingZoom })
+      viewer.viewport.setRotation(target, true)
+      if (atOpening) {
+        viewer.viewport.zoomTo(openingZoom, undefined, true)
+        viewer.viewport.panTo(openingCenter(image), true)
+      } else if (atMinimum) {
+        viewer.viewport.zoomTo(minimumZoom, undefined, true)
+        viewer.viewport.panTo(sourceCenter(image), true)
+      }
+      viewer.viewport.applyConstraints(true)
+      updateBars()
+      updateGrid()
+      updateRegions()
+    }
+
     let activeNavigationId: string | undefined
     const syncNavigationRotation = (immediately = false, force = false) => {
       const image = viewer.world.getItemAt(0)
@@ -997,7 +1035,9 @@ function DeepZoomViewer({
       const activeId = activeRegionId()
       if (!image || !navigation || (!immediately && !force && activeNavigationId === activeId)) return
       const region = navigation.regions.find((entry) => entry.id === activeId)?.region
-      const target = -(region?.angle ?? 0)
+      const baseRotation = -(region?.angle ?? 0)
+      originalRotation = baseRotation
+      const target = baseRotation + mobileRotation
       const current = viewer.viewport.getRotation(true)
       const shortest = current + ((target - current + 540) % 360) - 180
       activeNavigationId = activeId
@@ -1119,6 +1159,7 @@ function DeepZoomViewer({
         true,
       )
       barsReady = true
+      originalRotation = viewer.viewport.getRotation(true)
       updateBars()
       setError(null)
       viewer.viewport.applyConstraints(true)
@@ -1184,6 +1225,8 @@ function DeepZoomViewer({
       scheduleReadingColors()
     }
     window.addEventListener('resize', handleResize)
+    const footerResizeObserver = footer ? new ResizeObserver(handleResize) : null
+    if (footer) footerResizeObserver?.observe(footer)
     const handleRegionHover = (event: PointerEvent) => {
       const navigation = navigationRef.current
       const image = viewer.world.getItemAt(0)
@@ -1265,6 +1308,7 @@ function DeepZoomViewer({
       if (showOverlayReadings) window.removeEventListener('scroll', scheduleReadingColors, true)
       readings.forEach((reading) => reading.style.removeProperty('color'))
       window.removeEventListener('resize', handleResize)
+      footerResizeObserver?.disconnect()
       element.removeEventListener('keydown', handleRegionKey)
       viewer.canvas.removeEventListener('wheel', handleWheel)
       viewer.canvas.removeEventListener('gesturestart', handleGestureStart)
@@ -1282,6 +1326,7 @@ function DeepZoomViewer({
       refreshRegionsRef.current = null
       refreshRotationRef.current = null
       refreshSourceRotationRef.current = null
+      refreshMobileRotationRef.current = null
       viewer.destroy()
       viewerRef.current = null
     }
@@ -1300,7 +1345,9 @@ function DeepZoomViewer({
         {overlayReadings && (
           <div className="viewer-overlay-readings">
             <span
-              aria-label={calibratedPixelsPerInch === null ? 'Measure screen for true-size zoom' : `Zoom: ${overlayReadings.zoomText === '—' ? 'unavailable' : overlayReadings.zoomText}. Toggle 100% and fit`}
+              aria-label={calibratedPixelsPerInch === null
+                ? 'True-size zoom unavailable until screen is measured'
+                : `Zoom: ${overlayReadings.zoomText === '—' ? 'unavailable' : overlayReadings.zoomText}. Toggle 100% and fit`}
               className="viewer-zoom"
               onClick={calibratedPixelsPerInch === null ? openCalibration : toggleViewerZoom}
               onKeyDown={(event) => {

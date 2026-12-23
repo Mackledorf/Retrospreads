@@ -507,6 +507,22 @@
   font-size: var(--font-size-small);
 }
 
+.viewer-identity {
+  display: contents;
+}
+
+.viewer-title {
+  display: none;
+}
+
+.viewer-meta {
+  display: contents;
+}
+
+.viewer-meta-divider {
+  display: none;
+}
+
 .viewer-footer > * {
   flex: 0 1 auto;
   min-width: 0;
@@ -540,17 +556,12 @@
   text-underline-offset: var(--space-1);
 }
 
-.viewer-calibrate {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: var(--color-gray);
-  font: inherit;
-  cursor: pointer;
+.viewer-rotate {
+  display: none;
 }
 
-.viewer-calibrate:hover {
-  text-decoration: underline;
+.viewer-fullscreen {
+  display: none;
 }
 
 .screen-calibration {
@@ -1390,6 +1401,183 @@
 }
 
 @media (max-width: 48rem) {
+  .image-grid--gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--space-3);
+  }
+
+  .image-grid__gallery-column {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .image-grid--gallery .image-grid__gallery-column .scan-card__image {
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+    height: auto;
+    zoom: 1;
+  }
+
+  .site-header__inner--item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .site-header__inner--item .site-name {
+    justify-self: center;
+  }
+
+  .site-header__item-title,
+  .site-header__actions {
+    display: none;
+  }
+
+  .explorer-toolbar > .explorer-control-group:not([aria-label="View"]) {
+    display: none;
+  }
+
+  .image-grid--list,
+  .image-grid--list .image-grid__header,
+  .image-grid--list .scan-card__row {
+    --table-columns: minmax(0, 1fr) minmax(0, 1fr) var(--mobile-year-width);
+  }
+
+  .image-grid--list .image-grid__header > *,
+  .image-grid--list .scan-card__row > *,
+  .image-grid--list .image-grid__header > :nth-child(-n + 2),
+  .image-grid--list .scan-card__row > :nth-child(-n + 2) {
+    grid-column: auto;
+  }
+
+  .site-frame--viewer-bars-hidden {
+    --viewer-bar-offset: 0%;
+    --viewer-clip-top: var(--viewer-top-inset, 0px);
+    --viewer-clip-bottom: var(--viewer-bottom-inset, 0px);
+    --viewer-footer-counter: 0px;
+  }
+
+  .site-frame--viewer .site-header,
+  .site-frame--viewer .viewer-details {
+    transform: translateY(0);
+  }
+
+  .site-frame--viewer-fullscreen {
+    --viewer-clip-top: 0px;
+    --viewer-clip-bottom: 0px;
+  }
+
+  .site-frame--viewer-fullscreen .site-header {
+    transform: translateY(-100%);
+  }
+
+  .site-frame--viewer.site-frame--viewer-fullscreen .viewer-page .viewer-details {
+    transform: translateY(100%);
+  }
+
+  .viewer-rotate,
+  .viewer-fullscreen {
+    position: fixed;
+    z-index: 5;
+    inset-block-start: var(--space-3);
+    display: inline-flex;
+  }
+
+  .viewer-rotate {
+    inset-inline-start: var(--page-margin);
+  }
+
+  .viewer-fullscreen {
+    inset-inline-end: var(--page-margin);
+  }
+
+  .viewer-details .viewer-footer {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    align-items: start;
+    column-gap: var(--space-3);
+  }
+
+  .site-frame--viewer .viewer-details {
+    height: auto;
+    transition:
+      transform var(--viewer-bars-duration) ease,
+      height var(--viewer-bars-duration) ease;
+  }
+
+  .viewer-footer > * {
+    margin-block: var(--space-0);
+  }
+
+  .viewer-zoom,
+  .viewer-grid-size,
+  .viewer-year,
+  .viewer-type,
+  .screen-calibration__error {
+    display: none;
+  }
+
+  .viewer-identity {
+    display: grid;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    min-width: 0;
+    gap: var(--space-0);
+    max-width: none;
+  }
+
+  .viewer-title,
+  .viewer-brand {
+    display: block;
+    white-space: normal;
+  }
+
+  .viewer-title {
+    font-weight: var(--font-weight-bold);
+  }
+
+  .viewer-size {
+    text-align: left;
+  }
+
+  .viewer-meta {
+    display: flex;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-gray);
+  }
+
+  .viewer-meta > * {
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .viewer-meta-divider {
+    display: block;
+    flex: 0 0 auto;
+  }
+
+  .viewer-meta .viewer-type {
+    display: block;
+  }
+
+  .viewer-meta .viewer-year {
+    display: block;
+  }
+
+  .viewer-rotate:hover,
+  .viewer-fullscreen:hover {
+    background: var(--color-surface);
+    color: var(--color-foreground);
+  }
+
   .onboard-fields__row {
     grid-template-columns: minmax(0, 1fr);
   }
