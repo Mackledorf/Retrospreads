@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { CSSProperties } from 'react'
-import { EXPLORER_FIELDS, getExplorerValue, getItemPath, isNearSquareImage } from '../data/items'
+import { EXPLORER_FIELDS, getExplorerValue, getItemPath } from '../data/items'
 import type { ArchiveItem, ExplorerField, ExplorerFilter, ExplorerSort } from '../data/items'
 import type { GalleryColumns } from '../data/explorerSettings'
 import Card from './Card'
@@ -26,32 +26,12 @@ function GalleryCard({ item, columns }: { item: ArchiveItem; columns: GalleryCol
           alt={item.topic}
           className="scan-card__image"
           loading="lazy"
-          onLoad={(event) => {
-            const image = event.currentTarget
-            const region = item.source?.region
-            const width = region?.width ?? item.cropWidth
-            const height = region?.height ?? item.cropHeight
-            const hasDimensions = width !== undefined && height !== undefined &&
-              Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
-            image.classList.toggle('scan-card__image--near-square', isNearSquareImage(
-              hasDimensions ? width : image.naturalWidth,
-              hasDimensions ? height : image.naturalHeight,
-            ))
-          }}
           src={item.imagePath}
           srcSet={item.thumbnailVariants?.map(({ src, width }) => `${src} ${width}w`).join(', ')}
           sizes={`${100 / columns}vw`}
         />
       </Link>
     </Card>
-  )
-}
-
-function GalleryRow({ items, columns }: { items: ArchiveItem[]; columns: GalleryColumns }) {
-  return (
-    <div className="image-grid__gallery-row" style={{ gridColumn: `span ${items.length}` }}>
-      {items.map((item) => <GalleryCard columns={columns} item={item} key={item.id} />)}
-    </div>
   )
 }
 
@@ -95,17 +75,11 @@ function ImageGrid({ items, view, columns, rowSize, sort, filters, onSort, onFil
         </div>
       )}
       {view === 'gallery'
-        ? mobile
-          ? Array.from({ length: 2 }, (_, columnIndex) => (
+        ? Array.from({ length: columns }, (_, columnIndex) => (
             <div className="image-grid__gallery-column" key={columnIndex}>
-              {items.filter((_, index) => index % 2 === columnIndex)
-                .map((item) => <GalleryCard columns={2} item={item} key={item.id} />)}
+              {items.filter((_, index) => index % columns === columnIndex)
+                .map((item) => <GalleryCard columns={columns} item={item} key={item.id} />)}
             </div>
-          ))
-          : Array.from({ length: Math.ceil(items.length / columns) }, (_, index) =>
-            items.slice(index * columns, (index + 1) * columns),
-          ).map((row) => (
-            <GalleryRow columns={columns} items={row} key={row[0].id} />
           ))
         : items.map((item) => (
           <Card key={item.id}>

@@ -43,7 +43,7 @@ Minimal, high-contrast, in the spirit of Are.na: black and white surfaces, almos
 - Use a row of buttons with the selected one inverted for choices of four or fewer options.
 
 ### Gallery
-- Gallery rows contain up to two, four, six, or eight proportionate images. Images with aspect ratios strictly between 3:4 and 4:3 are scaled to 75% of their usual dimensions. Distribute equal space between images and at the edges of the occupied columns, accounting for page margins; leave unused columns empty. Shared-source spreads show their selected areas. No footer, title, date, border, radius or shadow under or around an image.
+- Gallery images fill two, four, six, or eight equal-width columns, stacking independently at their natural proportions with the shared gallery gap. Shared-source spreads show their selected areas. No footer, title, date, border, radius or shadow under or around an image.
 
 ### Viewer
 - The Viewer fills the available page width, with the selected spread centered and fitted between the header and footer up to 300%, and viewing readings and metadata below it.
@@ -67,7 +67,7 @@ Minimal, high-contrast, in the spirit of Are.na: black and white surfaces, almos
 - **Spacing:** a reset value and a 4, 8, 16, 24, and 48 pixel scale.
 - **Type:** Helvetica Neue, Helvetica, Arial, with 12, 14, 20, and 24 pixel sizes; regular and medium weights, plus bold for Viewer zoom and grid-size readings and Upload source rows.
 - **Shape:** square corners, no shadows, one-pixel dividers, icon strokes, and visible focus outlines except on text boxes.
-- **Layout:** shared page margin, compact control and icon sizes, the near-square gallery scale, and the Viewer height.
+- **Layout:** shared page margin, compact control and icon sizes, and the Viewer height.
 - **Motion and overlays:** the Viewer header, footer and viewing-area outline use a shared duration for slides; the panning grid overlay uses that duration for fades and a shared opacity. The shared-source dimming and hover overlays use their own opacity tokens.
 
 Use token variables in component styles. Do not add one-off color, spacing, type, line, or shape values.

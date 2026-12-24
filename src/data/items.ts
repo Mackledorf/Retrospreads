@@ -1,10 +1,6 @@
 export const CSS_PIXELS_PER_INCH = 96
 export const DEFAULT_IMAGE_DPI = 300
 
-export function isNearSquareImage(width: number, height: number): boolean {
-  return width > 0 && height > 0 && width * 4 > height * 3 && width * 3 < height * 4
-}
-
 export type ScanRegion = { x: number; y: number; width: number; height: number; angle?: number }
 export type ScanGeometry = { inputSize: number[]; sheet: number[]; crop: number[]; rotatedCrop?: number[] }
 export type ScanSource = {

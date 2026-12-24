@@ -5,7 +5,6 @@ import {
   getExplorerSort,
   getItemYear,
   hasExplorerFilter,
-  isNearSquareImage,
   parseArchiveItems,
   setExplorerSort,
   toggleExplorerFilter,
@@ -18,15 +17,6 @@ const items = [
   { id: '3', topic: 'Gamma', brand: 'Brand, Inc.', date: '1970', type: 'Poster', description: '', imagePath: '' },
 ]
 const ids = (result) => result.map((item) => item.id)
-
-test('only images strictly between 3:4 and 4:3 are near-square', () => {
-  for (const [width, height] of [[1, 1], [76, 100], [132, 100]]) {
-    assert.equal(isNearSquareImage(width, height), true)
-  }
-  for (const [width, height] of [[3, 4], [4, 3], [74, 100], [134, 100], [0, 100], [100, 0]]) {
-    assert.equal(isNearSquareImage(width, height), false)
-  }
-})
 
 test('saved gallery sizes select the corresponding doubled column counts', () => {
   const previousWindow = globalThis.window

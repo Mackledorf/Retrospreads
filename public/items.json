@@ -388,15 +388,15 @@
     "description": "",
     "type": "Magazine Ad",
     "slug": "new-residence-elevator",
-    "imagePath": "/scan-thumbnails/f026bffb9c7743ea96827be9901b7e44/thumbnail-1024.webp",
+    "imagePath": "/scan-thumbnails/f026bffb9c7743ea96827be9901b7e44/a059f45e7ab94f548b5f46d33a99589e/thumbnail-1024.webp",
     "thumbnailVariants": [
       {
-        "src": "/scan-thumbnails/f026bffb9c7743ea96827be9901b7e44/thumbnail-1024.webp",
+        "src": "/scan-thumbnails/f026bffb9c7743ea96827be9901b7e44/a059f45e7ab94f548b5f46d33a99589e/thumbnail-1024.webp",
         "width": 1024
       },
       {
-        "src": "/scan-thumbnails/f026bffb9c7743ea96827be9901b7e44/thumbnail-3072.webp",
-        "width": 1139
+        "src": "/scan-thumbnails/f026bffb9c7743ea96827be9901b7e44/a059f45e7ab94f548b5f46d33a99589e/thumbnail-3072.webp",
+        "width": 1137
       }
     ],
     "tileConfig": {
@@ -421,8 +421,8 @@
       }
     },
     "arenaChannelId": 6162771,
-    "widthInches": 2.8468594924776416,
-    "heightInches": 2.1012069832635314,
+    "widthInches": 2.841818358507072,
+    "heightInches": 2.172535947872301,
     "source": {
       "id": "6f9dad2a6b694e4e96bb24e4a736a108",
       "title": "Vol. 132 No. 3 (September)",
@@ -432,11 +432,11 @@
       "widthInches": 7.4875,
       "heightInches": 10.3925,
       "region": {
-        "x": 375.9171169876088,
-        "y": 304.94954040986653,
-        "width": 1138.7437969910566,
-        "height": 840.4827933054125,
-        "angle": 0.16459510427548918
+        "x": 377.33219370387627,
+        "y": 279.9617858083154,
+        "width": 1136.7273434028289,
+        "height": 869.0143791489204,
+        "angle": -0.14505229647161538
       }
     }
   },
@@ -1167,5 +1167,401 @@
         "angle": -0.011832179277273243
       }
     }
+  },
+  {
+    "id": "b91768e6e859420aa05386d48468dffc",
+    "topic": "I Survived the Loch Ness Monster",
+    "brand": "Busch Gardens",
+    "date": "1980",
+    "description": "",
+    "type": "Button",
+    "imagePath": "/scan-thumbnails/b91768e6e859420aa05386d48468dffc/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 1199,
+      "height": 1190,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54765890/original_1d617291c3c81ced8243c7fc39d00be5.webp?1798056618",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54765897/original_ae56a3f07b511d63f4705d27fcea1de3.webp?1798056624"
+      }
+    },
+    "widthInches": 2.9975,
+    "heightInches": 2.975,
+    "cropWidth": 1199,
+    "cropHeight": 1190,
+    "tileLevelCount": 2,
+    "sourceRotation": 25.8,
+    "sourceGeometry": {
+      "inputSize": [
+        6800,
+        4680
+      ],
+      "sheet": [
+        0,
+        140,
+        6800,
+        4540
+      ],
+      "crop": [
+        5180,
+        62,
+        6380,
+        1251
+      ],
+      "rotatedCrop": [
+        201,
+        201,
+        1400,
+        1391
+      ]
+    },
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/b91768e6e859420aa05386d48468dffc/thumbnail-1024.webp",
+        "width": 1024
+      },
+      {
+        "src": "/scan-thumbnails/b91768e6e859420aa05386d48468dffc/thumbnail-3072.webp",
+        "width": 1199
+      }
+    ],
+    "slug": "i-survived-the-loch-ness-monster",
+    "arenaChannelId": 6180728
+  },
+  {
+    "id": "bdeaab9c02a54762b9062c5df26c394f",
+    "topic": "Spin Cookery Salad Dressing Mixes",
+    "brand": "Oster",
+    "date": "1974",
+    "description": "",
+    "type": "Pamphlet",
+    "imagePath": "/scan-thumbnails/bdeaab9c02a54762b9062c5df26c394f/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 1822,
+      "height": 3228,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54766047/original_8546f9056c76b2b6ebf4331e9346210d.webp?1798056807",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54766052/original_f41d4daf733dba8481c3691738ca7c73.webp?1798056812",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54766056/original_da5fc479991bd55a00705079bf081d8f.webp?1798056816"
+      }
+    },
+    "widthInches": 4.555,
+    "heightInches": 8.07,
+    "cropWidth": 1822,
+    "cropHeight": 3228,
+    "tileLevelCount": 2,
+    "sourceRotation": 0,
+    "sourceGeometry": {
+      "inputSize": [
+        6800,
+        4680
+      ],
+      "sheet": [
+        0,
+        140,
+        6800,
+        4540
+      ],
+      "crop": [
+        2228,
+        370,
+        4050,
+        3598
+      ]
+    },
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/bdeaab9c02a54762b9062c5df26c394f/thumbnail-1024.webp",
+        "width": 578
+      },
+      {
+        "src": "/scan-thumbnails/bdeaab9c02a54762b9062c5df26c394f/thumbnail-3072.webp",
+        "width": 1734
+      }
+    ],
+    "slug": "spin-cookery-salad-dressing-mixes",
+    "arenaChannelId": 6180734
+  },
+  {
+    "id": "0ada96df114c431db8850287f26588a0",
+    "topic": "History of the Olympic symbol",
+    "brand": "National Geographic",
+    "date": "1964",
+    "description": "",
+    "type": "Map",
+    "slug": "history-of-the-olympic-symbol",
+    "imagePath": "/scan-thumbnails/0ada96df114c431db8850287f26588a0/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/0ada96df114c431db8850287f26588a0/thumbnail-1024.webp",
+        "width": 1024
+      },
+      {
+        "src": "/scan-thumbnails/0ada96df114c431db8850287f26588a0/thumbnail-3072.webp",
+        "width": 2206
+      }
+    ],
+    "tileConfig": {
+      "width": 5286,
+      "height": 4005,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54767950/original_3ddb2b9b891a3429fc2d099816c0d747.webp?1798059492",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54767958/original_8e89b63263aff8f7ed7a4ef11fd79e01.webp?1798059497",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54767961/original_103df5fa6041e3642bb3f57f172e5eee.webp?1798059501",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54767966/original_fc31f95daf67e2629f30bc54e9e65796.webp?1798059504",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54767972/original_481c67d7b2409b493d61e3f004fce4f2.webp?1798059509",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54767975/original_c596a8447c36dc97924f6a2cf18c5d84.webp?1798059515",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54767980/original_89dd6038b105bf3265037dbee6961b80.webp?1798059519",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54767983/original_4e84d38b431e5bb999ccb1c1b78d3d39.webp?1798059524",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54767986/original_ec07614991b2f365b8566d8623cc6a7d.webp?1798059528",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54767989/original_f5e89dd0612482ffe89bc2cd843ad9d2.webp?1798059532",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54767991/original_7ea80ff0be885d418742f7189e68777d.webp?1798059536",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54767994/original_4bad3a9ff4f6c1d14e8782efbfe26867.webp?1798059540",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54767998/original_89a5c60351bee5a8dea97cc2996022f6.webp?1798059544"
+      }
+    },
+    "arenaChannelId": 6180868,
+    "widthInches": 5.514168758640363,
+    "heightInches": 4.373142501013814,
+    "source": {
+      "id": "5d4411a7871348f081ac211ff8bd8ce1",
+      "title": "Vol. 126 No. 4 (October) pg. 506",
+      "brand": "National Geographic",
+      "year": "1964",
+      "type": "Magazine",
+      "widthInches": 13.215,
+      "heightInches": 10.0125,
+      "rotation": 0,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          761,
+          198,
+          6047,
+          4203
+        ]
+      },
+      "region": {
+        "x": 228.20185653777227,
+        "y": 24.31268531368528,
+        "width": 2205.667503456145,
+        "height": 1749.2570004055256,
+        "angle": -0.5772679173644449
+      }
+    }
+  },
+  {
+    "id": "13028ba5df52468888be8437c6ff35ef",
+    "topic": "Roosevelt Cox Campaign Reproduction Pin",
+    "brand": "Franklin D. Roosevelt",
+    "date": "1972",
+    "description": "",
+    "type": "Button",
+    "imagePath": "/scan-thumbnails/13028ba5df52468888be8437c6ff35ef/4e68ae48cbbc4669a302f9c3d3ec0129/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 366,
+      "height": 365,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54773957/original_e26a9bb64966c1c643be27ebd52832ea.webp?1798068848",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54773959/original_7b5db6c849a61130161d8b447da82e9e.webp?1798068852"
+      }
+    },
+    "widthInches": 0.915,
+    "heightInches": 0.9125,
+    "cropWidth": 366,
+    "cropHeight": 365,
+    "tileLevelCount": 2,
+    "sourceRotation": 1.3,
+    "sourceGeometry": {
+      "inputSize": [
+        6800,
+        4680
+      ],
+      "sheet": [
+        0,
+        140,
+        6800,
+        4540
+      ],
+      "crop": [
+        956,
+        1268,
+        1322,
+        1633
+      ],
+      "rotatedCrop": [
+        5,
+        5,
+        371,
+        370
+      ]
+    },
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/13028ba5df52468888be8437c6ff35ef/4e68ae48cbbc4669a302f9c3d3ec0129/thumbnail-1024.webp",
+        "width": 366
+      }
+    ],
+    "slug": "roosevelt-cox-campaign-reproduction-pin",
+    "arenaChannelId": 6181282
+  },
+  {
+    "id": "b75ee444aa8041c3ab8db7ef7d2f4d61",
+    "topic": "Fifty Years & Crowing",
+    "brand": "Tennessee Valley Fair",
+    "date": "1983",
+    "description": "",
+    "type": "Button",
+    "imagePath": "/scan-thumbnails/b75ee444aa8041c3ab8db7ef7d2f4d61/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 876,
+      "height": 881,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54774081/original_00504eb244eb1e6d7d3d0b1322b12e20.webp?1798069165",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54774086/original_0790a393066674a04a14d3d59a6f84a3.webp?1798069172"
+      }
+    },
+    "widthInches": 2.19,
+    "heightInches": 2.2025,
+    "cropWidth": 876,
+    "cropHeight": 881,
+    "tileLevelCount": 2,
+    "sourceRotation": 73.6,
+    "sourceGeometry": {
+      "inputSize": [
+        6800,
+        4680
+      ],
+      "sheet": [
+        0,
+        140,
+        6800,
+        4540
+      ],
+      "crop": [
+        5512,
+        1456,
+        6393,
+        2332
+      ],
+      "rotatedCrop": [
+        107,
+        106,
+        983,
+        987
+      ]
+    },
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/b75ee444aa8041c3ab8db7ef7d2f4d61/thumbnail-1024.webp",
+        "width": 876
+      }
+    ],
+    "slug": "fifty-years-crowing",
+    "arenaChannelId": 6181302
+  },
+  {
+    "id": "362c728e806a4032a918c26777f5c784",
+    "topic": "Super 8, Victorian Village Museum, Sweetgrass and Sage, Country Pride",
+    "brand": "Various",
+    "date": "1970s",
+    "description": "",
+    "type": "Pamphlet Ad",
+    "imagePath": "/scan-thumbnails/362c728e806a4032a918c26777f5c784/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 3601,
+      "height": 1631,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54774306/original_842c11a3b1bfba4d8786e2d602591fa0.webp?1798069622",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54774312/original_afe2a3af457a2f23d0c496d2eae59d1f.webp?1798069633",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54774315/original_abf641502043dc63a90b780915ede75d.webp?1798069639"
+      }
+    },
+    "widthInches": 9.0025,
+    "heightInches": 4.0775,
+    "cropWidth": 3601,
+    "cropHeight": 1631,
+    "tileLevelCount": 2,
+    "sourceRotation": 0,
+    "sourceGeometry": {
+      "inputSize": [
+        6800,
+        4680
+      ],
+      "sheet": [
+        0,
+        140,
+        6800,
+        4540
+      ],
+      "crop": [
+        1628,
+        1217,
+        5229,
+        2848
+      ]
+    },
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/362c728e806a4032a918c26777f5c784/thumbnail-1024.webp",
+        "width": 1024
+      },
+      {
+        "src": "/scan-thumbnails/362c728e806a4032a918c26777f5c784/thumbnail-3072.webp",
+        "width": 3072
+      }
+    ],
+    "slug": "super-8-victorian-village-museum-sweetgrass-and-sage-country-pride",
+    "arenaChannelId": 6181311
   }
 ]

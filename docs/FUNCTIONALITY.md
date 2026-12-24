@@ -17,8 +17,8 @@ Purpose: browse and search the whole archive.
 - List view shows each item's Topic, Brand, Year, Type, and Size, in that order. The full stored date is unchanged.
 
 ### Gallery view
-- The user chooses up to 2, 4, 6 or 8 images per row with a control. Existing saved size choices remain selected.
-- Images fill rows from left to right and retain their proportions. Distribute equal horizontal space between images and at the edges of the occupied columns, accounting for page margins; leave unused columns empty. Shared-source spread thumbnails show their selected areas.
+- The user chooses 2, 4, 6 or 8 equal-width columns with a control. Existing saved size choices remain selected.
+- Images are assigned to columns from left to right and stack independently at their natural proportions. Shared-source spread thumbnails show their selected areas.
 - New scans have up to two WebP gallery thumbnails, with maximum sides of 1024 and 3072 pixels. The browser selects a suitable size for the column width and display density; small sources are not enlarged or duplicated. Older scans without these variants retain their existing gallery image.
 - An empty archive shows the empty-results state until scans are onboarded.
 
