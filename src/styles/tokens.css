@@ -6,6 +6,7 @@
   --color-delete: #ff4d4d;
   --color-upload-ready: #4dff88;
   --color-spread-selection: #1473e6;
+  --color-spreadmaker-accent: #1473e6;
   --color-surface: var(--color-white);
   --color-foreground: var(--color-black);
   --color-gray: #bfbfbf;
@@ -44,6 +45,16 @@
   --viewer-region-dim-opacity: 0.6;
   --viewer-region-hover-opacity: 0.12;
   --viewer-region-unfocused-hover-opacity: 0.3;
+  --spreadmaker-viewer-height: min(58vh, 40rem);
+  --spreadmaker-viewer-min-height: 18rem;
+  --spreadmaker-perspective: 60rem;
+  --spreadmaker-map-preview-width: 72rem;
+  --spreadmaker-choice-width: 24rem;
+  --spreadmaker-choice-height: 8rem;
+  --spreadmaker-dropzone-height: 12rem;
+  --spreadmaker-file-list-height: 10rem;
+  --spreadmaker-map-form-width: 12rem;
+  --spreadmaker-range-width: 16rem;
 }
 
 :root[data-theme="dark"] {

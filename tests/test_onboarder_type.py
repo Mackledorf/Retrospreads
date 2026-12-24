@@ -1145,5 +1145,212 @@ class ArenaPublishingTests(unittest.TestCase):
                 self.assertEqual(request.call_count, 2)
 
 
+class MapOnboarderTests(unittest.TestCase):
+    @staticmethod
+    def png(width, height, color):
+        image = Image.new("RGBA", (width, height), color)
+        data = BytesIO()
+        image.save(data, format="PNG")
+        image.close()
+        return data.getvalue()
+
+    def test_map_metadata_requires_a_bounded_grid_and_matching_files(self):
+        metadata = {
+            "topic": "Map",
+            "brand": "Archive",
+            "date": "",
+            "type": "Map",
+            "orientation": "horizontal",
+            "columns": 2,
+            "rows": 1,
+        }
+        with patch.object(onboarder_helper, "SOURCE_DPI", 2):
+            normalized = onboarder_helper.normalize_map_metadata(metadata)
+            self.assertEqual((normalized["columns"], normalized["rows"]), (2, 1))
+            with self.assertRaisesRegex(onboarder_helper.ProcessingError, "up to"):
+                onboarder_helper.normalize_map_metadata({**metadata, "columns": 7, "rows": 2})
+            with self.assertRaisesRegex(onboarder_helper.ProcessingError, "valid map scan grid"):
+                onboarder_helper.normalize_map_metadata({**metadata, "columns": True})
+
+    def test_map_preview_stitches_ordered_scans_into_bounded_tiles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            left = self.png(4, 2, (240, 20, 20, 255))
+            right = self.png(4, 2, (20, 40, 240, 255))
+            metadata = {
+                "topic": "Map",
+                "brand": "Archive",
+                "date": "",
+                "type": "Map",
+                "orientation": "horizontal",
+                "columns": 2,
+                "rows": 1,
+                "sourceDpi": 2,
+            }
+            with (
+                patch.object(onboarder_helper, "SOURCE_DPI", 2),
+                patch.object(onboarder_helper, "SHEET_INCHES", (1, 2)),
+                patch.object(onboarder_helper, "TILE_DPI_LEVELS", (1, 2)),
+                patch.object(onboarder_helper, "TILE_SIZE", (2, 2)),
+                patch.object(onboarder_helper, "THUMBNAIL_MAX_SIDES", (4, 8)),
+                patch.object(onboarder_helper, "OUTPUT_DIR", root / "onboarded"),
+            ):
+                normalized = onboarder_helper.normalize_map_metadata(metadata)
+                preview = onboarder_helper.create_map_preview([left, right], normalized)
+                tiled = onboarder_helper.create_preview_tiles(preview["previewId"])["item"]
+
+                self.assertEqual((preview["widthInches"], preview["heightInches"]), (4, 1))
+                self.assertEqual((tiled["tileConfig"]["width"], tiled["tileConfig"]["height"]), (8, 2))
+                self.assertEqual(tiled["type"], "Map")
+                self.assertNotIn(preview["previewId"], onboarder_helper.PREVIEW_IMAGES)
+                tile_dir = root / "onboarded" / preview["previewId"] / "tiles" / "1"
+                with Image.open(tile_dir / "0_0.webp") as first_tile:
+                    first_pixel = first_tile.convert("RGB").getpixel((0, 0))
+                with Image.open(tile_dir / "2_0.webp") as third_tile:
+                    third_pixel = third_tile.convert("RGB").getpixel((0, 0))
+                self.assertGreater(first_pixel[0], first_pixel[2])
+                self.assertGreater(third_pixel[2], third_pixel[0])
+
+    def test_vertical_two_by_three_map_preserves_row_major_dimensions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            colors = (
+                (240, 20, 20, 255),
+                (20, 240, 20, 255),
+                (20, 20, 240, 255),
+                (240, 240, 20, 255),
+                (240, 20, 240, 255),
+                (20, 240, 240, 255),
+            )
+            uploads = [self.png(2, 4, color) for color in colors]
+            metadata = {
+                "topic": "Map",
+                "brand": "Archive",
+                "date": "",
+                "type": "Map",
+                "orientation": "vertical",
+                "columns": 2,
+                "rows": 3,
+                "sourceDpi": 2,
+            }
+            with (
+                patch.object(onboarder_helper, "SOURCE_DPI", 2),
+                patch.object(onboarder_helper, "SHEET_INCHES", (1, 2)),
+                patch.object(onboarder_helper, "TILE_DPI_LEVELS", (1, 2)),
+                patch.object(onboarder_helper, "TILE_SIZE", (2, 4)),
+                patch.object(onboarder_helper, "THUMBNAIL_MAX_SIDES", (4, 8)),
+                patch.object(onboarder_helper, "OUTPUT_DIR", root / "onboarded"),
+            ):
+                normalized = onboarder_helper.normalize_map_metadata(metadata)
+                preview = onboarder_helper.create_map_preview(uploads, normalized)
+                item = onboarder_helper.create_preview_tiles(preview["previewId"])["item"]
+
+                self.assertEqual((preview["widthInches"], preview["heightInches"]), (2, 6))
+                self.assertEqual((item["tileConfig"]["width"], item["tileConfig"]["height"]), (4, 12))
+                tile_dir = root / "onboarded" / preview["previewId"] / "tiles" / "1"
+                for (tile_x, tile_y), color in zip(
+                    ((0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (1, 2)), colors
+                ):
+                    with Image.open(tile_dir / f"{tile_x}_{tile_y}.webp") as tile:
+                        pixel = tile.convert("RGB").getpixel((0, 0))
+                    self.assertGreater(pixel[0] + pixel[1] + pixel[2], 0)
+                    self.assertGreater(pixel[color.index(max(color[:3]))], 200)
+
+    def test_map_preview_rejects_scan_count_mismatch_and_wrong_dimensions(self):
+        metadata = {
+            "topic": "Map",
+            "brand": "Archive",
+            "date": "",
+            "type": "Map",
+            "orientation": "vertical",
+            "columns": 2,
+            "rows": 1,
+        }
+        with (
+            patch.object(onboarder_helper, "SOURCE_DPI", 2),
+            patch.object(onboarder_helper, "SHEET_INCHES", (1, 2)),
+        ):
+            normalized = onboarder_helper.normalize_map_metadata(metadata)
+            with self.assertRaisesRegex(onboarder_helper.ProcessingError, "scan count"):
+                onboarder_helper.create_map_preview([self.png(2, 4, (1, 2, 3, 255))], normalized)
+            with tempfile.TemporaryDirectory() as directory, patch.object(
+                onboarder_helper, "OUTPUT_DIR", Path(directory) / "onboarded"
+            ):
+                with self.assertRaisesRegex(onboarder_helper.ProcessingError, "cover 1 by 2 inches"):
+                    onboarder_helper.create_map_preview(
+                        [self.png(4, 2, (1, 2, 3, 255)), self.png(4, 2, (1, 2, 3, 255))],
+                        normalized,
+                    )
+
+    def test_map_upload_endpoint_accepts_ordered_multipart_scans(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            metadata = {
+                "topic": "Map",
+                "brand": "Archive",
+                "date": "",
+                "type": "Map",
+                "orientation": "horizontal",
+                "columns": 2,
+                "rows": 1,
+                "sourceDpi": 2,
+            }
+            boundary = "retrospreads-map-test"
+            body = b""
+            for index, color in enumerate(((240, 20, 20, 255), (20, 40, 240, 255))):
+                body += (
+                    f"--{boundary}\r\n"
+                    f'Content-Disposition: form-data; name="files"; filename="scan-{index}.png"\r\n'
+                    "Content-Type: image/png\r\n\r\n"
+                ).encode() + self.png(4, 2, color) + b"\r\n"
+            body += (
+                f"--{boundary}\r\n"
+                'Content-Disposition: form-data; name="metadata"\r\n'
+                "Content-Type: text/plain; charset=utf-8\r\n\r\n"
+            ).encode() + json.dumps(metadata).encode() + b"\r\n"
+            body += f"--{boundary}--\r\n".encode()
+
+            with (
+                patch.object(onboarder_helper, "SOURCE_DPI", 2),
+                patch.object(onboarder_helper, "SHEET_INCHES", (1, 2)),
+                patch.object(onboarder_helper, "TILE_DPI_LEVELS", (1, 2)),
+                patch.object(onboarder_helper, "TILE_SIZE", (2, 2)),
+                patch.object(onboarder_helper, "THUMBNAIL_MAX_SIDES", (4, 8)),
+                patch.object(onboarder_helper, "OUTPUT_DIR", root / "onboarded"),
+                patch.object(onboarder_helper.OnboarderHandler, "log_message"),
+            ):
+                server = HTTPServer(("127.0.0.1", 0), onboarder_helper.OnboarderHandler)
+                thread = Thread(target=server.serve_forever)
+                thread.start()
+                try:
+                    connection = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+                    connection.request(
+                        "POST",
+                        "/api/previews/map",
+                        body,
+                        {
+                            "Origin": "http://localhost:5173",
+                            "Content-Type": f"multipart/form-data; boundary={boundary}",
+                        },
+                    )
+                    response = connection.getresponse()
+                    preview = json.loads(response.read())
+                    self.assertEqual(response.status, 201)
+                    connection.request(
+                        "POST",
+                        f"/api/previews/{preview['previewId']}/tiles",
+                        headers={"Origin": "http://localhost:5173"},
+                    )
+                    tiled_response = connection.getresponse()
+                    tiled = json.loads(tiled_response.read())
+                    self.assertEqual(tiled_response.status, 200)
+                    self.assertEqual(tiled["item"]["type"], "Map")
+                    connection.close()
+                finally:
+                    server.shutdown()
+                    server.server_close()
+                    thread.join()
+
+
 if __name__ == "__main__":
     unittest.main()

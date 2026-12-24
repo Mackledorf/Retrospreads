@@ -7,6 +7,14 @@ Three main areas: Explorer (browse and search), Viewer (view one item), and a lo
 - A production host must serve the built site and send direct page requests to `index.html`, so refreshing a scan URL opens the Viewer. `/index.html` also forwards to `/spreads`.
 - GitHub Pages must use **GitHub Actions** as its publishing source, not a branch. The deployment workflow builds and publishes the site on pushes to `main`.
 
+## Spreadmaker
+Status: paused. The current developer-only prototype is retained at `/spreadmaker` for reference, but further work is on hold. Spreadmaker may be reimplemented later. It has no navigation link and uses a standalone shell without changing the existing site header.
+- Start by choosing Book or Map. Spreadmaker state is temporary and is not saved to or uploaded into the archive.
+- For a Book, choose Pages or Spreads, then select multiple PDFs, a folder, or drop PDF files. Files are sorted by filename using numeric ordering. Pages treats each PDF's first page as one book page, placing the first page on the right; Spreads treats each PDF's first page as one complete left-right spread. Page navigation and a fold-angle control adjust the 3D book preview.
+- PDFs are embedded using the browser's built-in PDF viewer; embedded preview support depends on that browser. Each panel keeps a filename and an Open PDF link as a fallback. Only page one of each selected PDF is used.
+- For a Map, enter the width and height of one face. Drag the blue side handles, or use arrow keys while focused, to set the number of columns and rows (1–20 each). The page shows the overall dimensions and a gray face grid; the preview provides fold and rotation controls.
+- The tool is not connected to Onboarder or archive persistence. Book upload integration remains deferred; map scans are handled by the separate Onboarder Map mode.
+
 ## Explorer
 Status: built. Route: `/spreads`.
 Purpose: browse and search the whole archive.
@@ -100,10 +108,18 @@ Status: temporarily disabled. The following describes its behavior when enabled.
 
 ## Onboarder
 Status: built for local development only. Route: `/upload`.
-Purpose: add a single scan or one source with one or more spreads to the archive.
+Purpose: add a single scan, one source with one or more spreads, or one map assembled from a grid of scans to the archive.
+
+### Map upload
+- Map mode is available only in local development through the Map toggle beside `/upload`. It is exclusive with Source, Edit, and Delete. It does not change the normal single-scan and spread upload modes.
+- Choose Vertical (11 × 17 inches) or Horizontal (17 × 11 inches), then enter the number of scans wide and tall. Upload exactly that many PNG scans; their numbered order is left-to-right, then top-to-bottom, and can be adjusted before processing. The initial maximum is 12 scans.
+- Map scans are assumed to be 400 PPI PNGs with transparent backgrounds, like regular Onboarder scans. A horizontal source measuring 6800 × 4680 pixels is centered and cropped to the 6800 × 4400 pixel 17 × 11 inch scan area; vertical scans are normalized to 4400 × 6800 pixels. Smaller scans are rejected.
+- Place scans edge-to-edge without overlap or alignment correction. Preserve each scan's cell dimensions and trim only the transparent exterior of the assembled map. Calculate the map's physical dimensions from its 400 PPI pixel dimensions.
+- Keep one metadata row for the map: Topic and Brand are required, Year is optional, Type is Map, and Size is calculated. Processing creates one standalone Map item with the full map preview; it does not create one item per scan or a shared source.
+- Generate 200 and 400 PPI tiles and thumbnails from the assembled map without holding the entire composite in memory. The total request is limited to 512 MB and the assembled map to 360 million pixels. Original scan files remain temporary in the local preview and are removed when the map is saved or canceled.
 
 ### Input
-- The user uploads one PNG at a time at 400 DPI with the background already removed (transparent). It can represent a single item or a source shared by spreads.
+- In the regular single-scan and spread flows, the user uploads one PNG at a time at 400 DPI with the background already removed (transparent). It can represent a single item or a source shared by spreads. Map mode has a separate multi-file workflow.
 - Before processing, show the selected source fitted within the preview and a Rotation (degrees) field that steps by 0.1 degrees. The Viewer zoom and pan gestures work here, with zoom and grid-size readings in the bottom corners. The grid stays aligned to the screen while the scan rotates and changes with zoom using the Viewer's physical grid sizes; positive values turn clockwise.
 - The unprocessed source preview fits the scan's solid opaque edges rather than the surrounding transparent 11x17 sheet, using the same half-opacity threshold as processing.
 - Upload opens the file picker and shows the chosen filename; another file can be selected before processing. An X in the filename field cancels the draft or a safely discardable preview. Header Source, Edit and Delete are unavailable while a file is selected.
@@ -147,4 +163,4 @@ Purpose: add a single scan or one source with one or more spreads to the archive
 - The image-processing helper requires Python 3 and Pillow. Start it from the repository root in a second terminal with `./.venv-viewer/bin/python -m scripts.onboarder_helper`, alongside `npm run dev`. The helper listens locally on `127.0.0.1:8001`.
 - Restart an already running helper after updating the site; the Upload page refuses to process scans with an outdated helper.
 - Put a write-enabled Are.na personal access token in the Git-ignored `.env.local` file as `ARENA_ACCESS_TOKEN=...`. The token stays on the local computer and is not included in the public site. The Retrospreads channel must be public and allow the account to add scans.
-- If the helper restarts, a preview awaiting tile creation expires and the scan must be processed again after reloading the page. Temporary preview files remain on disk.
+- If the helper restarts, a regular scan preview awaiting tile creation expires and must be processed again after reloading the page. A Map preview keeps its temporary scans on disk and can retry tile creation while that preview remains open. Temporary preview files are removed after save or cancel.

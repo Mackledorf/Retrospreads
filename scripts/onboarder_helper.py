@@ -36,6 +36,9 @@ TILE_DPI_LEVELS = (200, 400)
 TILE_SIZE = (2550, 1650)
 TILE_QUALITY = 85
 THUMBNAIL_MAX_SIDES = (1024, 3072)
+MAX_MAP_SCANS = 12
+MAX_MAP_UPLOAD_BYTES = 512 * 1024 * 1024
+MAX_MAP_PIXELS = 360_000_000
 LOGGER = logging.getLogger("onboarder")
 PREVIEW_IMAGES: dict[str, Image.Image] = {}
 SOLID_ALPHA_THRESHOLD = 128
@@ -118,6 +121,42 @@ def normalize_metadata(value: object) -> dict[str, object]:
     return result
 
 
+def normalize_map_metadata(value: object) -> dict[str, object]:
+    if not isinstance(value, dict):
+        raise ProcessingError("Map details are missing or invalid.")
+
+    orientation = value.get("orientation")
+    columns = value.get("columns")
+    rows = value.get("rows")
+    if orientation not in ("vertical", "horizontal"):
+        raise ProcessingError("Choose vertical or horizontal scans.")
+    if type(columns) is not int or type(rows) is not int or columns < 1 or rows < 1:
+        raise ProcessingError("Enter a valid map scan grid.")
+    if columns * rows > MAX_MAP_SCANS:
+        raise ProcessingError(f"A map can use up to {MAX_MAP_SCANS} scans.")
+
+    date = value.get("date", "")
+    if not isinstance(date, str) or (date and not re.fullmatch(r"[0-9]{4}s?", date)):
+        raise ProcessingError("Enter a four-digit map year, optionally followed by s.")
+    if value.get("type") != "Map":
+        raise ProcessingError("The map type is invalid.")
+
+    item = normalize_metadata({
+        "topic": value.get("topic"),
+        "brand": value.get("brand"),
+        "date": date,
+        "description": "",
+        "type": "Map",
+        "sourceDpi": value.get("sourceDpi", SOURCE_DPI),
+    })
+    return {
+        **item,
+        "orientation": orientation,
+        "columns": columns,
+        "rows": rows,
+    }
+
+
 def read_multipart_request(
     handler: BaseHTTPRequestHandler, *, replacement: bool = False,
 ) -> tuple[bytes, dict[str, object]]:
@@ -168,6 +207,57 @@ def read_multipart_request(
     return upload, normalize_metadata(metadata_value)
 
 
+def read_map_multipart_request(
+    handler: BaseHTTPRequestHandler,
+) -> tuple[list[bytes], dict[str, object]]:
+    try:
+        content_length = int(handler.headers.get("Content-Length", "0"))
+    except ValueError as error:
+        raise ProcessingError("The map upload could not be read.") from error
+    if content_length <= 0 or content_length > MAX_MAP_UPLOAD_BYTES:
+        raise ProcessingError("Map uploads cannot exceed 512 MB.")
+
+    content_type = handler.headers.get("Content-Type", "")
+    body = handler.rfile.read(content_length)
+    if len(body) != content_length:
+        raise ProcessingError("The map upload did not finish transferring.")
+    envelope = (
+        f"Content-Type: {content_type}\r\n"
+        "MIME-Version: 1.0\r\n\r\n"
+    ).encode("ascii") + body
+    message = BytesParser(policy=policy.default).parsebytes(envelope)
+    if not message.is_multipart():
+        raise ProcessingError("The map upload must include PNG scans.")
+
+    uploads: list[bytes] = []
+    metadata_text: str | None = None
+    for part in message.iter_parts():
+        name = part.get_param("name", header="content-disposition")
+        if name == "files":
+            upload = part.get_payload(decode=True)
+            if upload:
+                uploads.append(upload)
+        elif name == "metadata":
+            if metadata_text is not None:
+                raise ProcessingError("Map details were submitted more than once.")
+            metadata_text = part.get_content()
+
+    if not uploads:
+        raise ProcessingError("Choose the map's PNG scans.")
+    if len(uploads) > MAX_MAP_SCANS:
+        raise ProcessingError(f"A map can use up to {MAX_MAP_SCANS} scans.")
+    if metadata_text is None:
+        raise ProcessingError("Map details are missing.")
+    try:
+        metadata_value: object = json.loads(metadata_text)
+    except json.JSONDecodeError as error:
+        raise ProcessingError("Map details are invalid.") from error
+    metadata = normalize_map_metadata(metadata_value)
+    if len(uploads) != metadata["columns"] * metadata["rows"]:
+        raise ProcessingError("The selected scan count must match the map grid.")
+    return uploads, metadata
+
+
 def trim_transparent_image(image: Image.Image) -> tuple[Image.Image, tuple[int, int, int, int]]:
     rgba = image.convert("RGBA")
     solid = rgba.getchannel("A").point(
@@ -181,6 +271,52 @@ def trim_transparent_image(image: Image.Image) -> tuple[Image.Image, tuple[int, 
     if bounds is None:
         raise ProcessingError("The PNG is fully transparent.")
     return image.crop(bounds), bounds
+
+
+def find_solid_bounds(image: Image.Image) -> tuple[int, int, int, int]:
+    rgba = image.convert("RGBA")
+    solid = rgba.getchannel("A").point(
+        lambda alpha: 255 if alpha >= SOLID_ALPHA_THRESHOLD else 0
+    )
+    solid = solid.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    bounds = solid.getbbox()
+    solid.close()
+    if rgba is not image:
+        rgba.close()
+    if bounds is None:
+        raise ProcessingError("A map scan is fully transparent.")
+    return bounds
+
+
+def load_map_sheet(path: Path, orientation: str) -> Image.Image:
+    try:
+        source = Image.open(path)
+    except UnidentifiedImageError as error:
+        raise ProcessingError("Choose valid PNG map scans.") from error
+
+    with source:
+        if source.format != "PNG":
+            raise ProcessingError("Every map scan must be a PNG.")
+        if source.mode not in ("RGBA", "LA") and "transparency" not in source.info:
+            raise ProcessingError("Every map scan must have a transparent background.")
+        short_side, long_side = (side * SOURCE_DPI for side in SHEET_INCHES)
+        sheet_width, sheet_height = (
+            (short_side, long_side)
+            if orientation == "vertical"
+            else (long_side, short_side)
+        )
+        if source.width < sheet_width or source.height < sheet_height:
+            width_inches, height_inches = (
+                (SHEET_INCHES[0], SHEET_INCHES[1])
+                if orientation == "vertical"
+                else (SHEET_INCHES[1], SHEET_INCHES[0])
+            )
+            raise ProcessingError(
+                f"Every scan must cover {width_inches} by {height_inches} inches at {SOURCE_DPI} PPI."
+            )
+        left = (source.width - sheet_width) // 2
+        top = (source.height - sheet_height) // 2
+        return source.crop((left, top, left + sheet_width, top + sheet_height)).convert("RGBA")
 
 
 def trim_region_image(
@@ -819,6 +955,239 @@ def create_preview(upload: bytes, metadata: dict[str, object]) -> dict[str, obje
     }
 
 
+def create_map_preview(
+    uploads: list[bytes], metadata: dict[str, object]
+) -> dict[str, object]:
+    if not uploads or len(uploads) != metadata["columns"] * metadata["rows"]:
+        raise ProcessingError("The selected scan count must match the map grid.")
+    if len(uploads) > MAX_MAP_SCANS or sum(map(len, uploads)) > MAX_MAP_UPLOAD_BYTES:
+        raise ProcessingError("The map upload exceeds the allowed size.")
+
+    orientation = str(metadata["orientation"])
+    columns = int(metadata["columns"])
+    rows = int(metadata["rows"])
+    sheet_width, sheet_height = (
+        (SHEET_INCHES[0] * SOURCE_DPI, SHEET_INCHES[1] * SOURCE_DPI)
+        if orientation == "vertical"
+        else (SHEET_INCHES[1] * SOURCE_DPI, SHEET_INCHES[0] * SOURCE_DPI)
+    )
+    preview_id = uuid.uuid4().hex
+    preview_dir = get_preview_directory(preview_id)
+    inputs_dir = preview_dir / "inputs"
+    try:
+        inputs_dir.mkdir(parents=True, exist_ok=False)
+        scans: list[str] = []
+        bounds: list[tuple[int, int, int, int]] = []
+        for index, upload in enumerate(uploads):
+            filename = f"scan-{index}.png"
+            scan_path = inputs_dir / filename
+            scan_path.write_bytes(upload)
+            scans.append(filename)
+            with load_map_sheet(scan_path, orientation) as sheet:
+                bounds.append(find_solid_bounds(sheet))
+
+        map_left = min(
+            (index % columns) * sheet_width + box[0]
+            for index, box in enumerate(bounds)
+        )
+        map_top = min(
+            (index // columns) * sheet_height + box[1]
+            for index, box in enumerate(bounds)
+        )
+        map_right = max(
+            (index % columns) * sheet_width + box[2]
+            for index, box in enumerate(bounds)
+        )
+        map_bottom = max(
+            (index // columns) * sheet_height + box[3]
+            for index, box in enumerate(bounds)
+        )
+        width, height = map_right - map_left, map_bottom - map_top
+        if width * height > MAX_MAP_PIXELS:
+            raise ProcessingError("This map is too large to process safely.")
+
+        public_dir = f"/onboarded-items/{preview_id}"
+        item: dict[str, object] = {
+            "id": preview_id,
+            "topic": metadata["topic"],
+            "brand": metadata["brand"],
+            "date": metadata["date"],
+            "description": "",
+            "type": "Map",
+            "imagePath": f"{public_dir}/thumbnail-1024.webp",
+            "tileConfig": {
+                "width": width,
+                "height": height,
+                "tileWidth": TILE_SIZE[0],
+                "tileHeight": TILE_SIZE[1],
+                "tileOverlap": 0,
+                "tilesUrl": f"{public_dir}/tiles/",
+                "fileFormat": "webp",
+                "minLevel": 0,
+                "maxLevel": len(TILE_DPI_LEVELS) - 1,
+            },
+            "widthInches": width / SOURCE_DPI,
+            "heightInches": height / SOURCE_DPI,
+            "cropWidth": width,
+            "cropHeight": height,
+            "tileLevelCount": len(TILE_DPI_LEVELS),
+        }
+        manifest: dict[str, object] = {
+            "status": "cropped",
+            "item": item,
+            "sourceDpi": SOURCE_DPI,
+            "map": {
+                "orientation": orientation,
+                "columns": columns,
+                "rows": rows,
+                "sheetWidth": sheet_width,
+                "sheetHeight": sheet_height,
+                "bounds": [map_left, map_top, map_right, map_bottom],
+                "scans": scans,
+            },
+        }
+        write_json_atomically(preview_dir / "preview.json", manifest)
+    except (OSError, ProcessingError):
+        if preview_dir.exists():
+            shutil.rmtree(preview_dir)
+        raise
+
+    return {
+        "previewId": preview_id,
+        "cropWidth": width,
+        "cropHeight": height,
+        "widthInches": item["widthInches"],
+        "heightInches": item["heightInches"],
+        "tileLevelCount": item["tileLevelCount"],
+    }
+
+
+def render_map_region(
+    preview_dir: Path,
+    map_layout: dict[str, object],
+    scale: float,
+    box: tuple[int, int, int, int],
+) -> Image.Image:
+    left, top, right, bottom = box
+    canvas = Image.new("RGBA", (right - left, bottom - top), (0, 0, 0, 0))
+    map_left, map_top, _, _ = map_layout["bounds"]
+    columns = map_layout["columns"]
+    sheet_width = map_layout["sheetWidth"]
+    sheet_height = map_layout["sheetHeight"]
+    orientation = map_layout["orientation"]
+    scans = map_layout["scans"]
+
+    for index, filename in enumerate(scans):
+        column = index % columns
+        row = index // columns
+        cell_left = column * sheet_width
+        cell_top = row * sheet_height
+        cell_level_left = floor((cell_left - map_left) * scale)
+        cell_level_top = floor((cell_top - map_top) * scale)
+        cell_level_right = ceil((cell_left + sheet_width - map_left) * scale)
+        cell_level_bottom = ceil((cell_top + sheet_height - map_top) * scale)
+        part_left = max(left, cell_level_left)
+        part_top = max(top, cell_level_top)
+        part_right = min(right, cell_level_right)
+        part_bottom = min(bottom, cell_level_bottom)
+        if part_left >= part_right or part_top >= part_bottom:
+            continue
+
+        source_left = max(0, floor(part_left / scale + map_left - cell_left))
+        source_top = max(0, floor(part_top / scale + map_top - cell_top))
+        source_right = min(sheet_width, ceil(part_right / scale + map_left - cell_left))
+        source_bottom = min(sheet_height, ceil(part_bottom / scale + map_top - cell_top))
+        if source_left >= source_right or source_top >= source_bottom:
+            continue
+
+        with load_map_sheet(preview_dir / "inputs" / filename, orientation) as sheet:
+            piece = sheet.crop((source_left, source_top, source_right, source_bottom))
+        target_size = (part_right - part_left, part_bottom - part_top)
+        if piece.size != target_size:
+            resized = piece.resize(target_size, Image.Resampling.LANCZOS)
+            piece.close()
+            piece = resized
+        canvas.alpha_composite(piece, (part_left - left, part_top - top))
+        piece.close()
+    return canvas
+
+
+def write_map_tile_levels(
+    preview_dir: Path, map_layout: dict[str, object], tile_dir: Path
+) -> None:
+    item = read_preview(preview_dir).get("item")
+    if not isinstance(item, dict):
+        raise ProcessingError("The map preview data is invalid.")
+    width = item.get("cropWidth")
+    height = item.get("cropHeight")
+    if type(width) is not int or type(height) is not int or width < 1 or height < 1:
+        raise ProcessingError("The map dimensions are invalid.")
+
+    tile_width, tile_height = TILE_SIZE
+    for level, dpi in enumerate(TILE_DPI_LEVELS):
+        level_width, level_height = get_level_dimensions(width, height, dpi, SOURCE_DPI)
+        level_dir = tile_dir / str(level)
+        level_dir.mkdir(parents=True, exist_ok=True)
+        columns = ceil(level_width / tile_width)
+        rows = ceil(level_height / tile_height)
+        scale = dpi / SOURCE_DPI
+        for tile_y in range(rows):
+            for tile_x in range(columns):
+                left = tile_x * tile_width
+                top = tile_y * tile_height
+                right = min(level_width, left + tile_width)
+                bottom = min(level_height, top + tile_height)
+                tile = render_map_region(
+                    preview_dir, map_layout, scale, (left, top, right, bottom)
+                )
+                try:
+                    tile.save(
+                        level_dir / f"{tile_x}_{tile_y}.webp",
+                        format="WEBP",
+                        quality=TILE_QUALITY,
+                        method=6,
+                    )
+                finally:
+                    tile.close()
+
+
+def write_map_explorer_thumbnails(
+    preview_dir: Path, map_layout: dict[str, object], directory: Path, public_dir: str
+) -> list[dict[str, object]]:
+    item = read_preview(preview_dir).get("item")
+    if not isinstance(item, dict):
+        raise ProcessingError("The map preview data is invalid.")
+    width = item.get("cropWidth")
+    height = item.get("cropHeight")
+    if type(width) is not int or type(height) is not int or width < 1 or height < 1:
+        raise ProcessingError("The map dimensions are invalid.")
+
+    variants: list[dict[str, object]] = []
+    previous_size: tuple[int, int] | None = None
+    for max_side in THUMBNAIL_MAX_SIDES:
+        scale = min(1, max_side / max(width, height))
+        thumbnail_width = max(1, ceil(width * scale))
+        thumbnail_height = max(1, ceil(height * scale))
+        if (thumbnail_width, thumbnail_height) == previous_size:
+            continue
+        thumbnail = render_map_region(
+            preview_dir, map_layout, scale, (0, 0, thumbnail_width, thumbnail_height)
+        )
+        filename = f"thumbnail-{max_side}.webp"
+        try:
+            thumbnail.save(
+                directory / filename,
+                format="WEBP",
+                quality=TILE_QUALITY,
+                method=6,
+            )
+        finally:
+            thumbnail.close()
+        variants.append({"src": f"{public_dir}/{filename}", "width": thumbnail_width})
+        previous_size = (thumbnail_width, thumbnail_height)
+    return variants
+
+
 def create_preview_tiles(preview_id: str) -> dict[str, object]:
     preview_dir = get_preview_directory(preview_id)
     manifest = read_preview(preview_dir)
@@ -835,16 +1204,23 @@ def create_preview_tiles(preview_id: str) -> dict[str, object]:
     if tile_dir.exists():
         shutil.rmtree(tile_dir)
 
-    image = PREVIEW_IMAGES.get(preview_id)
-    if image is None:
-        raise ProcessingError("The preview expired. Discard it and process the scan again.")
-    write_tile_levels(image, tile_dir, source_dpi)
-    item["thumbnailVariants"] = write_explorer_thumbnails(
-        image, preview_dir, f"/onboarded-items/{preview_id}"
-    )
+    map_layout = manifest.get("map")
+    if isinstance(map_layout, dict):
+        write_map_tile_levels(preview_dir, map_layout, tile_dir)
+        item["thumbnailVariants"] = write_map_explorer_thumbnails(
+            preview_dir, map_layout, preview_dir, f"/onboarded-items/{preview_id}"
+        )
+    else:
+        image = PREVIEW_IMAGES.get(preview_id)
+        if image is None:
+            raise ProcessingError("The preview expired. Discard it and process the scan again.")
+        write_tile_levels(image, tile_dir, source_dpi)
+        item["thumbnailVariants"] = write_explorer_thumbnails(
+            image, preview_dir, f"/onboarded-items/{preview_id}"
+        )
     manifest["status"] = "ready"
     write_json_atomically(preview_dir / "preview.json", manifest)
-    if "spreads" not in manifest:
+    if "spreads" not in manifest and not isinstance(map_layout, dict):
         PREVIEW_IMAGES.pop(preview_id, None)
 
     return {"item": item}
@@ -1557,7 +1933,7 @@ class OnboarderHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if urlparse(self.path).path == "/api/health":
-            self.send_json(200, {"status": "ready", "version": 16})
+            self.send_json(200, {"status": "ready", "version": 17})
             return
         self.send_json(404, {"error": "Endpoint not found."})
 
@@ -1593,6 +1969,11 @@ class OnboarderHandler(BaseHTTPRequestHandler):
             if path == "/api/previews/crop":
                 upload, metadata = read_multipart_request(self)
                 self.send_json(201, create_preview(upload, metadata))
+                return
+
+            if path == "/api/previews/map":
+                uploads, metadata = read_map_multipart_request(self)
+                self.send_json(201, create_map_preview(uploads, metadata))
                 return
 
             match = re.fullmatch(r"/api/previews/([0-9a-f]{32})/tiles", path)

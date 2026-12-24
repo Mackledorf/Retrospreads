@@ -8,10 +8,12 @@ import type { ArchiveItem, ScanRegion, ScanSource } from '../data/items'
 import type { RowSize } from '../data/explorerSettings'
 
 const DeepZoomViewer = lazy(() => import('../components/DeepZoomViewer'))
+const MAX_MAP_SCANS = 12
 
 type UploadPageProps = {
   deleteMode: boolean
   editMode: boolean
+  mapMode: boolean
   sourceMode: boolean
   items: ArchiveItem[]
   rowSize: RowSize
@@ -107,7 +109,7 @@ function errorMessage(error: unknown): string {
 
 async function checkHelper() {
   const health = await readResponse(await fetch('/api/health'))
-  if (!isRecord(health) || health.status !== 'ready' || health.version !== 16) {
+  if (!isRecord(health) || health.status !== 'ready' || health.version !== 17) {
     throw new Error('Restart the local image processor before continuing.')
   }
 }
@@ -119,7 +121,7 @@ type SourceDraft = Partial<Record<SourceField, string>>
 type SpreadDraft = { id: number; topic: string; brand: string; type: string; region: ScanRegion | null }
 const emptySpread = (id: number): SpreadDraft => ({ id, topic: '', brand: '', type: '', region: null })
 
-function ProcessingFeedback({ status }: { status: 'checking' | 'cropping' | 'tiling' }) {
+function ProcessingFeedback({ status, mapMode = false }: { status: 'checking' | 'cropping' | 'tiling'; mapMode?: boolean }) {
   const [elapsed, setElapsed] = useState(0)
 
   useEffect(() => {
@@ -130,8 +132,8 @@ function ProcessingFeedback({ status }: { status: 'checking' | 'cropping' | 'til
 
   const message = {
     checking: 'Checking the image processor.',
-    cropping: 'Uploading the scan and cropping transparent margins.',
-    tiling: 'Creating 200 and 400 DPI tiles and preview images.',
+    cropping: mapMode ? 'Uploading map scans and preparing the map.' : 'Uploading the scan and cropping transparent margins.',
+    tiling: mapMode ? 'Stitching scans and creating 200 and 400 DPI tiles.' : 'Creating 200 and 400 DPI tiles and preview images.',
   }[status]
   const time = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`
 
@@ -142,8 +144,12 @@ function ProcessingFeedback({ status }: { status: 'checking' | 'cropping' | 'til
   )
 }
 
-function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settingsError, onDeleteModeChange, onEditModeChange, onSourceModeChange, onDeleteDisabledChange, onDeleted, onEdited, onSaved }: UploadPageProps) {
+function UploadPage({ deleteMode, editMode, mapMode, sourceMode, items, rowSize, settingsError, onDeleteModeChange, onEditModeChange, onSourceModeChange, onDeleteDisabledChange, onDeleted, onEdited, onSaved }: UploadPageProps) {
   const [file, setFile] = useState<File | null>(null)
+  const [mapFiles, setMapFiles] = useState<File[]>([])
+  const [mapOrientation, setMapOrientation] = useState<'vertical' | 'horizontal'>('horizontal')
+  const [mapColumns, setMapColumns] = useState('1')
+  const [mapRows, setMapRows] = useState('1')
   const [sourceTitle, setSourceTitle] = useState('')
   const [sourceBrand, setSourceBrand] = useState('')
   const [sourceYear, setSourceYear] = useState('')
@@ -195,6 +201,17 @@ function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settings
     || status === 'replacing'
   const hasPreview = previewId !== null
   const fieldsDisabled = isBusy || locked || deleteMode || editMode
+  const mapColumnsValue = mapColumns.trim() === '' ? NaN : Number(mapColumns)
+  const mapRowsValue = mapRows.trim() === '' ? NaN : Number(mapRows)
+  const mapScanCount = mapColumnsValue * mapRowsValue
+  const validMapGrid =
+    Number.isInteger(mapColumnsValue) &&
+    Number.isInteger(mapRowsValue) &&
+    mapColumnsValue > 0 &&
+    mapRowsValue > 0 &&
+    mapScanCount <= MAX_MAP_SCANS
+  const hasMapDetails = Boolean(sourceTitle.trim() && sourceBrand.trim()) &&
+    (!sourceYear || isYear(sourceYear))
   const hasRequiredDetails = Boolean(sourceTitle.trim()) &&
     (!sourceYear || isYear(sourceYear)) && !sourceType.includes(',') &&
     (spreads.length === 0
@@ -202,9 +219,21 @@ function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settings
       : spreads.every((spread) => Boolean(spread.topic.trim() && spread.brand.trim() && spread.type.trim())))
   const hasAllRegions = spreads.every((spread) => spread.region !== null)
   const rotationValue = rotation.trim() === '' ? NaN : Number(rotation)
-  const isProcessReady = Boolean(file && hasRequiredDetails && Number.isFinite(rotationValue))
+  const isMapProcessReady = mapMode && validMapGrid && mapFiles.length === mapScanCount &&
+    mapFiles.length > 0 && hasMapDetails
+  const isProcessReady = mapMode
+    ? isMapProcessReady
+    : Boolean(file && hasRequiredDetails && Number.isFinite(rotationValue))
   const incompleteSpread = spreads.findIndex((spread) => !(spread.topic.trim() && spread.brand.trim() && spread.type.trim()))
-  const blockedReason = hasPreview || locked ? null
+  const blockedReason = mapMode
+    ? hasPreview || locked ? null
+      : !validMapGrid ? `Choose a grid from 1 to ${MAX_MAP_SCANS} scans total.`
+    : mapFiles.length !== mapScanCount ? `Select ${mapScanCount} scan${mapScanCount === 1 ? '' : 's'} for this grid.`
+      : !sourceTitle.trim() ? 'Enter a topic.'
+      : !sourceBrand.trim() ? 'Enter a brand.'
+      : sourceYear && !isYear(sourceYear) ? 'Year must be four digits, optionally followed by s, or blank.'
+      : null
+    : hasPreview || locked ? null
     : !sourceTitle.trim() ? 'Enter a topic. (code: source_topic_missing)'
     : sourceYear && !isYear(sourceYear) ? 'Year must be four digits, optionally followed by s, or blank. (code: source_year_invalid)'
     : sourceType.includes(',') ? 'Type cannot contain commas. (code: source_type_invalid)'
@@ -232,7 +261,7 @@ function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settings
   }
 
   useEffect(() => {
-    if (!file || sourceMode) return
+    if (!file || sourceMode || mapMode) return
     const url = URL.createObjectURL(file)
     const image = new Image()
     let active = true
@@ -283,11 +312,18 @@ function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settings
       active = false
       URL.revokeObjectURL(url)
     }
-  }, [file, sourceMode])
+  }, [file, mapMode, sourceMode])
 
   useEffect(() => {
-    onDeleteDisabledChange(isBusy || file !== null)
-  }, [file, isBusy, onDeleteDisabledChange])
+    onDeleteDisabledChange(isBusy || file !== null || (mapMode && mapFiles.length > 0))
+  }, [file, isBusy, mapFiles.length, mapMode, onDeleteDisabledChange])
+
+  useEffect(() => {
+    if (mapMode || mapFiles.length > 0 || file) return
+    setSourceTitle('')
+    setSourceBrand('')
+    setSourceYear('')
+  }, [file, mapFiles.length, mapMode])
 
   useEffect(() => () => {
     onDeleteModeChange(false)
@@ -342,9 +378,31 @@ function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settings
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     setReplacementSaved(false)
+    if (mapMode) {
+      const selectedFiles = Array.from(event.target.files ?? [])
+      setMapFiles(selectedFiles)
+      setFile(null)
+      setError(selectedFiles.length > MAX_MAP_SCANS
+        ? `A map can use up to ${MAX_MAP_SCANS} scans.`
+        : null)
+      setStatus('idle')
+      return
+    }
     setFile(event.target.files?.[0] ?? null)
     setError(null)
     setStatus('idle')
+  }
+
+  function moveMapFile(index: number, offset: -1 | 1) {
+    setMapFiles((current) => {
+      const target = index + offset
+      if (target < 0 || target >= current.length) return current
+      const reordered = [...current]
+      const currentFile = reordered[index]
+      reordered[index] = reordered[target]
+      reordered[target] = currentFile
+      return reordered
+    })
   }
 
   function updateSpread(id: number, patch: Partial<SpreadDraft>) {
@@ -359,6 +417,10 @@ function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settings
     setSourcePreview(null)
     setSourcePreviewRegion(null)
     setFile(null)
+    setMapFiles([])
+    setMapOrientation('horizontal')
+    setMapColumns('1')
+    setMapRows('1')
     setSourceTitle('')
     setSourceBrand('')
     setSourceYear('')
@@ -373,7 +435,7 @@ function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settings
   }
 
   async function handleCancel() {
-    if (isBusy || !file) return
+    if (isBusy || (!file && mapFiles.length === 0)) return
     setError(null)
     if (previewId) {
       setStatus('discarding')
@@ -424,6 +486,46 @@ function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settings
 
   async function handleProcess(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (mapMode) {
+      if (!isMapProcessReady || isBusy || hasPreview || deleteMode || editMode) return
+
+      setError(null)
+      setStatus('checking')
+      setLocked(true)
+      const metadata = {
+        topic: sourceTitle.trim(),
+        brand: sourceBrand.trim(),
+        date: sourceYear,
+        type: 'Map',
+        orientation: mapOrientation,
+        columns: mapColumnsValue,
+        rows: mapRowsValue,
+        sourceDpi: 400,
+      }
+
+      try {
+        await checkHelper()
+        setStatus('cropping')
+        const formData = new FormData()
+        mapFiles.forEach((mapFile) => formData.append('files', mapFile))
+        formData.append('metadata', JSON.stringify(metadata))
+        const result = await readResponse(await fetch('/api/previews/map', {
+          method: 'POST',
+          body: formData,
+        }))
+        if (!isCropResult(result)) {
+          throw new Error('The image processor returned invalid map data.')
+        }
+
+        setPreviewId(result.previewId)
+        await createTiles(result.previewId)
+      } catch (caughtError) {
+        setStatus('error')
+        setError(errorMessage(caughtError))
+      }
+      return
+    }
+
     if (sourceMode) {
       if (!file || !replacementId || isBusy || replacementRotation.trim() === '' || !Number.isFinite(Number(replacementRotation))) return
       setError(null)
@@ -649,10 +751,10 @@ function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settings
         onSubmit={handleProcess}
         ref={formRef}
       >
-        <div aria-label="Upload controls" className="explorer-toolbar upload-toolbar">
+        <div aria-label="Upload controls" className={`explorer-toolbar upload-toolbar${mapMode ? ' upload-toolbar--map' : ''}`}>
           <button
-            className={`upload-toolbar__button upload-toolbar__upload${deleteMode ? ' upload-toolbar__upload--delete' : editMode ? ' upload-toolbar__upload--edit' : previewItem ? ' upload-toolbar__upload--ready' : file ? ' upload-toolbar__upload--selected' : ''}`}
-            disabled={sourceMode ? isBusy || !replacementId : deleteMode ? isBusy || selectedIds.length === 0 : editMode ? isBusy || !hasEdits : previewItem ? isBusy || !hasAllRegions : fieldsDisabled}
+            className={`upload-toolbar__button upload-toolbar__upload${deleteMode ? ' upload-toolbar__upload--delete' : editMode ? ' upload-toolbar__upload--edit' : previewItem ? ' upload-toolbar__upload--ready' : mapMode ? mapFiles.length ? ' upload-toolbar__upload--selected' : '' : file ? ' upload-toolbar__upload--selected' : ''}`}
+            disabled={sourceMode ? isBusy || !replacementId : deleteMode ? isBusy || selectedIds.length === 0 : editMode ? isBusy || !hasEdits : previewItem ? isBusy || !hasAllRegions : mapMode ? isBusy || locked : fieldsDisabled}
             onClick={() => deleteMode ? setConfirmDelete(true) : editMode ? setConfirmEdit(true) : previewItem ? setConfirmUpload(true) : fileInputRef.current?.click()}
             type="button"
           >
@@ -660,20 +762,42 @@ function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settings
           </button>
           <input
             accept="image/png"
-            disabled={fieldsDisabled}
+            disabled={fieldsDisabled || (mapMode && (isBusy || locked || hasPreview))}
             hidden
             id="scan-file"
+            multiple={mapMode}
             onChange={handleFileChange}
             ref={fileInputRef}
             type="file"
           />
           <div
-            className={`explorer-search upload-toolbar__filename${file ? '' : ' upload-toolbar__filename--empty'}`}
+            className={`explorer-search upload-toolbar__filename${mapMode ? ' upload-toolbar__filename--map' : file ? '' : ' upload-toolbar__filename--empty'}`}
           >
-            <output aria-label="Selected file" className="upload-toolbar__file">
-              <span>{file?.name ?? ''}</span>
-              {file && <button aria-label="Cancel upload" className="upload-toolbar__cancel" disabled={isBusy} onClick={() => void handleCancel()} type="button">×</button>}
-            </output>
+            {mapMode ? (
+              <div aria-label="Map scan layout" className="upload-toolbar__map-inputs">
+                <label>
+                  Orientation
+                  <select disabled={isBusy || locked || hasPreview} onChange={(event) => setMapOrientation(event.target.value as 'vertical' | 'horizontal')} value={mapOrientation}>
+                    <option value="vertical">Vertical — 11 × 17 in</option>
+                    <option value="horizontal">Horizontal — 17 × 11 in</option>
+                  </select>
+                </label>
+                <label>
+                  Scans wide
+                  <input disabled={isBusy || locked || hasPreview} max={MAX_MAP_SCANS} min="1" onChange={(event) => setMapColumns(event.target.value)} required type="number" value={mapColumns} />
+                </label>
+                <label>
+                  Scans tall
+                  <input disabled={isBusy || locked || hasPreview} max={MAX_MAP_SCANS} min="1" onChange={(event) => setMapRows(event.target.value)} required type="number" value={mapRows} />
+                </label>
+              </div>
+            ) : (
+              <output aria-label="Selected file" className="upload-toolbar__file">
+                <span>{file?.name ?? ''}</span>
+                {file && <button aria-label="Cancel upload" className="upload-toolbar__cancel" disabled={isBusy} onClick={() => void handleCancel()} type="button">×</button>}
+              </output>
+            )}
+            {mapMode && mapFiles.length > 0 && <button aria-label="Cancel upload" className="upload-toolbar__cancel" disabled={isBusy} onClick={() => void handleCancel()} type="button">×</button>}
           </div>
           {deleteMode || editMode || previewItem ? (
             <button
@@ -694,7 +818,57 @@ function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settings
             </button>
           )}
         </div>
-        {file && !sourceMode && (
+        {mapMode && (
+          <>
+            <section aria-label="Map scans" className="onboard-map-scans">
+              <p aria-live="polite" className="onboard-map-scans__count">
+                {mapFiles.length} of {validMapGrid ? mapScanCount : '—'} scan{validMapGrid && mapScanCount === 1 ? '' : 's'} selected. Arrange files left to right, then top to bottom.
+              </p>
+              {mapFiles.length > 0 && (
+                <ol className="onboard-map-scans__list">
+                  {mapFiles.map((mapFile, index) => (
+                    <li key={`${mapFile.name}-${mapFile.lastModified}-${index}`}>
+                      <span>{index + 1}. {mapFile.name}</span>
+                      <span className="onboard-map-scans__order">
+                        <button aria-label={`Move ${mapFile.name} up`} disabled={isBusy || locked || hasPreview || index === 0} onClick={() => moveMapFile(index, -1)} type="button">Up</button>
+                        <button aria-label={`Move ${mapFile.name} down`} disabled={isBusy || locked || hasPreview || index === mapFiles.length - 1} onClick={() => moveMapFile(index, 1)} type="button">Down</button>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+            <div className="onboard-fields onboard-map-fields">
+              <div className="onboard-fields__header">
+                {EXPLORER_FIELDS.map((field) => (
+                  <span key={field}>{field[0].toUpperCase() + field.slice(1)}</span>
+                ))}
+              </div>
+              <div className="onboard-fields__row onboard-fields__row--regular">
+                <FormInput aria-label="Map topic" disabled={isBusy || locked || hasPreview} id="map-topic" label="Topic" onChange={(event) => setSourceTitle(event.target.value)} required value={sourceTitle} />
+                <FormInput aria-label="Map brand" disabled={isBusy || locked || hasPreview} id="map-brand" label="Brand" onChange={(event) => setSourceBrand(event.target.value)} required value={sourceBrand} />
+                <FormInput aria-label="Map year" disabled={isBusy || locked || hasPreview} id="map-year" label="Year" maxLength={5} onChange={(event) => setSourceYear(event.target.value)} pattern="[0-9]{4}s?" value={sourceYear} />
+                <FormInput aria-label="Map type" id="map-type" label="Type" readOnly value="Map" />
+                <div className="form-field">
+                  <output aria-label="Map size" className={previewItem ? 'upload-size' : 'upload-size upload-size--empty'}>
+                    {previewItem?.widthInches !== undefined && previewItem.heightInches !== undefined
+                      ? formatScanSize(previewItem.widthInches, previewItem.heightInches) : '—'}
+                  </output>
+                </div>
+              </div>
+            </div>
+            <div className="onboard-controls">
+              {(status === 'checking' || status === 'cropping' || status === 'tiling') ? (
+                <ProcessingFeedback key={status} mapMode={mapMode} status={status} />
+              ) : (
+                <p aria-live="polite" className={error ? 'onboard-status onboard-error' : 'onboard-status'} role="status">
+                  {status === 'saving' ? 'Saving map.' : error ?? blockedReason ?? (isMapProcessReady ? 'Ready to process.' : '')}
+                </p>
+              )}
+            </div>
+          </>
+        )}
+        {file && !sourceMode && !mapMode && (
           <>
             <div className="onboard-fields">
               <div className="onboard-fields__header">
@@ -766,7 +940,7 @@ function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settings
             </div>
           </>
         )}
-        {!file && <div aria-label="Saved scans" className="onboard-scans">
+        {!file && !mapMode && <div aria-label="Saved scans" className="onboard-scans">
           <div className={`onboard-scans__header${editMode || deleteMode || sourceMode ? ' onboard-scans__header--active' : ''}`}>
             {EXPLORER_FIELDS.map((field) => (
               <span key={field}>{field[0].toUpperCase() + field.slice(1)}</span>
@@ -906,7 +1080,7 @@ function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settings
           {replacementSaved ? 'Source replaced. Publish the site, then open Source to remove old tiles from their channel.' : 'Item saved.'} <Link to="/spreads">Open Explorer</Link>
         </p>
       )}
-      {error && !file && (
+      {error && !file && !mapMode && (
         <p className="onboard-error" role="alert">
           {error}
         </p>
@@ -946,7 +1120,7 @@ function UploadPage({ deleteMode, editMode, sourceMode, items, rowSize, settings
           ) : <p className="onboard-error" role="alert">This scan's source tiles are unavailable for editing.</p>}
         </div>
       )}
-      {file && !sourceMode && !hasPreview && sourcePreview && (
+      {file && !sourceMode && !mapMode && !hasPreview && sourcePreview && (
         <div className="onboard-preview">
           <div className="onboard-rotation">
             <FormInput

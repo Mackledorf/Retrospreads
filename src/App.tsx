@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import PageLayout from './components/PageLayout'
 import SpreadsPage from './pages/SpreadsPage'
 import SpreadPage from './pages/SpreadPage'
@@ -10,7 +10,12 @@ import type { ArchiveItem } from './data/items'
 import { readExplorerSettings, STORAGE_KEY } from './data/explorerSettings'
 import type { ViewerMotion } from './components/DeepZoomViewer'
 
+const SpreadmakerPage = import.meta.env.DEV
+  ? lazy(() => import('./pages/SpreadmakerPage'))
+  : null
+
 function App() {
+  const { pathname } = useLocation()
   const [initialSettings] = useState(readExplorerSettings)
   const [settings, setSettings] = useState(initialSettings.settings)
   const [settingsError, setSettingsError] = useState(initialSettings.error)
@@ -20,6 +25,7 @@ function App() {
   const [deleteMode, setDeleteMode] = useState(false)
   const [editMode, setEditMode] = useState(false)
   const [sourceMode, setSourceMode] = useState(false)
+  const [mapMode, setMapMode] = useState(false)
   const [deleteDisabled, setDeleteDisabled] = useState(false)
   const [mobileViewerFullscreen, setMobileViewerFullscreen] = useState(false)
   const [viewerMotion, setViewerMotion] = useState<{ itemId: string; motion: ViewerMotion } | null>(null)
@@ -83,27 +89,47 @@ function App() {
     }
   }, [])
 
+  if (import.meta.env.DEV && pathname === '/spreadmaker' && SpreadmakerPage) {
+    return (
+      <Suspense fallback={<p role="status">Loading Spreadmaker.</p>}>
+        <Routes>
+          <Route path="/spreadmaker" element={<SpreadmakerPage />} />
+        </Routes>
+      </Suspense>
+    )
+  }
+
   return (
     <PageLayout
       deleteDisabled={deleteDisabled}
       deleteMode={deleteMode}
       editMode={editMode}
+      mapMode={mapMode}
       sourceMode={sourceMode}
       items={items}
       onToggleDelete={() => {
         setEditMode(false)
         setSourceMode(false)
+        setMapMode(false)
         setDeleteMode((active) => !active)
       }}
       onToggleEdit={() => {
         setDeleteMode(false)
         setSourceMode(false)
+        setMapMode(false)
         setEditMode((active) => !active)
       }}
       onToggleSource={() => {
         setDeleteMode(false)
         setEditMode(false)
+        setMapMode(false)
         setSourceMode((active) => !active)
+      }}
+      onToggleMap={() => {
+        setDeleteMode(false)
+        setEditMode(false)
+        setSourceMode(false)
+        setMapMode((active) => !active)
       }}
       viewerMotion={viewerMotion}
       mobileViewerFullscreen={mobileViewerFullscreen}
@@ -135,6 +161,7 @@ function App() {
                 <UploadPage
                   deleteMode={deleteMode}
                   editMode={editMode}
+                  mapMode={mapMode}
                   sourceMode={sourceMode}
                   items={items}
                   rowSize={settings.rowSize}

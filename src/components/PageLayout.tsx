@@ -12,14 +12,16 @@ type PageLayoutProps = {
   mobileViewerFullscreen: boolean
   deleteMode: boolean
   editMode: boolean
+  mapMode: boolean
   sourceMode: boolean
   deleteDisabled: boolean
   onToggleDelete: () => void
   onToggleEdit: () => void
+  onToggleMap: () => void
   onToggleSource: () => void
 }
 
-function PageLayout({ children, items, viewerMotion, mobileViewerFullscreen, deleteMode, editMode, sourceMode, deleteDisabled, onToggleDelete, onToggleEdit, onToggleSource }: PageLayoutProps) {
+function PageLayout({ children, items, viewerMotion, mobileViewerFullscreen, deleteMode, editMode, mapMode, sourceMode, deleteDisabled, onToggleDelete, onToggleEdit, onToggleMap, onToggleSource }: PageLayoutProps) {
   const [viewerBarsHovered, setViewerBarsHovered] = useState(false)
   const frameRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLElement>(null)
@@ -90,14 +92,31 @@ function PageLayout({ children, items, viewerMotion, mobileViewerFullscreen, del
       <header className="site-header" ref={headerRef}>
         <div className={`site-header__inner${itemRoute || browseRoute || uploadRoute ? ' site-header__inner--item' : ''}`}>
           {(itemRoute || browseRoute || uploadRoute) && (
-            <span className="button button--quiet site-header__item-title">
-              {uploadRoute ? '/upload' : browseRoute ? '/spreads' : (
-                <>
-                  <Link className="site-header__item-prefix" to="/spreads">/spreads</Link>
-                  {`/${pageName.trim().toLowerCase().replace(/\s+/g, '-')}`}
-                </>
-              )}
-            </span>
+            uploadRoute ? (
+              <div className="site-header__upload-title">
+                <span className="button button--quiet site-header__item-title">/upload</span>
+                {import.meta.env.DEV && (
+                  <button
+                    aria-pressed={mapMode}
+                    className={`button button--quiet site-header__map${mapMode ? ' site-header__map--active' : ''}`}
+                    disabled={deleteDisabled}
+                    onClick={onToggleMap}
+                    type="button"
+                  >
+                    map
+                  </button>
+                )}
+              </div>
+            ) : (
+              <span className="button button--quiet site-header__item-title">
+                {browseRoute ? '/spreads' : (
+                  <>
+                    <Link className="site-header__item-prefix" to="/spreads">/spreads</Link>
+                    {`/${pageName.trim().toLowerCase().replace(/\s+/g, '-')}`}
+                  </>
+                )}
+              </span>
+            )
           )}
           <Link className="site-name" to="/spreads">
             {pageName && !itemRoute && !uploadRoute ? (
@@ -116,7 +135,7 @@ function PageLayout({ children, items, viewerMotion, mobileViewerFullscreen, del
               <button
                 aria-pressed={sourceMode}
                 className="button button--quiet site-header__source"
-                disabled={deleteDisabled}
+                disabled={deleteDisabled || mapMode}
                 onClick={onToggleSource}
                 type="button"
               >
@@ -127,7 +146,7 @@ function PageLayout({ children, items, viewerMotion, mobileViewerFullscreen, del
               <button
                 aria-pressed={editMode}
                 className="button button--quiet site-header__edit"
-                disabled={deleteDisabled}
+                disabled={deleteDisabled || mapMode}
                 onClick={onToggleEdit}
                 type="button"
               >
@@ -138,7 +157,7 @@ function PageLayout({ children, items, viewerMotion, mobileViewerFullscreen, del
               <button
                 aria-pressed={deleteMode}
                 className={`button button--quiet site-header__delete${deleteMode ? ' site-header__delete--active' : ''}`}
-                disabled={deleteDisabled}
+                disabled={deleteDisabled || mapMode}
                 onClick={onToggleDelete}
                 type="button"
               >

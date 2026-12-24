@@ -18,6 +18,7 @@ Minimal, high-contrast, in the spirit of Are.na: black and white surfaces, almos
 ### Color
 - Dark mode is the active appearance. Light mode's documented palette remains for future reference: white background with black text and lines; dark mode uses `#0d0d0d` for the background and `#f2f2f2` for text and lines, including behind transparent scans. The default gray is `#bfbfbf` in light mode and `#404040` in dark mode, used for the subpage header's site name, Viewer readings, disabled states, and optional hairlines.
 - The Viewer and source rotation preview grids and outlines use optical gray `#d9d9d9` in light mode and `#262626` in dark mode. Use optical gray elsewhere only with user approval and a specific instruction.
+- Spreadmaker uses the dedicated medium-blue accent token for its selection controls, drag handles, and fold guides. Its map faces use the existing default gray.
 - Hover and active states invert the current foreground and background or use an underline. The Upload toolbar and deletion states follow their own rules below.
 - Keep a visible foreground-colored focus outline on interactive elements except text boxes, which have no focus outline.
 
@@ -61,7 +62,7 @@ Minimal, high-contrast, in the spirit of Are.na: black and white surfaces, almos
 
 ## Tokens
 
-`src/styles/tokens.css` is the single source for interface colors and dimensions.
+`src/styles/tokens.css` is the single source for interface colors and dimensions, including Spreadmaker's isolated blue accent and preview dimensions.
 
 - **Color:** black and white, with semantic foreground and surface colors; red for deletion states, green for a ready upload, and blue for spread-selection outlines, lines, and markers; default gray `#bfbfbf` in light mode and `#404040` in dark mode; optical gray `#d9d9d9` in light mode and `#262626` in dark mode for the Viewer and source rotation preview grids and outlines only unless otherwise approved and specified by the user.
 - **Spacing:** a reset value and a 4, 8, 16, 24, and 48 pixel scale.
@@ -99,6 +100,12 @@ Keep component styles grouped by component in `src/styles/components.css`.
 - Keep controls and links keyboard accessible with a visible foreground-colored focus outline, except on text boxes.
 - On the item Viewer, the canvas extends to all four browser edges.
 
+## Spreadmaker
+Status: paused. The current developer-only prototype's styling is retained for reference and may be revisited or reimplemented later.
+- Use a separate page shell without the Retrospreads site header or navigation link.
+- Reuse the site's sans-serif type, spacing tokens, square controls, focus states, and minimal surfaces. The medium-blue Spreadmaker accent is limited to this tool.
+- Use gray panels for the map preview and blue controls for its face-count handles and fold indicators.
+
 ## MOBILE SCREENS ONLY
 - These rules apply at widths up to 768 CSS pixels and do not change layouts at wider desktop widths.
 - Keep the header centered and show only the linked site name. Hide the route label and Upload/action controls.
@@ -134,6 +141,9 @@ Status: built.
 
 ## Onboarder
 Status: built.
+- On the local-development `/upload` route only, place the Map toggle immediately after the `/upload` label. Keep it separate from the shared right-side header actions, and do not show it on other routes or public builds.
+- Map mode keeps the existing toolbar, replacing its central filename field with three labeled controls for orientation, scans wide, and scans tall, without an outer border. Show the selected scans below as a numbered list with Up/Down ordering controls; retain one Topic, Brand, Year, Type, and Size row and hide saved scans and spread rows.
+- Reuse existing Onboarder control, field, row, status, and viewer styling for Map mode. Keep its file count, order, and processing feedback readable without changing the normal upload toolbar or row styling.
 - Place the PNG control first. After file selection, show one set of Topic, Brand, Year, Type and Size headings above a regular-weight item row. Adding spreads makes it a bold source row above regular-weight spread rows, with no dividers within the group and a plain-text Add spread control. A centered small-text status line shares the Add spread row, showing processing steps with elapsed time, errors, or why Process scan is unavailable. Show each calculated area size and the Viewer preview.
 - The top toolbar matches the Explorer's control widths and search field, with Upload on the left, the non-selectable filename filling the middle field, and Process scan on the right. Upload starts white with black text, then becomes black with white text after file selection. Process scan stays black with default-gray text and stroke until a file and all required details are provided; then it becomes white with black text and a white stroke. The empty filename border is default gray. Only the selected-file Upload button changes on hover, becoming white with black text.
 - During processing and preview, entry fields and header controls retain their normal appearance while unavailable. Once a single-item preview is ready, or every spread area is selected, Upload has green text and stroke and becomes available; pressing it changes Process scan to the white Confirm button. An X at the right of the filename field cancels a safe draft or preview.
