@@ -44,7 +44,7 @@ Minimal, high-contrast, in the spirit of Are.na: black and white surfaces, almos
 - Use a row of buttons with the selected one inverted for choices of four or fewer options.
 
 ### Gallery
-- Gallery images fill two, four, six, or eight equal-width columns, stacking independently at their natural proportions with the shared gallery gap. Shared-source spreads show their selected areas. No footer, title, date, border, radius or shadow under or around an image.
+- Gallery images fill two, four, six, or eight equal-width columns, stacking independently at their natural proportions with the shared gallery gap. Distribute images to keep column heights approximately balanced. Shared-source spreads show their selected areas. No footer, title, date, border, radius or shadow under or around an image.
 
 ### Viewer
 - The Viewer fills the available page width, with the selected spread centered and fitted between the header and footer up to 300%, and viewing readings and metadata below it.

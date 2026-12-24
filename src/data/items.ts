@@ -55,6 +55,37 @@ export type DziTileConfig = {
   maxLevel: number
 }
 
+export function getGalleryAspectRatio(item: ArchiveItem): number | null {
+  for (const [width, height] of [
+    [item.widthInches, item.heightInches],
+    [item.cropWidth, item.cropHeight],
+  ]) {
+    if (typeof width === 'number' && Number.isFinite(width) && width > 0 &&
+        typeof height === 'number' && Number.isFinite(height) && height > 0) {
+      return height / width
+    }
+  }
+  return null
+}
+
+export function distributeGalleryItems(
+  items: ArchiveItem[],
+  columns: number,
+  columnWidth: number,
+  gap: number,
+  imageRatios: ReadonlyMap<string, number>,
+): ArchiveItem[][] {
+  const groups = Array.from({ length: columns }, () => [] as ArchiveItem[])
+  const heights = Array<number>(columns).fill(0)
+  for (const item of items) {
+    const column = heights.indexOf(Math.min(...heights))
+    const ratio = getGalleryAspectRatio(item) ?? imageRatios.get(item.imagePath) ?? 1
+    groups[column].push(item)
+    heights[column] += ratio * columnWidth + gap
+  }
+  return groups
+}
+
 export function getItemPath(item: ArchiveItem): string {
   return `/spreads/${encodeURIComponent(item.slug ?? item.id)}`
 }

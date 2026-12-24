@@ -26,7 +26,7 @@ Purpose: browse and search the whole archive.
 
 ### Gallery view
 - The user chooses 2, 4, 6 or 8 equal-width columns with a control. Existing saved size choices remain selected.
-- Images are assigned to columns from left to right and stack independently at their natural proportions. Shared-source spread thumbnails show their selected areas.
+- Images stack independently at their natural proportions. In archive order, each image is assigned to the shortest estimated column, with ties going left to right; column estimates include image proportions and gaps. Saved dimensions reserve space while images load; images without them initially use a square estimate, corrected when their thumbnails load. Shared-source spread thumbnails show their selected areas.
 - New scans have up to two WebP gallery thumbnails, with maximum sides of 1024 and 3072 pixels. The browser selects a suitable size for the column width and display density; small sources are not enlarged or duplicated. Older scans without these variants retain their existing gallery image.
 - An empty archive shows the empty-results state until scans are onboarded.
 

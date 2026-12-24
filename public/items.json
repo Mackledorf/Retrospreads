@@ -1563,5 +1563,317 @@
     ],
     "slug": "super-8-victorian-village-museum-sweetgrass-and-sage-country-pride",
     "arenaChannelId": 6181311
+  },
+  {
+    "id": "816e564ea7f847c2a8baf89b1c4f241a",
+    "topic": "Sheaffer's new stainless steel ballpoints go around in the best circles",
+    "brand": "Sheaffer",
+    "date": "1965",
+    "description": "",
+    "type": "Magazine Ad",
+    "imagePath": "/scan-thumbnails/816e564ea7f847c2a8baf89b1c4f241a/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 2887,
+      "height": 3956,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802273/original_ea0bb6c35a8d07af199d2eea69a56346.webp?1798149368",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802274/original_95e9af2bc5a2997cf3a3f84d4e4dcfe1.webp?1798149372",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802275/original_1ecbfb93cc8335d0c4ecb5821574aab9.webp?1798149377",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802277/original_b900181fc503b38297749dbb4fcba4e4.webp?1798149382",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54802278/original_1e17e00a762c0d723b672e9d3219cd03.webp?1798149387",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802312/original_22a04e9e19513a6104aef54124300b9f.webp?1798149404",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802314/original_8b0cd1bb794e3ab4db4e2700c942bcda.webp?1798149408",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54802315/original_b488a8051c99fc2fef8c594a6e59f572.webp?1798149411"
+      }
+    },
+    "widthInches": 7.2175,
+    "heightInches": 9.89,
+    "cropWidth": 2887,
+    "cropHeight": 3956,
+    "tileLevelCount": 2,
+    "sourceRotation": 0,
+    "sourceGeometry": {
+      "inputSize": [
+        6800,
+        4680
+      ],
+      "sheet": [
+        0,
+        140,
+        6800,
+        4540
+      ],
+      "crop": [
+        1974,
+        0,
+        4861,
+        3956
+      ]
+    },
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/816e564ea7f847c2a8baf89b1c4f241a/thumbnail-1024.webp",
+        "width": 747
+      },
+      {
+        "src": "/scan-thumbnails/816e564ea7f847c2a8baf89b1c4f241a/thumbnail-3072.webp",
+        "width": 2242
+      }
+    ],
+    "slug": "sheaffer-s-new-stainless-steel-ballpoints-go-around-in-the-best-circles",
+    "arenaChannelId": 6184567
+  },
+  {
+    "id": "fc2e7f2db1a943bfae4e7f89cf2e78d7",
+    "topic": "Arctic Research Laboratories",
+    "brand": "National Geographic",
+    "date": "1965",
+    "description": "",
+    "type": "Map",
+    "imagePath": "/scan-thumbnails/fc2e7f2db1a943bfae4e7f89cf2e78d7/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 2666,
+      "height": 4017,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802363/original_7f318e4aaa35c3f856980e17fc7b14bf.webp?1798149691",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802364/original_f1d55cb8d4e44f28dd0bb2d5e01622f4.webp?1798149695",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802367/original_1153642c8eeba8934cb6f901a2b32e5d.webp?1798149703",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802370/original_411fdfe09c5659d27926dc1150b6613c.webp?1798149712",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54802372/original_95de4e9397eac37645cd3cbefba27c99.webp?1798149717",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802374/original_46f4042a55585948fdf35b0b17a589da.webp?1798149721",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802377/original_01fc69705215d728058aa19e4fc63e73.webp?1798149728",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54802378/original_caf17887c5e52db402c95ff7a0b28669.webp?1798149732"
+      }
+    },
+    "widthInches": 6.665,
+    "heightInches": 10.0425,
+    "cropWidth": 2666,
+    "cropHeight": 4017,
+    "tileLevelCount": 2,
+    "sourceRotation": 0,
+    "sourceGeometry": {
+      "inputSize": [
+        6800,
+        4680
+      ],
+      "sheet": [
+        0,
+        140,
+        6800,
+        4540
+      ],
+      "crop": [
+        3706,
+        288,
+        6372,
+        4305
+      ]
+    },
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/fc2e7f2db1a943bfae4e7f89cf2e78d7/thumbnail-1024.webp",
+        "width": 680
+      },
+      {
+        "src": "/scan-thumbnails/fc2e7f2db1a943bfae4e7f89cf2e78d7/thumbnail-3072.webp",
+        "width": 2039
+      }
+    ],
+    "slug": "arctic-research-laboratories",
+    "arenaChannelId": 6184580
+  },
+  {
+    "id": "0155e359c0a04c3e99934c6b2987b5a8",
+    "topic": "Sun",
+    "brand": "National Geographic",
+    "date": "1965",
+    "description": "",
+    "type": "Illustration",
+    "slug": "sun",
+    "imagePath": "/scan-thumbnails/0155e359c0a04c3e99934c6b2987b5a8/ae7d959b1db84bce802d0b09cff512d7/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/0155e359c0a04c3e99934c6b2987b5a8/ae7d959b1db84bce802d0b09cff512d7/thumbnail-1024.webp",
+        "width": 1019
+      },
+      {
+        "src": "/scan-thumbnails/0155e359c0a04c3e99934c6b2987b5a8/ae7d959b1db84bce802d0b09cff512d7/thumbnail-3072.webp",
+        "width": 2454
+      }
+    ],
+    "tileConfig": {
+      "width": 5365,
+      "height": 4027,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802890/original_616ece91a23cde3e51a5f4fee27d36d6.webp?1798150494",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802891/original_240164bd4c45cd39917efb89e3bd731b.webp?1798150499",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802892/original_b1f5af29dec214c82128e448b6708c15.webp?1798150503",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802893/original_594ba4d50adfd77d0a08524e755044d6.webp?1798150507",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802894/original_1c1dc87e13b3a2a10f6d44eb3ad7cd4c.webp?1798150513",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802895/original_a6b80ea78ad2907a74f0b5feec724a12.webp?1798150518",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54802897/original_05503f02ebb793b22d16ce60162d3192.webp?1798150524",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802899/original_3d95d53e74e24bf20445c142f6c7672b.webp?1798150531",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802900/original_ac0b85fe4edd04166afb537170c78a95.webp?1798150536",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54802904/original_ea7828f2d69a532f177fc47c0888851a.webp?1798150542",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802906/original_59270aeace9842fac1f28dc405cbb899.webp?1798150547",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802909/original_7624d7540c4499e9ab5f4644838a6c8f.webp?1798150552",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54802911/original_283ac171cacf42c4f3167d8f536c5a34.webp?1798150556"
+      }
+    },
+    "arenaChannelId": 6184603,
+    "widthInches": 6.1341701404750415,
+    "heightInches": 6.1660921658152255,
+    "source": {
+      "id": "d7f93e011b1c4f2a8f07e0712a8aa0b7",
+      "title": "Vol. 128. No. 5",
+      "brand": "National Geographic",
+      "year": "1965",
+      "type": "Magazine",
+      "widthInches": 13.4125,
+      "heightInches": 10.0675,
+      "rotation": 359.2,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          656,
+          336,
+          5987,
+          4398
+        ],
+        "rotatedCrop": [
+          18,
+          63,
+          5383,
+          4090
+        ]
+      },
+      "region": {
+        "x": 49.95995731151722,
+        "y": 22.353454067600524,
+        "width": 2453.6680561900166,
+        "height": 2466.43686632609,
+        "angle": -0.029846047630601596
+      }
+    }
+  },
+  {
+    "id": "f77dc693ad894213b6dffc2043479b35",
+    "topic": "Earth",
+    "brand": "National Geographic",
+    "date": "1965",
+    "description": "",
+    "type": "Illustration",
+    "slug": "earth",
+    "imagePath": "/scan-thumbnails/f77dc693ad894213b6dffc2043479b35/d4026b5a87ab4ddaae22c37a2705fa51/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/f77dc693ad894213b6dffc2043479b35/d4026b5a87ab4ddaae22c37a2705fa51/thumbnail-1024.webp",
+        "width": 1020
+      },
+      {
+        "src": "/scan-thumbnails/f77dc693ad894213b6dffc2043479b35/d4026b5a87ab4ddaae22c37a2705fa51/thumbnail-3072.webp",
+        "width": 2458
+      }
+    ],
+    "tileConfig": {
+      "width": 5365,
+      "height": 4027,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802890/original_616ece91a23cde3e51a5f4fee27d36d6.webp?1798150494",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802891/original_240164bd4c45cd39917efb89e3bd731b.webp?1798150499",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802892/original_b1f5af29dec214c82128e448b6708c15.webp?1798150503",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802893/original_594ba4d50adfd77d0a08524e755044d6.webp?1798150507",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802894/original_1c1dc87e13b3a2a10f6d44eb3ad7cd4c.webp?1798150513",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802895/original_a6b80ea78ad2907a74f0b5feec724a12.webp?1798150518",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54802897/original_05503f02ebb793b22d16ce60162d3192.webp?1798150524",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802899/original_3d95d53e74e24bf20445c142f6c7672b.webp?1798150531",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802900/original_ac0b85fe4edd04166afb537170c78a95.webp?1798150536",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54802904/original_ea7828f2d69a532f177fc47c0888851a.webp?1798150542",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54802906/original_59270aeace9842fac1f28dc405cbb899.webp?1798150547",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54802909/original_7624d7540c4499e9ab5f4644838a6c8f.webp?1798150552",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54802911/original_283ac171cacf42c4f3167d8f536c5a34.webp?1798150556"
+      }
+    },
+    "arenaChannelId": 6184603,
+    "widthInches": 6.144803821817729,
+    "heightInches": 6.168163362050495,
+    "source": {
+      "id": "d7f93e011b1c4f2a8f07e0712a8aa0b7",
+      "title": "Vol. 128. No. 5",
+      "brand": "National Geographic",
+      "year": "1965",
+      "type": "Magazine",
+      "widthInches": 13.4125,
+      "heightInches": 10.0675,
+      "rotation": 359.2,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          656,
+          336,
+          5987,
+          4398
+        ],
+        "rotatedCrop": [
+          18,
+          63,
+          5383,
+          4090
+        ]
+      },
+      "region": {
+        "x": 2870.445393504889,
+        "y": 18.096442429276976,
+        "width": 2457.9215287270918,
+        "height": 2467.265344820198,
+        "angle": -0.30668045759181606
+      }
+    }
   }
 ]

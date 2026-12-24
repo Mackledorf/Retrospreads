@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  distributeGalleryItems,
   filterAndSortExplorerItems,
+  getGalleryAspectRatio,
   getExplorerSort,
   getItemYear,
   hasExplorerFilter,
@@ -17,6 +19,40 @@ const items = [
   { id: '3', topic: 'Gamma', brand: 'Brand, Inc.', date: '1970', type: 'Poster', description: '', imagePath: '' },
 ]
 const ids = (result) => result.map((item) => item.id)
+
+test('gallery assigns each image to the shortest column including gaps', () => {
+  const scans = [
+    { ...items[0], widthInches: 1, heightInches: 2 },
+    { ...items[1], widthInches: 1, heightInches: 0.5 },
+    { ...items[2], widthInches: 1, heightInches: 0.5 },
+    { ...items[0], id: '4', widthInches: 1, heightInches: 1 },
+  ]
+  const distribute = (values) => distributeGalleryItems(values, 2, 100, 10, new Map()).map(ids)
+  assert.deepEqual(distribute(scans.slice(0, 3)), [['1'], ['2', '3']])
+  assert.deepEqual(distribute(scans), [['1'], ['2', '3', '4']])
+  assert.deepEqual(
+    distributeGalleryItems(scans.slice(0, 3), 4, 100, 10, new Map()).map(ids),
+    [['1'], ['2'], ['3'], []],
+  )
+  const gapScans = [
+    { ...items[0], widthInches: 1, heightInches: 2.1 },
+    { ...items[1], widthInches: 1, heightInches: 1 },
+    { ...items[2], widthInches: 1, heightInches: 1 },
+    { ...items[0], id: '4', widthInches: 1, heightInches: 1 },
+  ]
+  assert.deepEqual(distribute(gapScans), [['1', '4'], ['2', '3']])
+})
+
+test('gallery uses available image dimensions and corrects unknown proportions on load', () => {
+  const unknown = { ...items[0], imagePath: '/unknown.png' }
+  const cropped = { ...items[1], cropWidth: 100, cropHeight: 200 }
+  assert.equal(getGalleryAspectRatio(cropped), 2)
+  assert.equal(getGalleryAspectRatio({ ...cropped, widthInches: 0, heightInches: 5 }), 2)
+  assert.equal(getGalleryAspectRatio(unknown), null)
+  const scans = [unknown, cropped, { ...items[2], widthInches: 1, heightInches: 1 }]
+  assert.deepEqual(distributeGalleryItems(scans, 2, 100, 10, new Map()).map(ids), [['1', '3'], ['2']])
+  assert.deepEqual(distributeGalleryItems(scans, 2, 100, 10, new Map([['/unknown.png', 3]])).map(ids), [['1'], ['2', '3']])
+})
 
 test('saved gallery sizes select the corresponding doubled column counts', () => {
   const previousWindow = globalThis.window
