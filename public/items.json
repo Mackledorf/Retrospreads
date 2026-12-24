@@ -1875,5 +1875,167 @@
         "angle": -0.30668045759181606
       }
     }
+  },
+  {
+    "id": "43dba020ed924d20a78f2ec82ce9cec6",
+    "topic": "Mecca Fisheye",
+    "brand": "National Geographic",
+    "date": "1966",
+    "description": "",
+    "type": "Photo",
+    "slug": "mecca-fisheye",
+    "imagePath": "/scan-thumbnails/43dba020ed924d20a78f2ec82ce9cec6/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/43dba020ed924d20a78f2ec82ce9cec6/thumbnail-1024.webp",
+        "width": 1001
+      },
+      {
+        "src": "/scan-thumbnails/43dba020ed924d20a78f2ec82ce9cec6/thumbnail-3072.webp",
+        "width": 3002
+      }
+    ],
+    "tileConfig": {
+      "width": 5309,
+      "height": 4015,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54803107/original_44ccf4c237aa67069620b51a4b6bc7f2.webp?1798151721",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54803108/original_4237c82ce0452b3d1064d4ab8b03cd47.webp?1798151726",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54803110/original_435c07a389b36594ec63e54bb5b98be4.webp?1798151730",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54803114/original_6fd56bcccf5c81619440a8ad8f1dd726.webp?1798151739",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54803117/original_3e96a397eb64c762e471eb658e39ed4d.webp?1798151753",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54803124/original_970bc7acbd7254b69bf53e5ae1618bf7.webp?1798151762",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54803128/original_6fd702e61691709acf37ab93b398502b.webp?1798151768",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54803129/original_06dcbfc9a95e170f8f34161df3b3e5cf.webp?1798151773",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54803130/original_f9a5694f8d4c6142de01625d460107fa.webp?1798151780",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54803131/original_4768390a0921041a87fecf8399a2cafc.webp?1798151784",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54803133/original_caef6d714cec693e922957bba49d144d.webp?1798151788",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54803135/original_a84b6ecbb980c76b1a771ed689ac2898.webp?1798151794",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54803137/original_c2464dd8e0ac7e43ddafea344f097a1b.webp?1798151798"
+      }
+    },
+    "arenaChannelId": 6184640,
+    "widthInches": 8.798878428738307,
+    "heightInches": 9.005818420459029,
+    "source": {
+      "id": "7705a1fefcbc40b29e303dc733a38337",
+      "title": "Vol. 129 No. 1",
+      "brand": "National Geographic",
+      "year": "1966",
+      "type": "Magazine",
+      "widthInches": 13.2725,
+      "heightInches": 10.0375,
+      "rotation": 359.4,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          986,
+          191,
+          6334,
+          4256
+        ],
+        "rotatedCrop": [
+          43,
+          52,
+          5352,
+          4067
+        ]
+      },
+      "region": {
+        "x": 8.44376789718308,
+        "y": 176.20841168946478,
+        "width": 3519.5513714953227,
+        "height": 3602.3273681836113,
+        "angle": 0.12393342295377618
+      }
+    }
+  },
+  {
+    "id": "fe0634960ab44f0d83daa0051d52b5d3",
+    "topic": "An American in Moscow",
+    "brand": "National Geographic",
+    "date": "1966",
+    "description": "",
+    "type": "Magazine",
+    "imagePath": "/scan-thumbnails/fe0634960ab44f0d83daa0051d52b5d3/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 2778,
+      "height": 4014,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54803180/original_cde8fdd22c6b374054150fd265811772.webp?1798152135",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54803181/original_22425b674fc6ad69b108a3285d2e08a4.webp?1798152140",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54803182/original_fc454cefbaabeb831d3fe60eae319e24.webp?1798152145",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54803184/original_602950584b08472e637b5d2ddc696a36.webp?1798152152",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54803187/original_ef38013a555c9e50eb33be83fbdc2f16.webp?1798152157",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54803188/original_8910b9d6e6e6c1e3b65e2f5040bb78f2.webp?1798152161",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54803199/original_41f3e688709e155ccd1a8b8de55874f2.webp?1798152166",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54803200/original_217e302211567c41e0a800e7ddd18aa9.webp?1798152169"
+      }
+    },
+    "widthInches": 6.945,
+    "heightInches": 10.035,
+    "cropWidth": 2778,
+    "cropHeight": 4014,
+    "tileLevelCount": 2,
+    "sourceRotation": 359.5,
+    "sourceGeometry": {
+      "inputSize": [
+        6800,
+        4680
+      ],
+      "sheet": [
+        0,
+        140,
+        6800,
+        4540
+      ],
+      "crop": [
+        1932,
+        113,
+        4741,
+        4124
+      ],
+      "rotatedCrop": [
+        34,
+        15,
+        2812,
+        4029
+      ]
+    },
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/fe0634960ab44f0d83daa0051d52b5d3/thumbnail-1024.webp",
+        "width": 709
+      },
+      {
+        "src": "/scan-thumbnails/fe0634960ab44f0d83daa0051d52b5d3/thumbnail-3072.webp",
+        "width": 2126
+      }
+    ],
+    "slug": "an-american-in-moscow",
+    "arenaChannelId": 6184654
   }
 ]
