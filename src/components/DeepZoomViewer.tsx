@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import OpenSeadragon from 'openseadragon'
 import { CSS_PIXELS_PER_INCH, DEFAULT_IMAGE_DPI } from '../data/items'
 import type { DziTileConfig, ScanRegion } from '../data/items'
-import { clampToSource as clampSourcePoint, getOpeningView, gridLinePositions, hoveredRegionId as findHoveredRegionId, regionContains, regionCorners, regionFromEdge, RESET_VIEWER_ZOOM_EVENT, toggleViewerZoom, zoomCenter } from './viewerGeometry'
+import { clampToSource as clampSourcePoint, getOpeningView, gridLinePositions, hoveredRegionId as findHoveredRegionId, regionCorners, regionFromEdge, regionsAtPoint, RESET_VIEWER_ZOOM_EVENT, toggleViewerZoom, zoomCenter } from './viewerGeometry'
 import { useScreenCalibration } from './screenCalibrationContext'
 
 export type ViewerRegion = { id: string; title: string; region: ScanRegion | null }
@@ -962,7 +962,7 @@ function DeepZoomViewer({
         const image = viewer.world.getItemAt(0)
         if (!image) return
         const point = image.viewportToImageCoordinates(viewer.viewport.pointFromPixel(event.position, true), true)
-        const matches = navigation.regions.filter(({ region }) => region && regionContains(region, point))
+        const matches = regionsAtPoint(navigation.regions, point)
         if (matches.length === 0) {
           if (navigationFocused) {
             navigationFocused = false
@@ -973,10 +973,11 @@ function DeepZoomViewer({
         }
         if (pendingNavigation && navigationTimer !== null &&
           event.position.distanceTo(pendingNavigation.position) <= 20) return
+        const currentIndex = navigationFocused
+          ? matches.findIndex((entry) => entry.id === activeRegionId())
+          : -1
         navigationFocused = true
         viewer.forceRedraw()
-        const activeId = activeRegionId()
-        const currentIndex = matches.findIndex((entry) => entry.id === activeId)
         const nextId = matches.length > 1 ? matches[(currentIndex + 1) % matches.length].id : matches[0].id
         if (navigationTimer !== null) clearTimeout(navigationTimer)
         pendingNavigation = {

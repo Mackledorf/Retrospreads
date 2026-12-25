@@ -55,13 +55,41 @@ export function regionCorners(region: ScanRegion): Point[] {
   ]
 }
 
-export function regionContains(region: ScanRegion, point: Point): boolean {
+export function regionContains(region: ScanRegion, point: Point, tolerance = 0): boolean {
   const radians = (region.angle ?? 0) * Math.PI / 180
   const dx = point.x - region.x
   const dy = point.y - region.y
   const x = dx * Math.cos(radians) + dy * Math.sin(radians)
   const y = -dx * Math.sin(radians) + dy * Math.cos(radians)
-  return x >= 0 && x <= region.width && y >= 0 && y <= region.height
+  return x >= -tolerance && x <= region.width + tolerance &&
+    y >= -tolerance && y <= region.height + tolerance
+}
+
+function enclosesRegion(outer: ScanRegion, inner: ScanRegion): boolean {
+  if (outer.width * outer.height <= inner.width * inner.height) return false
+  const tolerance = Math.max(outer.width, outer.height, 1) * 1e-10
+  return regionCorners(inner).every((corner) => regionContains(outer, corner, tolerance))
+}
+
+export function regionsAtPoint<T extends { id: string; region: ScanRegion | null }>(
+  regions: T[],
+  point: Point,
+): T[] {
+  const matches = regions.filter((entry) => entry.region && regionContains(entry.region, point))
+  const ordered: T[] = []
+  const visited = new Set<T>()
+  const add = (entry: T) => {
+    if (visited.has(entry)) return
+    visited.add(entry)
+    if (entry.region) {
+      for (const other of matches) {
+        if (other.region && enclosesRegion(entry.region, other.region)) add(other)
+      }
+    }
+    ordered.push(entry)
+  }
+  matches.forEach(add)
+  return ordered
 }
 
 export function hoveredRegionId(
@@ -69,8 +97,10 @@ export function hoveredRegionId(
   activeId: string | null,
   point: Point,
 ): string | null {
-  return regions.find((entry) =>
-    entry.id !== activeId && entry.region && regionContains(entry.region, point),
+  const matches = regionsAtPoint(regions, point)
+  const active = matches.find((entry) => entry.id === activeId)?.region
+  return matches.find((entry) => entry.id !== activeId &&
+    !(active && entry.region && enclosesRegion(entry.region, active)),
   )?.id ?? null
 }
 

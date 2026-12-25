@@ -4205,5 +4205,275 @@
         "angle": -0.3300040646323363
       }
     }
+  },
+  {
+    "id": "de835d219df24ac281ec7bfdd7847f14",
+    "topic": "Houston",
+    "brand": "National Geographic",
+    "date": "1967",
+    "description": "",
+    "type": "Map",
+    "slug": "houston",
+    "imagePath": "/scan-thumbnails/de835d219df24ac281ec7bfdd7847f14/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/de835d219df24ac281ec7bfdd7847f14/thumbnail-1024.webp",
+        "width": 681
+      },
+      {
+        "src": "/scan-thumbnails/de835d219df24ac281ec7bfdd7847f14/thumbnail-3072.webp",
+        "width": 2042
+      }
+    ],
+    "tileConfig": {
+      "width": 5320,
+      "height": 4008,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834088/original_03e7cc35c4612a7dbf2a9932d4fbd777.webp?1798236194",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834090/original_b82670702e130dcd191274520f772b4e.webp?1798236202",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834094/original_93e67e1e7ac1d9143133fa007e95b9ae.webp?1798236217",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834101/original_e740a33f2d55ef3469064997cbf41db1.webp?1798236227",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834105/original_c1e89aad72e65e863c9788b6306c2183.webp?1798236235",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834109/original_2137523c3655ed30b571c6949cfe2b98.webp?1798236246",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54834113/original_82ba74ca87fe7cb7d5b714c0e5f9686f.webp?1798236253",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834114/original_5ba9ff3408fbc9400c8c3aea93104fbc.webp?1798236263",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834116/original_d6853493897ea32f010615461edf7965.webp?1798236274",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54834118/original_774806faa4b46f3b36ea00b9a3e7c4e4.webp?1798236280",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834121/original_51655c2a603cf36bf7a75d4dcd536b2d.webp?1798236284",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834123/original_b654cb83dbb7a2b6b26eeda7de38ca13.webp?1798236288",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54834127/original_d919cb9c687cb41c85e18a59c1059518.webp?1798236292"
+      }
+    },
+    "arenaChannelId": 6188298,
+    "widthInches": 6.646699007456611,
+    "heightInches": 10.00224438878023,
+    "source": {
+      "id": "417b503533424c73af6102defada19ef",
+      "title": "Vol. 132 No. 3 (September) p. 356",
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine",
+      "widthInches": 13.3,
+      "heightInches": 10.02,
+      "rotation": 359.7,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          832,
+          0,
+          6170,
+          4004
+        ],
+        "rotatedCrop": [
+          21,
+          1,
+          5341,
+          4009
+        ]
+      },
+      "region": {
+        "x": 2656.2205758303126,
+        "y": 6.259325329028014,
+        "width": 2658.6796029826446,
+        "height": 4000.8977555120923,
+        "angle": -0.050665682397172764
+      }
+    }
+  },
+  {
+    "id": "005890686fde4469a31cdc311590f416",
+    "topic": "Downtown Houston",
+    "brand": "National Geographic",
+    "date": "1967",
+    "description": "",
+    "type": "Map",
+    "slug": "downtown-houston",
+    "imagePath": "/scan-thumbnails/005890686fde4469a31cdc311590f416/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/005890686fde4469a31cdc311590f416/thumbnail-1024.webp",
+        "width": 1024
+      },
+      {
+        "src": "/scan-thumbnails/005890686fde4469a31cdc311590f416/thumbnail-3072.webp",
+        "width": 1077
+      }
+    ],
+    "tileConfig": {
+      "width": 5320,
+      "height": 4008,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834088/original_03e7cc35c4612a7dbf2a9932d4fbd777.webp?1798236194",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834090/original_b82670702e130dcd191274520f772b4e.webp?1798236202",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834094/original_93e67e1e7ac1d9143133fa007e95b9ae.webp?1798236217",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834101/original_e740a33f2d55ef3469064997cbf41db1.webp?1798236227",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834105/original_c1e89aad72e65e863c9788b6306c2183.webp?1798236235",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834109/original_2137523c3655ed30b571c6949cfe2b98.webp?1798236246",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54834113/original_82ba74ca87fe7cb7d5b714c0e5f9686f.webp?1798236253",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834114/original_5ba9ff3408fbc9400c8c3aea93104fbc.webp?1798236263",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834116/original_d6853493897ea32f010615461edf7965.webp?1798236274",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54834118/original_774806faa4b46f3b36ea00b9a3e7c4e4.webp?1798236280",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834121/original_51655c2a603cf36bf7a75d4dcd536b2d.webp?1798236284",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834123/original_b654cb83dbb7a2b6b26eeda7de38ca13.webp?1798236288",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54834127/original_d919cb9c687cb41c85e18a59c1059518.webp?1798236292"
+      }
+    },
+    "arenaChannelId": 6188298,
+    "widthInches": 2.6929340255291505,
+    "heightInches": 2.2673232504407976,
+    "source": {
+      "id": "417b503533424c73af6102defada19ef",
+      "title": "Vol. 132 No. 3 (September) p. 356",
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine",
+      "widthInches": 13.3,
+      "heightInches": 10.02,
+      "rotation": 359.7,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          832,
+          0,
+          6170,
+          4004
+        ],
+        "rotatedCrop": [
+          21,
+          1,
+          5341,
+          4009
+        ]
+      },
+      "region": {
+        "x": 2837.2866163752074,
+        "y": 2924.2845670462953,
+        "width": 1077.1736102116602,
+        "height": 906.9293001763191,
+        "angle": -0.018105481429362823
+      }
+    }
+  },
+  {
+    "id": "e57ce8f036ba4f82aaf3a06691528dba",
+    "topic": "Giant of the South",
+    "brand": "National Geographic",
+    "date": "1967",
+    "description": "",
+    "type": "Map",
+    "slug": "giant-of-the-south",
+    "imagePath": "/scan-thumbnails/e57ce8f036ba4f82aaf3a06691528dba/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/e57ce8f036ba4f82aaf3a06691528dba/thumbnail-1024.webp",
+        "width": 608
+      },
+      {
+        "src": "/scan-thumbnails/e57ce8f036ba4f82aaf3a06691528dba/thumbnail-3072.webp",
+        "width": 858
+      }
+    ],
+    "tileConfig": {
+      "width": 5320,
+      "height": 4008,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834088/original_03e7cc35c4612a7dbf2a9932d4fbd777.webp?1798236194",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834090/original_b82670702e130dcd191274520f772b4e.webp?1798236202",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834094/original_93e67e1e7ac1d9143133fa007e95b9ae.webp?1798236217",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834101/original_e740a33f2d55ef3469064997cbf41db1.webp?1798236227",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834105/original_c1e89aad72e65e863c9788b6306c2183.webp?1798236235",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834109/original_2137523c3655ed30b571c6949cfe2b98.webp?1798236246",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54834113/original_82ba74ca87fe7cb7d5b714c0e5f9686f.webp?1798236253",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834114/original_5ba9ff3408fbc9400c8c3aea93104fbc.webp?1798236263",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834116/original_d6853493897ea32f010615461edf7965.webp?1798236274",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54834118/original_774806faa4b46f3b36ea00b9a3e7c4e4.webp?1798236280",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54834121/original_51655c2a603cf36bf7a75d4dcd536b2d.webp?1798236284",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54834123/original_b654cb83dbb7a2b6b26eeda7de38ca13.webp?1798236288",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54834127/original_d919cb9c687cb41c85e18a59c1059518.webp?1798236292"
+      }
+    },
+    "arenaChannelId": 6188298,
+    "widthInches": 2.1461237488282547,
+    "heightInches": 3.6151327695551765,
+    "source": {
+      "id": "417b503533424c73af6102defada19ef",
+      "title": "Vol. 132 No. 3 (September) p. 356",
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine",
+      "widthInches": 13.3,
+      "heightInches": 10.02,
+      "rotation": 359.7,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          832,
+          0,
+          6170,
+          4004
+        ],
+        "rotatedCrop": [
+          21,
+          1,
+          5341,
+          4009
+        ]
+      },
+      "region": {
+        "x": 2818.9348943465066,
+        "y": 1434.716473718706,
+        "width": 858.449499531302,
+        "height": 1446.0531078220706,
+        "angle": 0.32298863305516384
+      }
+    }
   }
 ]

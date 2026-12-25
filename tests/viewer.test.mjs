@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { clampToSource, getOpeningView, gridLinePositions, hoveredRegionId, regionContains, regionCorners, regionFromEdge, zoomCenter } from '../src/components/viewerGeometry.ts'
+import { clampToSource, getOpeningView, gridLinePositions, hoveredRegionId, regionContains, regionCorners, regionFromEdge, regionsAtPoint, zoomCenter } from '../src/components/viewerGeometry.ts'
 import { calibrateScreen, CARD_WIDTH_INCHES, parseCalibration } from '../src/data/screenCalibration.ts'
 
 const source = { width: 5800, height: 4604 }
@@ -105,4 +105,29 @@ test('hover highlights only unfocused areas, including the former selection when
   assert.equal(hoveredRegionId(regions, 'active', { x: 5, y: 10 }), null)
   assert.equal(hoveredRegionId(regions, null, { x: 5, y: 10 }), 'active')
   assert.equal(hoveredRegionId(regions, 'active', { x: 40, y: 10 }), null)
+})
+
+test('enclosed spreads take priority for hovering and cycling', () => {
+  const regions = [
+    { id: 'large', region: { x: 0, y: 0, width: 100, height: 100 } },
+    { id: 'medium', region: { x: 10, y: 10, width: 70, height: 70 } },
+    { id: 'small', region: { x: 30, y: 30, width: 10, height: 10, angle: 30 } },
+  ]
+  const point = { x: 31, y: 34 }
+  assert.deepEqual(regionsAtPoint(regions, point).map((entry) => entry.id), ['small', 'medium', 'large'])
+  assert.equal(hoveredRegionId(regions, 'large', point), 'small')
+  assert.equal(hoveredRegionId(regions, null, point), 'small')
+  assert.equal(hoveredRegionId(regions, 'small', point), null)
+  assert.equal(hoveredRegionId(regions, 'medium', point), 'small')
+})
+
+test('partially overlapping or equal-sized spreads retain their existing order', () => {
+  const regions = [
+    { id: 'first', region: { x: 0, y: 0, width: 20, height: 20 } },
+    { id: 'second', region: { x: 10, y: 0, width: 10, height: 30 } },
+    { id: 'same', region: { x: 0, y: 0, width: 20, height: 20 } },
+  ]
+  const point = { x: 15, y: 10 }
+  assert.deepEqual(regionsAtPoint(regions, point).map((entry) => entry.id), ['first', 'second', 'same'])
+  assert.equal(hoveredRegionId(regions, 'first', point), 'second')
 })
