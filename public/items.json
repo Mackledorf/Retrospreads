@@ -3495,5 +3495,79 @@
         "angle": 0.24588949841802288
       }
     }
+  },
+  {
+    "id": "4c343a64424542748d9fedaad127b6d0",
+    "topic": "Natural spices and herbs from around the world!",
+    "brand": "Oster",
+    "date": "1974",
+    "description": "",
+    "type": "Illustration",
+    "slug": "natural-spices-and-herbs-from-around-the-world",
+    "imagePath": "/scan-thumbnails/4c343a64424542748d9fedaad127b6d0/440f13a05a6a42b58e12db031d966d7d/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/4c343a64424542748d9fedaad127b6d0/440f13a05a6a42b58e12db031d966d7d/thumbnail-1024.webp",
+        "width": 878
+      },
+      {
+        "src": "/scan-thumbnails/4c343a64424542748d9fedaad127b6d0/440f13a05a6a42b58e12db031d966d7d/thumbnail-3072.webp",
+        "width": 1582
+      }
+    ],
+    "tileConfig": {
+      "width": 1823,
+      "height": 3227,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54830160/original_14bb715aeb9efa23b7cdfcab92c0387d.webp?1798224116",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54830163/original_48aa07ff41aeee2e07f1db614aeee984.webp?1798224122",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54830169/original_28598b965aad61b3dd35b6487006a5e4.webp?1798224127"
+      }
+    },
+    "arenaChannelId": 6187744,
+    "widthInches": 3.9537682951197706,
+    "heightInches": 4.611784565370348,
+    "source": {
+      "id": "83fa4b368ee64416b13852908288f530",
+      "title": "Spin Cookery Salad Dressing Mixes Cover",
+      "brand": "Oster",
+      "year": "1974",
+      "type": "Pamphlet",
+      "widthInches": 4.5575,
+      "heightInches": 8.0675,
+      "rotation": 0,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          2089,
+          356,
+          3912,
+          3583
+        ]
+      },
+      "region": {
+        "x": 113.448458709443,
+        "y": 754.0816353833758,
+        "width": 1581.5073180479083,
+        "height": 1844.7138261481389,
+        "angle": -0.016813673796171835
+      }
+    }
   }
 ]

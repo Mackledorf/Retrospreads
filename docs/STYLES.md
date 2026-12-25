@@ -7,7 +7,7 @@
 - Update this file when a token or shared component is added or changed.
 
 ## Branding and content exclusions
-- No logo, logotype, mascot, or generated brand identity. The site name is plain text.
+- No logo, logotype, mascot, or generated brand identity on the site; the site name is plain text. The supplied RS image is used as the browser favicon.
 - No taglines, slogans, marketing copy, or descriptive quips.
 - No helper text, hints, tips, tooltips or explanatory captions unless requested. Labels are short and literal.
 - Placeholder text only where needed, marked `TODO`.
