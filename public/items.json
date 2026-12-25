@@ -2511,7 +2511,7 @@
     "heightInches": 1.2182000914806617,
     "source": {
       "id": "761b39c603874c06925eda9033fff70e",
-      "title": "Workbasket Jan 03 Pg. 9",
+      "title": "Workbasket Jan 1974 Pg. 9",
       "brand": "Workbasket",
       "year": "1974",
       "type": "Magazine",
@@ -2874,7 +2874,7 @@
   {
     "id": "84475fa7bc7a4c688fdf52caa9c8a26f",
     "topic": "Kodacolor Film",
-    "brand": "Kodak",
+    "brand": "Scrudland Film",
     "date": "1974",
     "description": "",
     "type": "Magazine Ad",
@@ -2951,7 +2951,7 @@
   },
   {
     "id": "669a492353ff41d686a0f4e1d52df00b",
-    "topic": "Dolls���A Thrilling Career Awaits You",
+    "topic": "Dolls, A Thrilling Career Awaits You",
     "brand": "Lifetime Career Schools",
     "date": "1974",
     "description": "",
@@ -3025,7 +3025,8 @@
         "height": 649.727712636225,
         "angle": 0.3011872222943217
       }
-    }
+    },
+    "previousSlugs": []
   },
   {
     "id": "cb4fa711201c4182ac63e23145973a3f",

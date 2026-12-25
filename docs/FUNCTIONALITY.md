@@ -5,7 +5,7 @@ Three main areas: Explorer (browse and search), Viewer (view one item), and a lo
 - On the Explorer, item and Upload pages, the header shows `/spreads`, `/spreads/scan-name` or `/upload` to the left of the centered site name. On other subpages, it shows the current page name after the site name.
 - Dark mode is the only active appearance; previously saved light-mode preferences do not change it.
 - A production host must serve the built site and send direct page requests to `index.html`, so refreshing a scan URL opens the Viewer. `/index.html` also forwards to `/spreads`.
-- GitHub Pages must use **GitHub Actions** as its publishing source, not a branch. The deployment workflow builds and publishes the site on pushes to `main`.
+- GitHub Pages must use **GitHub Actions** as its publishing source, not a branch. The deployment workflow builds and publishes the site at the root of `retrospreads.com` on pushes to `main`.
 
 ## Spreadmaker
 Status: paused. The current developer-only prototype is retained at `/spreadmaker` for reference, but further work is on hold. Spreadmaker may be reimplemented later. It has no navigation link and uses a standalone shell without changing the existing site header.
