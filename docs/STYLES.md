@@ -137,7 +137,7 @@ Status: built.
 - The header site name links back to the Explorer.
 - Secondary information uses the small type token.
 - When zooming above the opening view, slide both bars and the viewing-area outline together. Keep the zoom and grid-size readings in place. On zooming fully out, slide both bars back in. Hovering either edge or focusing the header also slides both in over the scan.
-- Focused shared-source spreads show the source around the active area, dimmed outside it without darkening the grid through transparent areas; clicking outside all areas removes the dimming. Straighten the active area by rotating the Viewer, animating changes between areas unless reduced motion is requested. Areas have no visible outline; hovering an area other than the focused spread adds a white overlay that is stronger when no spread is focused, and keyboard focus remains outlined.
+- Focused shared-source spreads show the source around the active area, dimmed outside it without darkening the grid through transparent areas; clicking outside all areas removes the dimming. Straighten the active area by rotating the Viewer, animating changes between areas unless reduced motion is requested. Areas have no visible outline; hovering another area adds a white overlay while a spread is focused, or a black overlay at 25% opacity when none is focused. Keyboard focus remains outlined.
 
 ## Onboarder
 Status: built.

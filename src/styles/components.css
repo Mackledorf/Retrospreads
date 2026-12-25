@@ -471,6 +471,7 @@
 }
 
 .viewer-regions--navigation.viewer-regions--unfocused .viewer-regions__box--hovered {
+  fill: var(--color-black);
   fill-opacity: var(--viewer-region-unfocused-hover-opacity);
 }
 

@@ -44,7 +44,7 @@
   --viewer-grid-overlay-opacity: 0.25;
   --viewer-region-dim-opacity: 0.6;
   --viewer-region-hover-opacity: 0.12;
-  --viewer-region-unfocused-hover-opacity: 0.3;
+  --viewer-region-unfocused-hover-opacity: 0.15;
   --spreadmaker-viewer-height: min(58vh, 40rem);
   --spreadmaker-viewer-min-height: 18rem;
   --spreadmaker-perspective: 60rem;
