@@ -85,7 +85,7 @@ Purpose: view one scanned item.
 Status: temporarily disabled. The following describes its behavior when enabled.
 - Double-click the scan while zoomed in to enter or exit Measure Mode. Fully zooming out also exits it. The Upload preview is unchanged.
 - Keep the grid overlay visible when the scan has known dimensions. Show a measurement footer instead of the scan details, with width × height and point size between the zoom and grid readings.
-- Drag a box on the scan to measure it. The box stays attached to the scan when panning or zooming and is limited to the scan's edges. Display dimensions in inches rounded to 0.05, and the unrounded height multiplied by 72 as a whole-number point size.
+- Drag a box on the scan to measure it. The box stays attached to the scan when panning or zooming and is limited to the scan's edges. Display dimensions in inches rounded to 0.1, and the unrounded height multiplied by 72 as a whole-number point size.
 - Clicking the canvas clears the box and its readings without leaving Measure Mode; dragging still draws a new box.
 - Scans without physical dimensions still allow a box, but show “—” for both measurements and have no grid.
 
@@ -101,6 +101,7 @@ Status: temporarily disabled. The following describes its behavior when enabled.
 - These rules apply at widths up to 768 CSS pixels, including narrow browser windows. All wider-screen behavior remains unchanged, including saved desktop preferences.
 - Show only the centered site name in the header; it remains the link back to the Explorer.
 - Keep the Explorer's view switch and Search. Hide column-count and row-size controls, use two independent gallery columns with natural image heights, and remove the Type and Size columns from mobile list view. Topic and Brand share the remaining width, while Year sizes to its longest visible value with consistent gaps.
+- Use a random default scan order in both Explorer views, refreshed on page reload and kept while navigating between the Explorer and Viewer. Explicit sorting still applies.
 - On Viewer pages, do not request screen measurement and do not show the zoom, grid-size, Type, or Measure screen controls.
 - Place rotation at the left of the Viewer header and fullscreen at the right. The controls do not have hover-state color changes. The rotation icon starts counterclockwise, switches to clockwise after the first activation, and restores the original orientation on the second activation.
 - Keep the header and details footer visible at every zoom level. Activating fullscreen hides both bars; the rotation and fullscreen controls remain available until fullscreen is exited.
@@ -127,7 +128,7 @@ Purpose: add a single scan, one source with one or more spreads, or one map asse
 - For a single item, Process scan requires Topic, Brand, and Type. When spreads are added, it requires the source Topic and each spread's Topic, Brand, and Type; source Brand and Type are optional. Year is optional; a provided year must be four digits, optionally followed by `s` (for example, `1950s`). After processing starts, entry fields and adding or removing rows remain unavailable, including after an error, until the upload is saved or canceled.
 - The scan must cover an 11x17 inch sheet at 400 DPI, in either orientation. Excess is trimmed equally from opposite edges; a scan smaller than the sheet is rejected.
 - Each spread has a Topic, one Brand, a Year, and one Type. Its Size is calculated from its selected source area at 400 DPI. New-upload spread years follow the source year during entry and cannot be edited separately; they remain blank if the source year is blank.
-- Show each calculated size as soon as its area is drawn. Display dimensions throughout the site rounded to the nearest 0.05 inch, with two decimal places; retain the calculated dimensions for the Viewer.
+- Show each calculated size as soon as its area is drawn. Display dimensions throughout the site rounded to the nearest 0.1 inch, with one decimal place; retain the calculated dimensions for the Viewer.
 
 ### Processing
 1. Center-crop excess scan area to an 11x17 inch sheet, then detect the first solid scan edges and crop to them. Pixels below half opacity and isolated one-pixel fringes do not extend the crop; a full-sheet map keeps nearly the whole image. A small sticker becomes a small image.

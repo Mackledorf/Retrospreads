@@ -1,11 +1,11 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import PageLayout from './components/PageLayout'
 import SpreadsPage from './pages/SpreadsPage'
 import SpreadPage from './pages/SpreadPage'
 import NotFoundPage from './pages/NotFoundPage'
 import UploadPage from './pages/UploadPage'
-import { parseArchiveItems } from './data/items'
+import { parseArchiveItems, shuffleExplorerItems } from './data/items'
 import type { ArchiveItem } from './data/items'
 import { readExplorerSettings, STORAGE_KEY } from './data/explorerSettings'
 import type { ViewerMotion } from './components/DeepZoomViewer'
@@ -21,6 +21,7 @@ function App() {
   const [settingsError, setSettingsError] = useState(initialSettings.error)
   const lastSavedSettingsRef = useRef(settings)
   const [items, setItems] = useState<ArchiveItem[] | null>(null)
+  const mobileItems = useMemo(() => items === null ? null : shuffleExplorerItems(items), [items])
   const [itemsError, setItemsError] = useState<string | null>(null)
   const [deleteMode, setDeleteMode] = useState(false)
   const [editMode, setEditMode] = useState(false)
@@ -142,7 +143,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/spreads" replace />} />
           <Route path="/index.html" element={<Navigate to="/spreads" replace />} />
-          <Route path="/spreads" element={<SpreadsPage items={items} settings={settings} settingsError={settingsError} setSettings={setSettings} />} />
+          <Route path="/spreads" element={<SpreadsPage items={items} mobileItems={mobileItems ?? items} settings={settings} settingsError={settingsError} setSettings={setSettings} />} />
           <Route
             path="/spreads/:id"
             element={

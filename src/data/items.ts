@@ -42,6 +42,15 @@ export type ArchiveItem = {
   arenaChannelId?: number
 }
 
+export function shuffleExplorerItems(items: ArchiveItem[], random = Math.random): ArchiveItem[] {
+  const shuffled = [...items]
+  for (let index = shuffled.length - 1; index > 0; index--) {
+    const swapIndex = Math.floor(random() * (index + 1))
+    ;[shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]]
+  }
+  return shuffled
+}
+
 export type DziTileConfig = {
   width: number
   height: number
@@ -106,7 +115,7 @@ export function isYear(value: string): boolean {
 }
 
 export function formatScanSize(width: number, height: number): string {
-  const formatDimension = (inches: number) => (Math.round(inches * 20) / 20).toFixed(2)
+  const formatDimension = (inches: number) => (Math.round(inches * 10) / 10).toFixed(1)
   return `${formatDimension(width)} × ${formatDimension(height)} in`
 }
 

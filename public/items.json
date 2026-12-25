@@ -2037,5 +2037,1462 @@
     ],
     "slug": "an-american-in-moscow",
     "arenaChannelId": 6184654
+  },
+  {
+    "id": "965a7c9ae6cb481fb0371668e1fc6c91",
+    "topic": "National Geographic Society Membership",
+    "brand": "National Geographic",
+    "date": "1967",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "national-geographic-society-membership",
+    "imagePath": "/scan-thumbnails/965a7c9ae6cb481fb0371668e1fc6c91/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/965a7c9ae6cb481fb0371668e1fc6c91/thumbnail-1024.webp",
+        "width": 1024
+      },
+      {
+        "src": "/scan-thumbnails/965a7c9ae6cb481fb0371668e1fc6c91/thumbnail-3072.webp",
+        "width": 2688
+      }
+    ],
+    "tileConfig": {
+      "width": 5407,
+      "height": 4035,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54803358/original_2408e28829304cac5ed585ca03aa0565.webp?1798152927",
+        "0/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54803381/original_608b5cadc0f2b9e5e820e52c08b8f10e.webp?1798152930",
+        "0/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54803382/original_1d782c95be085126c9b41cd316070638.webp?1798152934",
+        "0/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54803385/original_8268484ab6aae334e1fe383cfa2873be.webp?1798152938",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54803387/original_23f9ecdb8190b4802e66f0b5be7d5a42.webp?1798152942",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54803388/original_e688d714d86eaf487115647f40b24402.webp?1798152946",
+        "1/0_2": "https://d2w9rnfcy7mm78.cloudfront.net/54803389/original_9b07ac8a731782f9140a5b139d512d73.webp?1798152950",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54803391/original_f70aaac28699acecf9c44172cfd4dabc.webp?1798152955",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54803393/original_f7a5f71010cdc9c2ae1c56097e39944a.webp?1798152960",
+        "1/1_2": "https://d2w9rnfcy7mm78.cloudfront.net/54803395/original_3f05ab89ea5d484825a3a0b3e09f677b.webp?1798152964",
+        "1/2_0": "https://d2w9rnfcy7mm78.cloudfront.net/54803397/original_7c57f632cb78545476f95dd4c1162c27.webp?1798152968",
+        "1/2_1": "https://d2w9rnfcy7mm78.cloudfront.net/54803399/original_875f127c39367d8698091037a63907af.webp?1798152973",
+        "1/2_2": "https://d2w9rnfcy7mm78.cloudfront.net/54803400/original_dc58ce142fa3b1e2212c124c9ee6874b.webp?1798152978"
+      }
+    },
+    "arenaChannelId": 6184679,
+    "widthInches": 6.720180846544713,
+    "heightInches": 2.9465763082377383,
+    "source": {
+      "id": "bd81824fe9694b66954fdd0b24b3999e",
+      "title": "Vol. 131. No. 4",
+      "brand": "National Geographic",
+      "year": "1967",
+      "type": "Magazine",
+      "widthInches": 13.5175,
+      "heightInches": 10.0875,
+      "rotation": 359.8,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          1054,
+          155,
+          6454,
+          4181
+        ],
+        "rotatedCrop": [
+          1,
+          9,
+          5408,
+          4044
+        ]
+      },
+      "region": {
+        "x": 2711.7806841086613,
+        "y": 2836.0319089142754,
+        "width": 2688.072338617885,
+        "height": 1178.6305232950954,
+        "angle": -0.05305978478044483
+      }
+    }
+  },
+  {
+    "id": "0c44f85a1ff0432e85cdebb1361c9160",
+    "topic": "Joint Sufferers Find Blissful Relief 24-Hours A Day",
+    "brand": "Hanover House",
+    "date": "1974",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "joint-sufferers-find-blissful-relief-24-hours-a-day",
+    "imagePath": "/scan-thumbnails/0c44f85a1ff0432e85cdebb1361c9160/ee3a7481dd51470ab28019ba0706fa08/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/0c44f85a1ff0432e85cdebb1361c9160/ee3a7481dd51470ab28019ba0706fa08/thumbnail-1024.webp",
+        "width": 354
+      },
+      {
+        "src": "/scan-thumbnails/0c44f85a1ff0432e85cdebb1361c9160/ee3a7481dd51470ab28019ba0706fa08/thumbnail-3072.webp",
+        "width": 978
+      }
+    ],
+    "tileConfig": {
+      "width": 2175,
+      "height": 3186,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54804320/original_a66bfdc2dc2486ff33cfe6da16524e4d.webp?1798156014",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54804322/original_92356a03eb206851479329d921e1bc1e.webp?1798156021",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54804324/original_9cb8bfff810a32c0de1304b9f4d5ded2.webp?1798156025"
+      }
+    },
+    "arenaChannelId": 6184766,
+    "widthInches": 2.4459380897762335,
+    "heightInches": 7.069184861480267,
+    "source": {
+      "id": "0b0c0fcda4544319aecf9b351729dc9d",
+      "title": "Workbasket Jan 2nd",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 5.4375,
+      "heightInches": 7.965,
+      "rotation": 356.4,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          3332,
+          917,
+          5693,
+          4212
+        ],
+        "rotatedCrop": [
+          194,
+          124,
+          2369,
+          3310
+        ]
+      },
+      "region": {
+        "x": 123.61036486654034,
+        "y": 153.4677912585332,
+        "width": 978.3752359104935,
+        "height": 2827.6739445921066,
+        "angle": 0.3202165053583303
+      }
+    }
+  },
+  {
+    "id": "01f1a29a2162458c98bbb2cfa48e2a32",
+    "topic": "Know Your Blood Pressure Twice A Day! Anywhere!",
+    "brand": "Hannover House",
+    "date": "1974",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "know-your-blood-pressure-twice-a-day-anywhere",
+    "imagePath": "/scan-thumbnails/01f1a29a2162458c98bbb2cfa48e2a32/9324aaa5813046e1b7e39dedab714c83/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/01f1a29a2162458c98bbb2cfa48e2a32/9324aaa5813046e1b7e39dedab714c83/thumbnail-1024.webp",
+        "width": 351
+      },
+      {
+        "src": "/scan-thumbnails/01f1a29a2162458c98bbb2cfa48e2a32/9324aaa5813046e1b7e39dedab714c83/thumbnail-3072.webp",
+        "width": 967
+      }
+    ],
+    "tileConfig": {
+      "width": 2175,
+      "height": 3186,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54804320/original_a66bfdc2dc2486ff33cfe6da16524e4d.webp?1798156014",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54804322/original_92356a03eb206851479329d921e1bc1e.webp?1798156021",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54804324/original_9cb8bfff810a32c0de1304b9f4d5ded2.webp?1798156025"
+      }
+    },
+    "arenaChannelId": 6184766,
+    "widthInches": 2.4178811506832916,
+    "heightInches": 7.047331515299155,
+    "source": {
+      "id": "0b0c0fcda4544319aecf9b351729dc9d",
+      "title": "Workbasket Jan 2nd",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 5.4375,
+      "heightInches": 7.965,
+      "rotation": 356.4,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          3332,
+          917,
+          5693,
+          4212
+        ],
+        "rotatedCrop": [
+          194,
+          124,
+          2369,
+          3310
+        ]
+      },
+      "region": {
+        "x": 1067.351934838134,
+        "y": 153.86035374153712,
+        "width": 967.1524602733166,
+        "height": 2818.932606119662,
+        "angle": -0.17509317871823227
+      }
+    }
+  },
+  {
+    "id": "08f07e1f942e4d0180a818ce5006284f",
+    "topic": "I Like Ike",
+    "brand": "Dwight D. Eisenhower",
+    "date": "1952",
+    "description": "",
+    "type": "Button",
+    "imagePath": "/scan-thumbnails/08f07e1f942e4d0180a818ce5006284f/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 359,
+      "height": 362,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54804511/original_32e630e3bcfe98ed12ae89e43612f8d4.webp?1798157498",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54804514/original_f4b2827f3b228ca8e789d0a8ca911ef3.webp?1798157506"
+      }
+    },
+    "widthInches": 0.8975,
+    "heightInches": 0.905,
+    "cropWidth": 359,
+    "cropHeight": 362,
+    "tileLevelCount": 2,
+    "sourceRotation": 18.2,
+    "sourceGeometry": {
+      "inputSize": [
+        6800,
+        4680
+      ],
+      "sheet": [
+        0,
+        140,
+        6800,
+        4540
+      ],
+      "crop": [
+        1506,
+        1349,
+        1867,
+        1707
+      ],
+      "rotatedCrop": [
+        49,
+        48,
+        408,
+        410
+      ]
+    },
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/08f07e1f942e4d0180a818ce5006284f/thumbnail-1024.webp",
+        "width": 359
+      }
+    ],
+    "slug": "i-like-ike",
+    "arenaChannelId": 6184800
+  },
+  {
+    "id": "8cc9e19d6b8e47bb82200f17339105e9",
+    "topic": "Reagan Bush '84",
+    "brand": "Ronal Reagan",
+    "date": "1984",
+    "description": "",
+    "type": "Button",
+    "imagePath": "/scan-thumbnails/8cc9e19d6b8e47bb82200f17339105e9/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 570,
+      "height": 569,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54805348/original_270918ae45960c4bc81a406143cd77d8.webp?1798161610",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54805355/original_6562c69268ee6058d937945e03d26b65.webp?1798161616"
+      }
+    },
+    "widthInches": 1.425,
+    "heightInches": 1.4225,
+    "cropWidth": 570,
+    "cropHeight": 569,
+    "tileLevelCount": 2,
+    "sourceRotation": 0.9,
+    "sourceGeometry": {
+      "inputSize": [
+        6800,
+        4680
+      ],
+      "sheet": [
+        0,
+        140,
+        6800,
+        4540
+      ],
+      "crop": [
+        4564,
+        1381,
+        5134,
+        1950
+      ],
+      "rotatedCrop": [
+        5,
+        5,
+        575,
+        574
+      ]
+    },
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/8cc9e19d6b8e47bb82200f17339105e9/thumbnail-1024.webp",
+        "width": 570
+      }
+    ],
+    "slug": "reagan-bush-84",
+    "arenaChannelId": 6184969
+  },
+  {
+    "id": "f8f59b4efc504e6fb66799eb1d3d46a6",
+    "topic": "New York in Flash Maps",
+    "brand": "Flash Maps",
+    "date": "1972",
+    "description": "",
+    "type": "Book",
+    "imagePath": "/scan-thumbnails/f8f59b4efc504e6fb66799eb1d3d46a6/thumbnail-1024.webp",
+    "tileConfig": {
+      "width": 1816,
+      "height": 3200,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54805533/original_5ba9bcdde310dd0b1688bdf8661b729c.webp?1798162024",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54805534/original_84d4c13472bdf14c183b5b11689a54c1.webp?1798162029",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54805536/original_1fdc3142ba3605552f7a8de35a5bc392.webp?1798162034"
+      }
+    },
+    "widthInches": 4.54,
+    "heightInches": 8.0,
+    "cropWidth": 1816,
+    "cropHeight": 3200,
+    "tileLevelCount": 2,
+    "sourceRotation": 0,
+    "sourceGeometry": {
+      "inputSize": [
+        6800,
+        4680
+      ],
+      "sheet": [
+        0,
+        140,
+        6800,
+        4540
+      ],
+      "crop": [
+        2246,
+        402,
+        4062,
+        3602
+      ]
+    },
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/f8f59b4efc504e6fb66799eb1d3d46a6/thumbnail-1024.webp",
+        "width": 581
+      },
+      {
+        "src": "/scan-thumbnails/f8f59b4efc504e6fb66799eb1d3d46a6/thumbnail-3072.webp",
+        "width": 1743
+      }
+    ],
+    "slug": "new-york-in-flash-maps",
+    "arenaChannelId": 6185041
+  },
+  {
+    "id": "52ac34ff194f40cf8fc6414cd13b1905",
+    "topic": "Begonias",
+    "brand": "R. H. Shumway Seedsman",
+    "date": "1974",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "begonias",
+    "imagePath": "/scan-thumbnails/52ac34ff194f40cf8fc6414cd13b1905/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/52ac34ff194f40cf8fc6414cd13b1905/thumbnail-1024.webp",
+        "width": 957
+      }
+    ],
+    "tileConfig": {
+      "width": 4351,
+      "height": 3182,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825605/original_028f5cf61bfc6a0a12c3388948322fcf.webp?1798210790",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825617/original_efcbe082dfe0df4413a43c7a6b635088.webp?1798210796",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825619/original_76c8ef7d5db632a331208cf53f616479.webp?1798210802",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825623/original_c7d25b49cf4868f675fda58f8981b180.webp?1798210807",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825626/original_eb1855e2c841cbc39ee4e7d0fa4a68e5.webp?1798210816"
+      }
+    },
+    "arenaChannelId": 6187171,
+    "widthInches": 2.3919583592662574,
+    "heightInches": 1.2182000914806617,
+    "source": {
+      "id": "761b39c603874c06925eda9033fff70e",
+      "title": "Workbasket Jan 03 Pg. 9",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 10.8775,
+      "heightInches": 7.955,
+      "rotation": 356.9,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          1154,
+          358,
+          5624,
+          3737
+        ],
+        "rotatedCrop": [
+          150,
+          205,
+          4501,
+          3387
+        ]
+      },
+      "region": {
+        "x": 3251.8997007758135,
+        "y": 2585.269662848168,
+        "width": 956.783343706503,
+        "height": 487.2800365922647,
+        "angle": -0.15053020298101497
+      }
+    }
+  },
+  {
+    "id": "d4ad31c889a040f99b8f1e779fd6110b",
+    "topic": "World's Earliest Tomato!",
+    "brand": "Gurney Seed & Nursery Co,",
+    "date": "1974",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "world-s-earliest-tomato",
+    "imagePath": "/scan-thumbnails/d4ad31c889a040f99b8f1e779fd6110b/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/d4ad31c889a040f99b8f1e779fd6110b/thumbnail-1024.webp",
+        "width": 656
+      },
+      {
+        "src": "/scan-thumbnails/d4ad31c889a040f99b8f1e779fd6110b/thumbnail-3072.webp",
+        "width": 959
+      }
+    ],
+    "tileConfig": {
+      "width": 4354,
+      "height": 3189,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825795/original_2d2995134de1cb59cfab5a715cbc9ec7.webp?1798211638",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825798/original_7a97f7fcea1c4ac81c388bf7b30278ff.webp?1798211644",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825799/original_d07c32c37817f28dc87f3797cfe8725d.webp?1798211650",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825804/original_c59494c5f5745bd14f666162b9c3d926.webp?1798211655",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825807/original_e72704f86994fccf8a18b8c4fdfb56ef.webp?1798211661"
+      }
+    },
+    "arenaChannelId": 6187199,
+    "widthInches": 2.3965971940015933,
+    "heightInches": 3.7390357767905584,
+    "source": {
+      "id": "9214c26e75984491ab73490e2fcf2e62",
+      "title": "Workbasket Jan 1974 Pg. 10",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 10.885,
+      "heightInches": 7.9725,
+      "rotation": 359.6,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          1176,
+          525,
+          5511,
+          3718
+        ],
+        "rotatedCrop": [
+          4,
+          7,
+          4358,
+          3196
+        ]
+      },
+      "region": {
+        "x": 150.12625184491458,
+        "y": 173.6269165817723,
+        "width": 958.6388776006373,
+        "height": 1495.6143107162234,
+        "angle": -0.14263524176251477
+      }
+    }
+  },
+  {
+    "id": "53009fe01c3d4bb4913f6da9518f6cff",
+    "topic": "Giant Dahlias",
+    "brand": "R. H. Shumway Seedsman",
+    "date": "1974",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "giant-dahlias",
+    "imagePath": "/scan-thumbnails/53009fe01c3d4bb4913f6da9518f6cff/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/53009fe01c3d4bb4913f6da9518f6cff/thumbnail-1024.webp",
+        "width": 956
+      }
+    ],
+    "tileConfig": {
+      "width": 4354,
+      "height": 3189,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825795/original_2d2995134de1cb59cfab5a715cbc9ec7.webp?1798211638",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825798/original_7a97f7fcea1c4ac81c388bf7b30278ff.webp?1798211644",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825799/original_d07c32c37817f28dc87f3797cfe8725d.webp?1798211650",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825804/original_c59494c5f5745bd14f666162b9c3d926.webp?1798211655",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825807/original_e72704f86994fccf8a18b8c4fdfb56ef.webp?1798211661"
+      }
+    },
+    "arenaChannelId": 6187199,
+    "widthInches": 2.3903783009908888,
+    "heightInches": 1.0879561071815056,
+    "source": {
+      "id": "9214c26e75984491ab73490e2fcf2e62",
+      "title": "Workbasket Jan 1974 Pg. 10",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 10.885,
+      "heightInches": 7.9725,
+      "rotation": 359.6,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          1176,
+          525,
+          5511,
+          3718
+        ],
+        "rotatedCrop": [
+          4,
+          7,
+          4358,
+          3196
+        ]
+      },
+      "region": {
+        "x": 155.41766303597785,
+        "y": 1679.7131020100412,
+        "width": 956.1513203963555,
+        "height": 435.1824428726023,
+        "angle": 0.07814809024533835
+      }
+    }
+  },
+  {
+    "id": "89fb2eab0473497ebdcbe8837b128468",
+    "topic": "Grow Brilliant Color Geranium",
+    "brand": "R. H. Shumway Seedsman",
+    "date": "1974",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "grow-brilliant-color-geranium",
+    "imagePath": "/scan-thumbnails/89fb2eab0473497ebdcbe8837b128468/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/89fb2eab0473497ebdcbe8837b128468/thumbnail-1024.webp",
+        "width": 968
+      }
+    ],
+    "tileConfig": {
+      "width": 4354,
+      "height": 3189,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825795/original_2d2995134de1cb59cfab5a715cbc9ec7.webp?1798211638",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825798/original_7a97f7fcea1c4ac81c388bf7b30278ff.webp?1798211644",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825799/original_d07c32c37817f28dc87f3797cfe8725d.webp?1798211650",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825804/original_c59494c5f5745bd14f666162b9c3d926.webp?1798211655",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825807/original_e72704f86994fccf8a18b8c4fdfb56ef.webp?1798211661"
+      }
+    },
+    "arenaChannelId": 6187199,
+    "widthInches": 2.4194320451616282,
+    "heightInches": 1.2933567817982439,
+    "source": {
+      "id": "9214c26e75984491ab73490e2fcf2e62",
+      "title": "Workbasket Jan 1974 Pg. 10",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 10.885,
+      "heightInches": 7.9725,
+      "rotation": 359.6,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          1176,
+          525,
+          5511,
+          3718
+        ],
+        "rotatedCrop": [
+          4,
+          7,
+          4358,
+          3196
+        ]
+      },
+      "region": {
+        "x": 141.2849762363467,
+        "y": 2571.1307787072315,
+        "width": 967.7728180646512,
+        "height": 517.3427127192975,
+        "angle": -0.1355446279410954
+      }
+    }
+  },
+  {
+    "id": "3e6411c95fc642d8b394b19b9af50438",
+    "topic": "Do you suffer from painful elimination?",
+    "brand": "Serutan",
+    "date": "1974",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "do-you-suffer-from-painful-elimination",
+    "imagePath": "/scan-thumbnails/3e6411c95fc642d8b394b19b9af50438/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/3e6411c95fc642d8b394b19b9af50438/thumbnail-1024.webp",
+        "width": 1024
+      },
+      {
+        "src": "/scan-thumbnails/3e6411c95fc642d8b394b19b9af50438/thumbnail-3072.webp",
+        "width": 2140
+      }
+    ],
+    "tileConfig": {
+      "width": 4354,
+      "height": 3189,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825795/original_2d2995134de1cb59cfab5a715cbc9ec7.webp?1798211638",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825798/original_7a97f7fcea1c4ac81c388bf7b30278ff.webp?1798211644",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825799/original_d07c32c37817f28dc87f3797cfe8725d.webp?1798211650",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825804/original_c59494c5f5745bd14f666162b9c3d926.webp?1798211655",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825807/original_e72704f86994fccf8a18b8c4fdfb56ef.webp?1798211661"
+      }
+    },
+    "arenaChannelId": 6187199,
+    "widthInches": 5.349434042022633,
+    "heightInches": 3.8861799871111047,
+    "source": {
+      "id": "9214c26e75984491ab73490e2fcf2e62",
+      "title": "Workbasket Jan 1974 Pg. 10",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 10.885,
+      "heightInches": 7.9725,
+      "rotation": 359.6,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          1176,
+          525,
+          5511,
+          3718
+        ],
+        "rotatedCrop": [
+          4,
+          7,
+          4358,
+          3196
+        ]
+      },
+      "region": {
+        "x": 2184.8536987189386,
+        "y": 1624.5215752227916,
+        "width": 2139.7736168090532,
+        "height": 1554.471994844442,
+        "angle": 0.06563844166551952
+      }
+    }
+  },
+  {
+    "id": "84475fa7bc7a4c688fdf52caa9c8a26f",
+    "topic": "Kodacolor Film",
+    "brand": "Kodak",
+    "date": "1974",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "kodacolor-film",
+    "imagePath": "/scan-thumbnails/84475fa7bc7a4c688fdf52caa9c8a26f/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/84475fa7bc7a4c688fdf52caa9c8a26f/thumbnail-1024.webp",
+        "width": 894
+      }
+    ],
+    "tileConfig": {
+      "width": 4348,
+      "height": 3185,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825992/original_dc4bebb14b9803a72e320f741a891532.webp?1798212587",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825993/original_7143cd21c2a1fe10e58ecf0352f9c3b1.webp?1798212595",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825995/original_5484dcdb30bcffe500899d9ae5c3a4fa.webp?1798212601",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825997/original_9ade9be75983792c61fe0efff4130b5f.webp?1798212606",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825999/original_d0c0cd44ee25826339a86767857ebde0.webp?1798212611"
+      }
+    },
+    "arenaChannelId": 6187239,
+    "widthInches": 2.233893807149625,
+    "heightInches": 2.0323738617622347,
+    "source": {
+      "id": "5ecb97d3fcde4fb39898ad1a652a219b",
+      "title": "Workbasket Jan 1974 Pg. 12",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 10.87,
+      "heightInches": 7.9625,
+      "rotation": 358.6,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          1212,
+          700,
+          5588,
+          3963
+        ],
+        "rotatedCrop": [
+          59,
+          81,
+          4407,
+          3266
+        ]
+      },
+      "region": {
+        "x": 206.73810053093476,
+        "y": 1046.8501025830062,
+        "width": 893.55752285985,
+        "height": 812.9495447048938,
+        "angle": 0.14471990535030213
+      }
+    }
+  },
+  {
+    "id": "669a492353ff41d686a0f4e1d52df00b",
+    "topic": "Dolls���A Thrilling Career Awaits You",
+    "brand": "Lifetime Career Schools",
+    "date": "1974",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "dolls-a-thrilling-career-awaits-you",
+    "imagePath": "/scan-thumbnails/669a492353ff41d686a0f4e1d52df00b/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/669a492353ff41d686a0f4e1d52df00b/thumbnail-1024.webp",
+        "width": 950
+      }
+    ],
+    "tileConfig": {
+      "width": 4348,
+      "height": 3185,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825992/original_dc4bebb14b9803a72e320f741a891532.webp?1798212587",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825993/original_7143cd21c2a1fe10e58ecf0352f9c3b1.webp?1798212595",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825995/original_5484dcdb30bcffe500899d9ae5c3a4fa.webp?1798212601",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825997/original_9ade9be75983792c61fe0efff4130b5f.webp?1798212606",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825999/original_d0c0cd44ee25826339a86767857ebde0.webp?1798212611"
+      }
+    },
+    "arenaChannelId": 6187239,
+    "widthInches": 2.375786814059804,
+    "heightInches": 1.6243192815905625,
+    "source": {
+      "id": "5ecb97d3fcde4fb39898ad1a652a219b",
+      "title": "Workbasket Jan 1974 Pg. 12",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 10.87,
+      "heightInches": 7.9625,
+      "rotation": 358.6,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          1212,
+          700,
+          5588,
+          3963
+        ],
+        "rotatedCrop": [
+          59,
+          81,
+          4407,
+          3266
+        ]
+      },
+      "region": {
+        "x": 182.0034432757754,
+        "y": 1890.2277989464453,
+        "width": 950.3147256239216,
+        "height": 649.727712636225,
+        "angle": 0.3011872222943217
+      }
+    }
+  },
+  {
+    "id": "cb4fa711201c4182ac63e23145973a3f",
+    "topic": "Giant Fringed Petunias",
+    "brand": "R. H. Shumway Seedsman",
+    "date": "1974",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "giant-fringed-petunias",
+    "imagePath": "/scan-thumbnails/cb4fa711201c4182ac63e23145973a3f/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/cb4fa711201c4182ac63e23145973a3f/thumbnail-1024.webp",
+        "width": 947
+      }
+    ],
+    "tileConfig": {
+      "width": 4348,
+      "height": 3185,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825992/original_dc4bebb14b9803a72e320f741a891532.webp?1798212587",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825993/original_7143cd21c2a1fe10e58ecf0352f9c3b1.webp?1798212595",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825995/original_5484dcdb30bcffe500899d9ae5c3a4fa.webp?1798212601",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825997/original_9ade9be75983792c61fe0efff4130b5f.webp?1798212606",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825999/original_d0c0cd44ee25826339a86767857ebde0.webp?1798212611"
+      }
+    },
+    "arenaChannelId": 6187239,
+    "widthInches": 2.3682280773649484,
+    "heightInches": 1.312616265301485,
+    "source": {
+      "id": "5ecb97d3fcde4fb39898ad1a652a219b",
+      "title": "Workbasket Jan 1974 Pg. 12",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 10.87,
+      "heightInches": 7.9625,
+      "rotation": 358.6,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          1212,
+          700,
+          5588,
+          3963
+        ],
+        "rotatedCrop": [
+          59,
+          81,
+          4407,
+          3266
+        ]
+      },
+      "region": {
+        "x": 182.9330342543857,
+        "y": 2554.223747865537,
+        "width": 947.2912309459794,
+        "height": 525.046506120594,
+        "angle": -0.04837393983372618
+      }
+    }
+  },
+  {
+    "id": "992193d9597c4afe9ee0d0624a95b008",
+    "topic": "Skillet Dinner",
+    "brand": "Workbasket",
+    "date": "1974",
+    "description": "",
+    "type": "Illustration",
+    "slug": "skillet-dinner",
+    "imagePath": "/scan-thumbnails/992193d9597c4afe9ee0d0624a95b008/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/992193d9597c4afe9ee0d0624a95b008/thumbnail-1024.webp",
+        "width": 895
+      }
+    ],
+    "tileConfig": {
+      "width": 4348,
+      "height": 3185,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825992/original_dc4bebb14b9803a72e320f741a891532.webp?1798212587",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825993/original_7143cd21c2a1fe10e58ecf0352f9c3b1.webp?1798212595",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825995/original_5484dcdb30bcffe500899d9ae5c3a4fa.webp?1798212601",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825997/original_9ade9be75983792c61fe0efff4130b5f.webp?1798212606",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825999/original_d0c0cd44ee25826339a86767857ebde0.webp?1798212611"
+      }
+    },
+    "arenaChannelId": 6187239,
+    "widthInches": 2.2382776818505463,
+    "heightInches": 2.053202947301885,
+    "source": {
+      "id": "5ecb97d3fcde4fb39898ad1a652a219b",
+      "title": "Workbasket Jan 1974 Pg. 12",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 10.87,
+      "heightInches": 7.9625,
+      "rotation": 358.6,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          1212,
+          700,
+          5588,
+          3963
+        ],
+        "rotatedCrop": [
+          59,
+          81,
+          4407,
+          3266
+        ]
+      },
+      "region": {
+        "x": 1178.3424525332703,
+        "y": 188.4783289667142,
+        "width": 895.3110727402185,
+        "height": 821.281178920754,
+        "angle": 0.3047789749914203
+      }
+    }
+  },
+  {
+    "id": "00bbff425b9d42cb83b0e4a4f15bdd08",
+    "topic": "Fantastic Savings on NEW Accordians 1/2 Off",
+    "brand": "Accordion Corporation of America",
+    "date": "1974",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "fantastic-savings-on-new-accordians-1-2-off",
+    "imagePath": "/scan-thumbnails/00bbff425b9d42cb83b0e4a4f15bdd08/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/00bbff425b9d42cb83b0e4a4f15bdd08/thumbnail-1024.webp",
+        "width": 995
+      }
+    ],
+    "tileConfig": {
+      "width": 4348,
+      "height": 3185,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825992/original_dc4bebb14b9803a72e320f741a891532.webp?1798212587",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825993/original_7143cd21c2a1fe10e58ecf0352f9c3b1.webp?1798212595",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825995/original_5484dcdb30bcffe500899d9ae5c3a4fa.webp?1798212601",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825997/original_9ade9be75983792c61fe0efff4130b5f.webp?1798212606",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825999/original_d0c0cd44ee25826339a86767857ebde0.webp?1798212611"
+      }
+    },
+    "arenaChannelId": 6187239,
+    "widthInches": 2.4880527537875388,
+    "heightInches": 2.129915066740363,
+    "source": {
+      "id": "5ecb97d3fcde4fb39898ad1a652a219b",
+      "title": "Workbasket Jan 1974 Pg. 12",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 10.87,
+      "heightInches": 7.9625,
+      "rotation": 358.6,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          1212,
+          700,
+          5588,
+          3963
+        ],
+        "rotatedCrop": [
+          59,
+          81,
+          4407,
+          3266
+        ]
+      },
+      "region": {
+        "x": 3218.4705070005634,
+        "y": 146.93777599101634,
+        "width": 995.2211015150154,
+        "height": 851.9660266961453,
+        "angle": 0.13523187217028015
+      }
+    }
+  },
+  {
+    "id": "826e4810758144189f83b201e21490c3",
+    "topic": "$8 An Hour at Home! Repairing Doubleknits",
+    "brand": "Fabri-Craft",
+    "date": "1974",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "8-an-hour-at-home-repairing-doubleknits",
+    "imagePath": "/scan-thumbnails/826e4810758144189f83b201e21490c3/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/826e4810758144189f83b201e21490c3/thumbnail-1024.webp",
+        "width": 906
+      }
+    ],
+    "tileConfig": {
+      "width": 4348,
+      "height": 3185,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825992/original_dc4bebb14b9803a72e320f741a891532.webp?1798212587",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825993/original_7143cd21c2a1fe10e58ecf0352f9c3b1.webp?1798212595",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825995/original_5484dcdb30bcffe500899d9ae5c3a4fa.webp?1798212601",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825997/original_9ade9be75983792c61fe0efff4130b5f.webp?1798212606",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825999/original_d0c0cd44ee25826339a86767857ebde0.webp?1798212611"
+      }
+    },
+    "arenaChannelId": 6187239,
+    "widthInches": 2.2651780952442078,
+    "heightInches": 1.2960113033638672,
+    "source": {
+      "id": "5ecb97d3fcde4fb39898ad1a652a219b",
+      "title": "Workbasket Jan 1974 Pg. 12",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 10.87,
+      "heightInches": 7.9625,
+      "rotation": 358.6,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          1212,
+          700,
+          5588,
+          3963
+        ],
+        "rotatedCrop": [
+          59,
+          81,
+          4407,
+          3266
+        ]
+      },
+      "region": {
+        "x": 3250.6746625252345,
+        "y": 1043.6050669394538,
+        "width": 906.071238097683,
+        "height": 518.4045213455469,
+        "angle": 0.11047530427184504
+      }
+    }
+  },
+  {
+    "id": "a650d8187c5e491bbe8aef7e0b822d91",
+    "topic": "Hair Off Face",
+    "brand": "Mme. Annette Lanzette",
+    "date": "1974",
+    "description": "",
+    "type": "Magazine Ad",
+    "slug": "hair-off-face",
+    "imagePath": "/scan-thumbnails/a650d8187c5e491bbe8aef7e0b822d91/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/a650d8187c5e491bbe8aef7e0b822d91/thumbnail-1024.webp",
+        "width": 955
+      }
+    ],
+    "tileConfig": {
+      "width": 4348,
+      "height": 3185,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825992/original_dc4bebb14b9803a72e320f741a891532.webp?1798212587",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825993/original_7143cd21c2a1fe10e58ecf0352f9c3b1.webp?1798212595",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825995/original_5484dcdb30bcffe500899d9ae5c3a4fa.webp?1798212601",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825997/original_9ade9be75983792c61fe0efff4130b5f.webp?1798212606",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825999/original_d0c0cd44ee25826339a86767857ebde0.webp?1798212611"
+      }
+    },
+    "arenaChannelId": 6187239,
+    "widthInches": 2.386836357133892,
+    "heightInches": 2.3711872537987713,
+    "source": {
+      "id": "5ecb97d3fcde4fb39898ad1a652a219b",
+      "title": "Workbasket Jan 1974 Pg. 12",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 10.87,
+      "heightInches": 7.9625,
+      "rotation": 358.6,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          1212,
+          700,
+          5588,
+          3963
+        ],
+        "rotatedCrop": [
+          59,
+          81,
+          4407,
+          3266
+        ]
+      },
+      "region": {
+        "x": 3216.363931105805,
+        "y": 1606.9585457281155,
+        "width": 954.7345428535568,
+        "height": 948.4749015195084,
+        "angle": -0.1046690386421223
+      }
+    }
+  },
+  {
+    "id": "345cf536027648839cee808741e94559",
+    "topic": "Head Lettuce will head in any climate",
+    "brand": "R. H. Shumway Seedsman",
+    "date": "1974",
+    "description": "",
+    "type": "Magazine Add",
+    "slug": "head-lettuce-will-head-in-any-climate",
+    "imagePath": "/scan-thumbnails/345cf536027648839cee808741e94559/thumbnail-1024.webp",
+    "thumbnailVariants": [
+      {
+        "src": "/scan-thumbnails/345cf536027648839cee808741e94559/thumbnail-1024.webp",
+        "width": 959
+      }
+    ],
+    "tileConfig": {
+      "width": 4348,
+      "height": 3185,
+      "tileWidth": 2550,
+      "tileHeight": 1650,
+      "tileOverlap": 0,
+      "tilesUrl": "",
+      "fileFormat": "webp",
+      "minLevel": 0,
+      "maxLevel": 1,
+      "tileUrls": {
+        "0/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825992/original_dc4bebb14b9803a72e320f741a891532.webp?1798212587",
+        "1/0_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825993/original_7143cd21c2a1fe10e58ecf0352f9c3b1.webp?1798212595",
+        "1/0_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825995/original_5484dcdb30bcffe500899d9ae5c3a4fa.webp?1798212601",
+        "1/1_0": "https://d2w9rnfcy7mm78.cloudfront.net/54825997/original_9ade9be75983792c61fe0efff4130b5f.webp?1798212606",
+        "1/1_1": "https://d2w9rnfcy7mm78.cloudfront.net/54825999/original_d0c0cd44ee25826339a86767857ebde0.webp?1798212611"
+      }
+    },
+    "arenaChannelId": 6187239,
+    "widthInches": 2.3979183063406824,
+    "heightInches": 1.2509403695656123,
+    "source": {
+      "id": "5ecb97d3fcde4fb39898ad1a652a219b",
+      "title": "Workbasket Jan 1974 Pg. 12",
+      "brand": "Workbasket",
+      "year": "1974",
+      "type": "Magazine",
+      "widthInches": 10.87,
+      "heightInches": 7.9625,
+      "rotation": 358.6,
+      "geometry": {
+        "inputSize": [
+          6800,
+          4680
+        ],
+        "sheet": [
+          0,
+          140,
+          6800,
+          4540
+        ],
+        "crop": [
+          1212,
+          700,
+          5588,
+          3963
+        ],
+        "rotatedCrop": [
+          59,
+          81,
+          4407,
+          3266
+        ]
+      },
+      "region": {
+        "x": 3216.3059545994533,
+        "y": 2563.082931631635,
+        "width": 959.167322536273,
+        "height": 500.3761478262449,
+        "angle": 0.24588949841802288
+      }
+    }
   }
 ]

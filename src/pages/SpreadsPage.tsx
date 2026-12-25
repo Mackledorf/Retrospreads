@@ -118,12 +118,13 @@ function readReturnState(): ReturnStateResult {
 
 type SpreadsPageProps = {
   items: ArchiveItem[]
+  mobileItems: ArchiveItem[]
   settings: ExplorerSettings
   settingsError: string | null
   setSettings: Dispatch<SetStateAction<ExplorerSettings>>
 }
 
-function SpreadsPage({ items, settings, settingsError, setSettings }: SpreadsPageProps) {
+function SpreadsPage({ items, mobileItems, settings, settingsError, setSettings }: SpreadsPageProps) {
   const mobile = useMobileScreen()
   const [initialReturnState] = useState(readReturnState)
   const [searchQuery, setSearchQuery] = useState(
@@ -146,7 +147,12 @@ function SpreadsPage({ items, settings, settingsError, setSettings }: SpreadsPag
   returnStateRef.current = { searchQuery, visibleCount, filters }
 
   const sort = getExplorerSort(searchQuery)
-  const matchingItems = filterAndSortExplorerItems(items, searchQuery, filters, settings.view === 'list')
+  const matchingItems = filterAndSortExplorerItems(
+    mobile ? mobileItems : items,
+    searchQuery,
+    filters,
+    !mobile && settings.view === 'list',
+  )
 
   useEffect(() => {
     const scrollY = initialReturnState.state.scrollY

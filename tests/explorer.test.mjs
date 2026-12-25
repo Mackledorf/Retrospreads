@@ -3,12 +3,14 @@ import test from 'node:test'
 import {
   distributeGalleryItems,
   filterAndSortExplorerItems,
+  formatScanSize,
   getGalleryAspectRatio,
   getExplorerSort,
   getItemYear,
   hasExplorerFilter,
   parseArchiveItems,
   setExplorerSort,
+  shuffleExplorerItems,
   toggleExplorerFilter,
 } from '../src/data/items.ts'
 import { GALLERY_COLUMN_COUNTS, readExplorerSettings } from '../src/data/explorerSettings.ts'
@@ -19,6 +21,17 @@ const items = [
   { id: '3', topic: 'Gamma', brand: 'Brand, Inc.', date: '1970', type: 'Poster', description: '', imagePath: '' },
 ]
 const ids = (result) => result.map((item) => item.id)
+
+test('scan sizes round to tenths without changing stored dimensions', () => {
+  assert.equal(formatScanSize(1.24, 1.26), '1.2 × 1.3 in')
+  assert.equal(formatScanSize(4.25, 0.05), '4.3 × 0.1 in')
+  assert.equal(formatScanSize(2, 10), '2.0 × 10.0 in')
+  const scan = { ...items[0], widthInches: 4.25, heightInches: 6.75 }
+  const filter = { field: 'size', value: '4.3 × 6.8 in' }
+  assert.deepEqual(ids(filterAndSortExplorerItems([scan], filter.value, [filter], true)), ['1'])
+  assert.equal(scan.widthInches, 4.25)
+  assert.equal(scan.heightInches, 6.75)
+})
 
 test('gallery assigns each image to the shortest column including gaps', () => {
   const scans = [
@@ -78,6 +91,15 @@ test('sort commands select a column and cycle back to the newest uploads', () =>
   assert.deepEqual(ids(filterAndSortExplorerItems(items, '', [], true)), ['3', '2', '1'])
   assert.equal(setExplorerSort('Brand (year:ascending)', { field: 'type', direction: 'descending' }), 'Brand (type:descending)')
   assert.equal(setExplorerSort('Brand (year:descending)', null), 'Brand')
+})
+
+test('mobile shuffle preserves scans and supports filtering and explicit sorting', () => {
+  const shuffled = shuffleExplorerItems(items, () => 0)
+  assert.deepEqual(ids(shuffled), ['2', '3', '1'])
+  assert.deepEqual(ids(items), ['1', '2', '3'])
+  assert.deepEqual(ids(filterAndSortExplorerItems(shuffled, '"Brand, Inc."', [], false)), ['3', '1'])
+  assert.deepEqual(ids(filterAndSortExplorerItems(shuffled, '(year:ascending)', [], false)), ['1', '2', '3'])
+  assert.deepEqual(shuffleExplorerItems([], () => 0), [])
 })
 
 test('shared source data preserves spread sizes and rejects inconsistent regions', () => {
